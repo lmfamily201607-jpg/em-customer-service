@@ -4428,7 +4428,9 @@ function findImg(model){const P=S.pimg||{};const m=String(model||'').trim();if(!
  const tries=[m];try{tries.push(canonModel(m))}catch(e){}
  for(const t of tries){const k=pdKey(t);if(P[k]&&P[k].img)return {m:P[k].m||t,img:P[k].img}}
  Object.keys(P).forEach(k=>{const o=P[k];if(!o||!o.img||!o.m)return;const n=String(o.m).toUpperCase().replace(/\s+/g,' ');if((up===n||up.includes(n)||up.replace(/^EM /,'')===n.replace(/^EM /,''))&&n.length>bl){best=o;bl=n.length}});
- return best?{m:best.m,img:best.img}:null}
+ if(best)return {m:best.m,img:best.img};
+ const nm=x=>String(x).toUpperCase().replace(/\s+/g,' ').replace(/^EM /,'');const PI=(typeof PD_IMG!=='undefined')?PD_IMG:{};let dk=null,dl=0;Object.keys(PI).forEach(k=>{const n=nm(k);if((nm(m)===n||nm(m).includes(n))&&n.length>dl){dk=k;dl=n.length}});
+ return dk?{m:dk,img:'https://drive.google.com/thumbnail?id='+PI[dk]+'&sz=w800'}:null}
 function show(){if(S.view!=='warranty')return;if(S.db&&typeof ensurePimg==='function')ensurePimg();
  const ver=document.getElementById('wc-verdict');if(!ver||!ver.parentNode)return;
  let box=document.getElementById('wc-car');const mv=(document.getElementById('wc-model')||{}).value||'';const r=findImg(mv);
@@ -4548,7 +4550,10 @@ function findImg(model){const P=S.pimg||{};const m=String(model||'').trim();if(!
  const tries=[m];try{tries.push(canonModel(m))}catch(e){}
  for(const t of tries){const k=pdKey(t);if(P[k]&&P[k].img)return {m:P[k].m||t,img:P[k].img}}
  Object.keys(P).forEach(k=>{const o=P[k];if(!o||!o.img||!o.m)return;const n=String(o.m).toUpperCase().replace(/\s+/g,' ');if((up===n||up.includes(n)||up.replace(/^EM /,'')===n.replace(/^EM /,''))&&n.length>bl){best=o;bl=n.length}});
- return best?{m:best.m,img:best.img}:null}
+ if(best)return {m:best.m,img:best.img};
+ const nm=x=>String(x).toUpperCase().replace(/\s+/g,' ').replace(/^EM /,'');const PI=(typeof PD_IMG!=='undefined')?PD_IMG:{};let dk=null,dl=0;Object.keys(PI).forEach(k=>{const n=nm(k);if((nm(m)===n||nm(m).includes(n))&&n.length>dl){dk=k;dl=n.length}});
+ return dk?{m:dk,img:'https://drive.google.com/thumbnail?id='+PI[dk]+'&sz=w800'}:null}
+window.findImgAny=findImg;
 function show(){if(S.view!=='parts')return;if(S.db&&typeof ensurePimg==='function')ensurePimg();
  const anchor=document.getElementById('pp-vin-res');if(!anchor||!anchor.parentNode)return;
  let box=document.getElementById('pp-car');const mv=(document.getElementById('pp-model')||{}).value||'';const r=findImg(mv);
@@ -6300,7 +6305,7 @@ function renderProduct(){
   ensurePimg();
   const pimg=S.pimg||{};
   $('#pd-list').innerHTML=(S.isAdmin?'<div style="margin:0 0 10px"><button type="button" class="primary" id="pd-add">+ เพิ่มสินค้า</button></div>':'')+'<label style="display:block;margin:0 0 10px"><input type="checkbox" id="pd-hd" '+(S.pdHideDisc?'checked':'')+'> ซ่อนรุ่นที่เลิกผลิตแล้ว</label><div class="pd-grid">'+(list.slice().sort((a,b)=>(!!pimg[pdKey(a.base)+'-disc'])-(!!pimg[pdKey(b.base)+'-disc'])).filter(g=>S.pdHideDisc?!pimg[pdKey(g.base)+'-disc']:true).map(g=>{
-    const dis=!!pimg[pdKey(g.base)+'-disc'];const bc=cnt.get(bomKey(g.base))||0,up=(pimg[pdKey(g.base)]||{}).img,drive=PD_IMG[g.base];
+    const dis=!!pimg[pdKey(g.base)+'-disc'];const bc=cnt.get(bomKey(g.base))||0,up=(pimg[pdKey(g.base)]||{}).img||((window.findImgAny&&window.findImgAny(g.base))||{}).img,drive=PD_IMG[g.base];
     const src=up||(drive?`https://drive.google.com/thumbnail?id=${drive}&sz=w600`:''),big=up||(drive?`https://drive.google.com/thumbnail?id=${drive}&sz=w1600`:'');
     const ws=g.v.map(v=>+v.w).filter(Boolean),lo=Math.min(...ws),hi=Math.max(...ws),pw=ws.length?(lo===hi?lo+' W':lo+'–'+hi+' W'):'-',bats=pdBat(g);
     return `<div class="pd-card" style="${dis?'opacity:.6':''}"><div class="pd-img">${src?`<a href="${esc(big)}" data-zoom title="กดเพื่อดูรูปใหญ่"><img src="${esc(src)}" alt="${esc(g.base)}" loading="lazy" referrerpolicy="no-referrer"></a>`:'<span class="meta">ยังไม่มีรูป</span>'}</div>
