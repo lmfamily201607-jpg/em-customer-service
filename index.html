@@ -2429,12 +2429,13 @@ $('#os-imp-btn').onclick=()=>$('#os-imp-file').click();
 $('#os-imp-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const msg=$('#os-msg');msg.textContent='กำลังนำเข้า…';
   try{const n=await onsetImport(f);msg.textContent='นำเข้าแล้ว '+n+' รายการ';toast('นำเข้า SET ช่าง onsite แล้ว '+n+' รายการ')}catch(err){msg.textContent='นำเข้าไม่สำเร็จ: '+(err&&err.message||err);}};
 function renderDealers(){
-  const L=S.dealers;
+  const AD=S.dealerAddr||{},dk=d=>String(d.code||d.name||'').replace(/[.#$\/\[\]]/g,'_');
+  const L=S.dealers.map(d=>AD[dk(d)]!=null&&AD[dk(d)]!==''?{...d,addr:AD[dk(d)]}:d);
   const rsel=$('#dl-region'),cur=rsel.value;
   rsel.innerHTML='<option value="">ทุกภาค</option>'+[...new Set(L.map(d=>d.region).filter(Boolean))].map(r=>`<option${r===cur?' selected':''}>${esc(r)}</option>`).join('');
   const q=$('#dl-q').value.trim().toLowerCase(),qd=digits(q),rg=rsel.value;
   const zi=/^\d{5}$/.test(q)?zipInfo(q):null;
-  const dtxt=d=>[d.name,d.area,d.region,d.fb,d.code,d.note].join(' ').toLowerCase();
+  const dtxt=d=>[d.name,d.addr,d.area,d.region,d.fb,d.code,d.note].join(' ').toLowerCase();
   const base=d=>(!rg||d.region===rg)&&(!$('#dl-svc').checked||offered(d.service))&&(!$('#dl-grab').checked||offered(d.grab))&&(!$('#dl-chg').checked||offered(d.charge));
   let list=L.filter(d=>base(d)&&(!q||(zi?(zi.provs.some(p=>dtxt(d).includes(p))||zi.dists.some(x=>x.length>=3&&dtxt(d).includes(x))):(dtxt(d).includes(q)||(qd.length>=4&&digits(d.phone).includes(qd))))));
   let near=false;if(zi&&!list.length&&zi.metro){list=L.filter(d=>base(d)&&d.region==='กรุงเทพฯ และปริมณฑล');near=true}
@@ -2443,6 +2444,7 @@ function renderDealers(){
   $('#dl-count').textContent=L.length?`แสดง ${list.length} จาก ${L.length} ร้าน`+(zi?` · ${q} = ${zi.label}${near?' (ไม่มีร้านในพื้นที่นี้ ขอแสดงร้านในกรุงเทพฯ และปริมณฑล)':''}`:/^\d{5}$/.test(q)?' · ไม่พบรหัสไปรษณีย์นี้':''):'';
   $('#dl-list').innerHTML=list.map((d,i)=>`<div class="dl">
     <div class="row" style="justify-content:space-between"><b>${esc(d.name)}</b>${d.code?`<span class="mono meta">${esc(d.code)}</span>`:''}</div>
+    ${d.addr?`<div class="dl-addr">📍 ${esc(d.addr)}</div>`:''}${S.isAdmin?`<button type="button" class="link" data-dladdr="${esc(dk(d))}" data-dlname="${esc(d.name)}" style="font-size:.78rem">${d.addr?'✏️ แก้ที่อยู่':'+ เพิ่มที่อยู่ (เลขที่ ถนน ซอย จังหวัด)'}</button>`:''}
     <div class="meta">${esc([d.area,d.region].filter(Boolean).join(' · ')||'-')}</div>
     ${d.phone?`<div class="row"><span class="mono">${esc(d.phone)}</span><button type="button" class="link" data-copy="${esc(d.phone)}">คัดลอกเบอร์</button></div>`:''}
     ${d.fb?`<div class="meta">Facebook: ${esc(d.fb)}</div>`:''}
@@ -2452,6 +2454,7 @@ function renderDealers(){
     ${d.note?`<div class="meta">หมายเหตุ: ${esc(d.note)}</div>`:''}
     <div class="row">${/^https?:\/\//.test(d.maps)?`<a href="${esc(d.maps)}" target="_blank" rel="noopener">เปิดแผนที่</a>`:''}<label class="meta" style="margin-left:auto"><input type="checkbox" data-pick="${i}"${S.dpick&&S.dpick.has(d.code+'|'+d.name)?' checked':''}> เลือก</label><button type="button" class="primary" data-send="${i}">คัดลอกส่งลูกค้า</button></div>
   </div>`).join('')||`<div class="empty">${L.length?'ไม่พบร้านที่ตรงกับเงื่อนไข':''}</div>`;
+  $('#dl-list').querySelectorAll('[data-dladdr]').forEach(b=>b.onclick=async()=>{const k=b.dataset.dladdr,cur=(S.dealerAddr||{})[k]||((S.dealers.find(d=>dk(d)===k)||{}).addr)||'';const v=prompt('ที่อยู่ร้าน '+b.dataset.dlname+'\n(เลขที่ หมู่ ซอย ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์)',cur);if(v==null)return;const o={...(S.dealerAddr||{})};o[k]=v.trim();try{await S.db.doc('dealers/addr').set(o);S.dealerAddr=o;renderDealers();toast('บันทึกที่อยู่แล้ว')}catch(err){toast('บันทึกไม่สำเร็จ: '+errText(err))}});
   $('#dl-list').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast('คัดลอกเบอร์แล้ว')}catch(e){toast(b.dataset.copy)}});
   $('#dl-list').querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>dealerSend(list[+b.dataset.send]));
   $('#dl-list').querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{const d=list[+c.dataset.pick],k=d.code+'|'+d.name;S.dpick=S.dpick||new Set();if(c.checked)S.dpick.add(k);else S.dpick.delete(k);dealerBar()});
@@ -2473,6 +2476,7 @@ function dealerMsg(d){
   const area=[d.area,d.region].filter(Boolean).join(' · ');if(area)L.push('พื้นที่: '+area);
   if(d.phone)L.push('โทร: '+d.phone);
   if(d.fb)L.push('Facebook: '+d.fb);
+  if(d.addr)L.push('ที่อยู่: '+d.addr);
   if(d.hours)L.push('เวลาทำการ: '+d.hours);
   const sv=[];if(offered(d.service))sv.push('ซ่อม: '+d.service);else sv.push('ไม่รับซ่อม');
   if(offered(d.grab))sv.push('Service Grab');if(offered(d.charge))sv.push(d.charge);if(d.pay)sv.push(d.pay);
@@ -3270,6 +3274,10 @@ function mapLinkRows(sheet){
   return sheet.rows.slice(sheet.h+1).map(r=>({title:cellText(r[ti]),desc:di>=0?cellText(r[di]):'',url:cellText(r[ui])})).filter(l=>l.title&&/^https?:\/\//.test(l.url));
 }
 // Dealer network sheet: the first column names the region on its first shop and is blank below it
+// full address: one 'ที่อยู่' column, or separate เลขที่/หมู่/ซอย/ถนน/ตำบล/อำเภอ/จังหวัด/รหัสไปรษณีย์ columns
+function dlAddr(head,r){const v=i=>i>=0?cellText(r[i]):'';const one=head.findIndex(h=>/^(ที่อยู่|ที่อยู่ร้าน|address)/i.test(String(h).trim()));if(one>=0&&v(one))return v(one);
+  const P=[['เลขที่',''],['หมู่','หมู่ '],['หมู่บ้าน',''],['ซอย','ซ.'],['ถนน','ถ.'],['ตำบล','ต.'],['แขวง','แขวง'],['อำเภอ','อ.'],['เขต','เขต'],['จังหวัด','จ.'],['รหัสไปรษณีย์','']];
+  return P.map(([k,pre])=>{const i=head.findIndex(h=>String(h).trim()===k||String(h).trim().startsWith(k+' ')||String(h).trim().startsWith(k+'/'));const x=v(i);return x?(pre&&!x.startsWith(pre.replace(/\s$/,''))?pre+x:x):''}).filter(Boolean).join(' ')}
 function mapDealerRows(sheet){
   const head=sheet.rows[sheet.h].map(cellText);const ix=n=>head.indexOf(n);
   const g=(r,n)=>{const i=ix(n);return i>=0?cellText(r[i]):''};
@@ -3279,7 +3287,7 @@ function mapDealerRows(sheet){
     const name=g(r,'ร้านค้า');if(!name)return;
     out.push({no:g(r,'No.'),code:g(r,'CustCode'),name,fb:g(r,'ชื่อ Facebook'),phone:phoneText(r[ix('เบอร์โทร')]),area:g(r,'จังหวัดใกล้เคียง'),region,
       maps:g(r,'Maps'),note:g(r,'หมายเหตุ'),pay:g(r,'การผ่อน'),service:g(r,'Service'),grab:g(r,'Service Grab'),charge:g(r,'Charging Station'),
-      hours:g(r,'เวลาทำการ'),online:g(r,'ร้านเข้าร่วมการขายออนไลน์'),coord:g(r,'ผู้ประสานงาน การขายออนไลน์')});
+      hours:g(r,'เวลาทำการ'),online:g(r,'ร้านเข้าร่วมการขายออนไลน์'),coord:g(r,'ผู้ประสานงาน การขายออนไลน์'),addr:dlAddr(head,r)});
   });
   return out;
 }
@@ -6576,6 +6584,7 @@ function applyGate(){
   db.collection('topics').onSnapshot(s=>{S.topics=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.title.localeCompare(b.title,'th'));refresh(true)},()=>{});
   db.doc('links/list').onSnapshot(s=>{const d=s.exists?s.data():null;S.linksMeta=d?{importedAt:d.importedAt||'',file:d.file||'',sheet:d.sheet||''}:null;S.links=d?.rows||[];refresh(true)},()=>{});
   db.doc('dealers/list').onSnapshot(s=>{const d=s.exists?s.data():null;S.dealerMeta=d;S.dealers=d?.rows||[];refresh(true)},()=>{});
+  db.doc('dealers/addr').onSnapshot(s=>{S.dealerAddr=(s.exists?s.data():null)||{};refresh(true)},()=>{});
   db.collection('notices').onSnapshot(s=>{S.notices=s.docs.map(d=>d.data());renderNotices();setTimeout(ntDaily,1200)},()=>{});
   db.collection('edits').onSnapshot(s=>{S.edits={};s.docs.forEach(d=>S.edits[d.id]=d.data());rebuildAll();refresh()},()=>{});
   db.collection('removals').onSnapshot(s=>{S.removals={};s.docs.forEach(d=>S.removals[d.id]=d.data());rebuildAll();refresh()},fail);
@@ -6730,6 +6739,7 @@ window.addEventListener('hashchange',()=>setTimeout(keep,0));window.addEventList
 :root[data-theme="dark"] #sc-when button[aria-pressed="true"]{background:#16a34a!important;color:#fff!important}
 @media(max-width:760px){#em-mobile-btn:not(.inpop){display:none}}
 #tabs a[data-v="followup"],#emg-fav a[href="#followup"],.wtabs [data-v="followup"]{display:none!important}
+.dl-addr{font-size:.92rem;line-height:1.45;margin:4px 0 2px;color:var(--ink)}
 .em-theme-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;white-space:nowrap}
 </style>
 <script>
