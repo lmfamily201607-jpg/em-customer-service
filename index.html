@@ -6643,10 +6643,36 @@ h2{font-size:1.35rem;font-weight:800}
 </style>
 <script>
 /* sidebar: keep the group of the current page open (the dropdown logic closes panels on outside clicks) */
-(function(){const nav=document.getElementById('tabs');if(!nav)return;const mq=window.matchMedia('(min-width:1100px)');
+(function(){const nav=document.getElementById('tabs');if(!nav)return;const mq=window.matchMedia('(min-width:100000px)'); /* v4 top menu: dropdowns close normally */
 function keep(){if(!mq.matches)return;const a=nav.querySelector('.emg-panel a[aria-current="page"]');if(!a)return;const p=a.closest('.emg-panel');if(p&&p.hidden){p.hidden=false;const b=p.previousElementSibling;if(b)b.setAttribute('aria-expanded','true')}}
 new MutationObserver(keep).observe(nav,{subtree:true,attributes:true,attributeFilter:['hidden','aria-current']});
 window.addEventListener('hashchange',()=>setTimeout(keep,0));window.addEventListener('resize',keep);setTimeout(keep,300);setTimeout(keep,1200)})();
 </script>
 
+<style id="em-theme-v4">
+/* Theme v4 — clean top navigation bar (logo · grouped menu with dropdowns · user), white cards; replaces the v3 left sidebar on desktop */
+@media (min-width:1100px){
+  body{padding-left:0!important}
+  header.top{position:sticky;top:0;z-index:50;background:#fff!important;border-bottom:1px solid #e8eef2;box-shadow:0 2px 10px -6px rgba(16,24,20,.18)}
+  header.top .wrap{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;max-width:none;padding:8px 24px 0}
+  header.top .bar{display:contents}
+  header.top .brand{position:static!important;order:1;margin:0;display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:1rem}
+  header.top .brand .logo-em{height:32px;width:auto}
+  nav#tabs.em-grouped{order:2;position:static!important;width:auto!important;height:auto;flex:1 1 auto;flex-direction:row!important;flex-wrap:wrap;justify-content:center;gap:4px;padding:0!important;overflow:visible!important;background:transparent!important;border:0!important;box-shadow:none!important}
+  header.top .who{order:3;margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+  #emg-fav{order:4;flex:1 1 auto;display:flex!important;padding:0 0 4px!important}
+  #menu-hide-btn{order:5;margin-left:auto}
+  #wtabs{order:6;flex-basis:100%;padding-top:2px}
+  nav#tabs.em-grouped{flex:0 1 auto!important;justify-content:flex-start!important}
+  header.top .wrap{row-gap:4px}
+  #tabs .emg{position:relative!important;display:block}
+  #tabs .emg-btn{width:auto!important;padding:8px 12px!important;border-radius:10px!important;font-size:14px;color:#3f4b45;gap:7px}
+  #tabs .emg-btn .car{margin-left:2px}
+  #tabs .emg.on>.emg-btn{background:#e6f5ec!important;color:#0b6b30}
+  #tabs .emg-panel{position:absolute!important;top:calc(100% + 6px);left:0;min-width:230px;margin:0!important;padding:6px!important;background:#fff!important;border:1px solid #e6ece8!important;border-radius:12px!important;box-shadow:0 16px 36px -12px rgba(16,24,20,.28)!important;z-index:60;max-height:70vh;overflow:auto!important}
+  #tabs.em-grouped .emg-panel a,#tabs.em-grouped .emg-panel .emg-item{min-height:34px;padding:7px 12px;font-size:14px}
+  main.wrap{max-width:1480px;padding-inline:24px}
+}
+:root:not([data-theme="dark"]) .panel,:root:not([data-theme="dark"]) .rtable{background:#fff;box-shadow:0 1px 2px rgba(16,24,20,.04),0 10px 28px -20px rgba(16,24,20,.25)}
+</style>
 </body></html>
