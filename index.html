@@ -5509,13 +5509,13 @@ if(Date.now()-last>=HOUR&&!document.getElementById('ov')){if(n)show()}}catch(e){
 /*INTAKECFG*/
 (function(){
   const DOC='audit/_cfg/intake';
-  let cfg={fields:[],channels:[],vehicles:[],categories:[]},loading=false,done=false;
+  let cfg={fields:[],channels:[],vehicles:[],categories:[],urgency:[],statuses:[]},loading=false,done=false;
   const TYPES={text:'ข้อความสั้น',area:'ข้อความยาว',num:'ตัวเลข',date:'วันที่',sel:'ตัวเลือก'};
   const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const K=f=>'cf_'+f.id;
   function addU(arr,extra){(extra||[]).forEach(x=>{x=String(x).trim();if(x&&!arr.includes(x)){const i=arr.indexOf('อื่นๆ');if(i>=0)arr.splice(i,0,x);else arr.push(x)}})}
   function applyCfg(){
-    addU(CHANNELS,cfg.channels);addU(VEHICLES,cfg.vehicles);addU(CATEGORIES,cfg.categories);
+    addU(CHANNELS,cfg.channels);addU(VEHICLES,cfg.vehicles);addU(CATEGORIES,cfg.categories);addU(URGENCY,cfg.urgency);addU(CASE_STATUS,cfg.statuses);
     (cfg.fields||[]).forEach(f=>{const k=K(f);LABEL[k]=f.label;if(!EDITABLE.includes(k))EDITABLE.push(k);const i=EXPORT_COLS.findIndex(c=>c[0]===k);if(i>=0)EXPORT_COLS[i][1]=f.label;else EXPORT_COLS.push([k,f.label])});
   }
   const _ff=formFields;
@@ -5542,7 +5542,7 @@ if(Date.now()-last>=HOUR&&!document.getElementById('ov')){if(n)show()}}catch(e){
       '<h4 style="margin:6px 0 2px">ช่องเพิ่มเติม</h4><div style="font-size:12px;color:#667085;margin-bottom:8px">ขึ้นในฟอร์มรับเรื่อง ตารางเรื่องที่บันทึกแล้ว และไฟล์ Excel · การลบหัวข้อแค่ซ่อน ข้อมูลที่กรอกไว้ยังอยู่</div>'+
       '<div id="cf-list">'+(cfg.fields||[]).map(rowHTML).join('')+'</div><button type="button" id="cf-add">+ เพิ่มหัวข้อ</button>'+
       '<h4 style="margin:16px 0 2px">เพิ่มตัวเลือกในช่องเลือกเดิม</h4><div style="font-size:12px;color:#667085">พิมพ์ 1 บรรทัดต่อ 1 ตัวเลือก (ตัวเลือกเดิมยังอยู่ครบ)</div>'+
-      [['channels','ช่องทางการติดต่อ'],['vehicles','ประเภทรถ'],['categories','การติดต่อเรื่อง']].map(x=>'<label style="display:block;margin-top:8px">'+x[1]+'<textarea id="cfo-'+x[0]+'" rows="3" style="width:100%">'+E((cfg[x[0]]||[]).join('\n'))+'</textarea></label>').join('')+
+      [['channels','ช่องทางการติดต่อ'],['urgency','ความเร่งด่วน'],['vehicles','ประเภทรถ'],['categories','การติดต่อเรื่อง'],['statuses','สถานะ (สถานะใหม่จะนับเป็น "ติดตามเคส" ในรายงาน)']].map(x=>'<label style="display:block;margin-top:8px">'+x[1]+'<textarea id="cfo-'+x[0]+'" rows="3" style="width:100%">'+E((cfg[x[0]]||[]).join('\n'))+'</textarea></label>').join('')+
       '<div style="margin-top:14px;display:flex;gap:8px;align-items:center"><button type="button" class="primary" id="cf-save">บันทึก</button><span id="cf-msg" style="color:#667085;font-size:13px"></span></div></div>');
     const list=document.getElementById('cf-list');
     list.onclick=e=>{if(e.target.classList.contains('cf-d'))e.target.closest('.cf-row').remove()};
@@ -5551,22 +5551,22 @@ if(Date.now()-last>=HOUR&&!document.getElementById('ov')){if(n)show()}}catch(e){
       const msg=document.getElementById('cf-msg');
       const fields=[...list.querySelectorAll('.cf-row')].map((r,i)=>({id:r.dataset.id||('x'+Date.now().toString(36)+i),label:r.querySelector('.cf-l').value.trim(),type:r.querySelector('.cf-t').value,opts:r.querySelector('.cf-o').value.split(',').map(x=>x.trim()).filter(Boolean)})).filter(f=>f.label);
       const ls=id=>document.getElementById(id).value.split('\n').map(x=>x.trim()).filter(Boolean);
-      const out={fields:fields,channels:ls('cfo-channels'),vehicles:ls('cfo-vehicles'),categories:ls('cfo-categories'),updatedAt:Date.now()};
+      const out={fields:fields,channels:ls('cfo-channels'),urgency:ls('cfo-urgency'),vehicles:ls('cfo-vehicles'),categories:ls('cfo-categories'),statuses:ls('cfo-statuses'),updatedAt:Date.now()};
       msg.textContent='กำลังบันทึก…';
       try{await S.db.doc(DOC).set(out);toast('บันทึกหัวข้อแล้ว กำลังรีเฟรชหน้า');setTimeout(()=>location.reload(),900)}catch(e){msg.textContent=(typeof errText==='function'?errText(e):String(e))}
     };
   }
   async function load(){
     if(loading||done||!S.uid||!S.db)return;loading=true;
-    try{const d=await S.db.doc(DOC).get();const x=d&&d.data?d.data():d;if(x&&typeof x==='object')cfg=Object.assign(cfg,{fields:x.fields||[],channels:x.channels||[],vehicles:x.vehicles||[],categories:x.categories||[]});done=true;applyCfg();
+    try{const d=await S.db.doc(DOC).get();const x=d&&d.data?d.data():d;if(x&&typeof x==='object')cfg=Object.assign(cfg,{fields:x.fields||[],channels:x.channels||[],vehicles:x.vehicles||[],categories:x.categories||[],urgency:x.urgency||[],statuses:x.statuses||[]});done=true;applyCfg();
       const nm=document.getElementById('f-name'),ph=document.getElementById('f-phone');
-      if(S.view==='intake'&&nm&&!nm.value&&!(ph&&ph.value)&&(cfg.fields.length||cfg.channels.length||cfg.vehicles.length||cfg.categories.length))mountIntake();
+      if(S.view==='intake'&&nm&&!nm.value&&!(ph&&ph.value)&&(cfg.fields.length||cfg.channels.length||cfg.vehicles.length||cfg.categories.length||cfg.urgency.length||cfg.statuses.length))mountIntake();
     }catch(e){done=true}
     loading=false;
   }
   function mountBtn(){
     const sec=document.getElementById('v-intake');if(!sec||document.getElementById('cfg-btn')||!S.isAdmin)return;
-    const b=document.createElement('button');b.id='cfg-btn';b.type='button';b.textContent='⚙ จัดการหัวข้อ';b.style.cssText='margin:0 0 10px;padding:6px 14px;border-radius:10px;border:1px solid #d0d5dd;background:#fff;cursor:pointer;font:inherit';b.onclick=openCfg;
+    const b=document.createElement('button');b.id='cfg-btn';b.type='button';b.textContent='⚙ จัดการหัวข้อ / เพิ่มตัวเลือก';b.style.cssText='margin:0 0 10px;padding:6px 14px;border-radius:10px;border:1px solid #d0d5dd;background:#fff;cursor:pointer;font:inherit';b.onclick=openCfg;
     const sub=sec.querySelector('p.sub');(sub||sec.querySelector('h2')).insertAdjacentElement('afterend',b);
   }
   setInterval(()=>{load();mountBtn();if(done)patchTable()},1000);
