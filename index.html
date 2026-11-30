@@ -1761,7 +1761,7 @@ function mountIntake(){
    if(S.contactTimer)clearInterval(S.contactTimer);S.contactTimer=setInterval(()=>{const x=$('#f-contactAt');if(!x||x.dataset.t||!document.body.contains(x)){clearInterval(S.contactTimer);return}if(document.activeElement!==x)x.value=nowL()},1000);
    f.addEventListener('submit',()=>{const x=$('#f-contactAt');if(x&&!x.dataset.t)x.value=nowL()},true)}}
   $('#f-clear').onclick=()=>{mountIntake();updateLookup();if(!S.canWrite)lockWrites()};
-  ['f-phone','f-vin','f-name'].forEach(id=>$('#'+id).addEventListener('input',updateLookup));
+  ['f-phone','f-vin','f-name','f-refTicket'].forEach(id=>{const e=$('#'+id);if(e)e.addEventListener('input',updateLookup)});
 }
 
 async function nextTicketNo(){
@@ -1823,15 +1823,34 @@ function ensureDms(){
     refresh();
   },()=>{S.dmsLoaded=false});
 }
-function repairMini(r){return `<button type="button" data-repair="${esc(r.tk)}"><span class="mono">#${esc(r.tk)}</span><span class="t">${esc(r.c||'-')} · ${esc((r.p||'').replace(/\s+/g,' ').slice(0,60))}</span><span class="tag">${esc(r.ty||'')}</span></button>`}
+function repairMini(r){return `<button type="button" data-repair="${esc(r.tk)}"><span class="mono">#${esc(r.tk)}</span><span class="t">${esc(r.c||'-')} · ${esc((r.p||'').replace(/\s+/g,' ').slice(0,60))}</span><span class="tag" title="${esc(r.ty||'')}">${esc(dmsSt(r)||r.ty||'')}</span></button>`}
+// latest DMS status: the API feed is refreshed every 30 min, the imported file may be older
+function dmsSt(r){const f=window.DLC&&window.DLC.row&&window.DLC.row(r.tk);return (f&&f.st)||r.st||''}
+// one DMS case from the imported file merged with the API feed (feed wins: it is newer)
+function dmsCase(tk){const a=(S.dms||[]).find(r=>String(r.tk)===tk),f=window.DLC&&window.DLC.row?window.DLC.row(tk):null;if(!a&&!f)return null;return Object.assign({},a||{},f||{},{m:(f&&f.m)||(a&&a.m)||'',cn:(a&&a.cn)||'',ph:(a&&a.ph)||'',feed:!!f})}
+function dmsCard(d){const D=window.DLC,tl=D&&D.histOf&&D.histOf(d.tk).length,md=D&&D.mediaOf&&(D.mediaOf(d.tk).length+D.cmOf(d.tk).length);
+  return `<div class="lk-dms"><div class="lk-dh"><b>DMS #${esc(d.tk)}</b> <span class="tag">${esc(d.st||'-')}</span>${d.ctype?` <span class="meta">${esc(d.ctype)}</span>`:''}</div>
+  <div class="meta">${esc([d.br||d.dn,d.m,d.v&&('VIN '+d.v)].filter(Boolean).join(' · ')||'-')}</div>
+  ${d.cn||d.ph?`<div class="meta">ผู้ใช้งาน: ${esc(d.cn||'-')} <span class="mono">${esc(d.ph||'')}</span></div>`:''}
+  <div>${esc([d.c,(d.p||'').replace(/\s+/g,' ').slice(0,120)].filter(Boolean).join(' · '))}</div>
+  <div class="meta">เปิดเคส ${esc(fmtD(d.d))}${d.parts&&d.parts.length?` · อะไหล่ ${d.parts.length} รายการ`:''}</div>
+  <div class="actions" style="margin-top:6px"><button type="button" data-repair="${esc(d.tk)}">ดูรายละเอียด</button>${tl?`<button type="button" data-lk-tl="${esc(d.tk)}">🕒 ไทม์ไลน์</button>`:''}${md?`<button type="button" data-lk-md="${esc(d.tk)}">📷 รูป/ความเห็น</button>`:''}</div></div>`}
+// fill only the empty fields of the form from the DMS case (never overwrite what the agent typed)
+function dmsFill(d){const put=(k,v)=>{const e=$('#f-'+k);if(e&&v&&!e.value.trim()){e.value=v;return 1}return 0};
+  const n=put('name',d.cn)+put('phone',d.ph)+put('model',String(d.m||'').replace(/^EM\s+/,''))+put('vin',d.v);
+  if(n)toast('เติมข้อมูลจาก DMS #'+d.tk+' ให้แล้ว '+n+' ช่อง (เฉพาะช่องที่ว่าง)')}
 function updateLookup(){
   const box=$('#lookup');if(!box||!$('#f-phone'))return;
+  const rt=(($('#f-refTicket')||{}).value||'').replace(/\D/g,''),dc=rt.length>=3?dmsCase(rt):null;
+  if(dc&&S.lkFilled!==rt){S.lkFilled=rt;dmsFill(dc)}
   const ph=digits($('#f-phone').value),vin=$('#f-vin').value.trim().toUpperCase(),nm=$('#f-name').value.trim().toLowerCase();
-  if(ph.length<6&&vin.length<4&&nm.length<3){box.className='empty';box.textContent='พิมพ์เบอร์โทร ชื่อ หรือ VIN แล้วระบบจะแสดงเรื่องที่ลูกค้าเคยติดต่อและประวัติซ่อมไว้ตรงนี้';return}
+  const dcHtml=dc?dmsCard(dc):(rt.length>=4?`<div class="banner" style="margin-bottom:8px">ไม่พบเคส DMS #${esc(rt)} ในข้อมูลที่มี</div>`:'');
+  const fin=h=>{box.className='';box.innerHTML=dcHtml+h;bindLk(box)};
+  if(ph.length<6&&vin.length<4&&nm.length<3){if(dcHtml){fin('');return}box.className='empty';box.textContent='พิมพ์เบอร์โทร ชื่อ หรือ VIN แล้วระบบจะแสดงเรื่องที่ลูกค้าเคยติดต่อและประวัติซ่อมไว้ตรงนี้';return}
   // phone/VIN must match exactly; a name matches on any part of it (returning customers rarely type it the same way twice)
   const hits=S.all.filter(t=>(ph.length>=6&&digits(t.phone)===ph)||(vin.length>=4&&String(t.vin||'').toUpperCase()===vin)||(nm.length>=3&&String(t.name||'').toLowerCase().includes(nm)));
   const reps=[...new Map([...repairsForVins([vin,...hits.map(t=>t.vin||'')]),...repairsForPhone(ph)].map(r=>[r.tk,r])).values()];
-  if(!hits.length&&!reps.length&&!topicHits(vin,ph).length){box.className='empty';box.textContent='ยังไม่พบประวัติ ลูกค้ารายนี้น่าจะติดต่อเป็นครั้งแรก';return}
+  if(!hits.length&&!reps.length&&!topicHits(vin,ph).length){if(dcHtml){fin('<p class="meta">ยังไม่พบประวัติการติดต่อของลูกค้ารายนี้</p>');return}box.className='empty';box.textContent='ยังไม่พบประวัติ ลูกค้ารายนี้น่าจะติดต่อเป็นครั้งแรก';return}
   box.className='';
   let html='';
   if(hits.length){
@@ -1848,7 +1867,7 @@ function updateLookup(){
   const th=topicHits(vin,ph);
   if(th.length)html=`<div class="banner info" style="margin-bottom:10px">พบลูกค้า/รถคันนี้ในข้อมูลทีม: <b>${esc(th.join(', '))}</b></div>`+html;
   if(reps.length)html+=`<h3 style="margin-top:14px">ประวัติซ่อม (${reps.length})</h3><div class="mini">${reps.slice(0,6).map(repairMini).join('')}</div>`;
-  box.innerHTML=html;
+  box.innerHTML=dcHtml+html;bindLk(box);
   // fill the form from the chosen customer (name/phone replaced, vehicle only where empty)
   box.querySelectorAll('[data-use-cust]').forEach(b=>b.onclick=()=>{const l=S.lookupCust[+b.dataset.useCust][0];
     if(l.name)$('#f-name').value=l.name;if(l.phone)$('#f-phone').value=l.phone;
@@ -1858,6 +1877,7 @@ function updateLookup(){
     toast('ใส่ข้อมูลลูกค้าเดิมในฟอร์มแล้ว');updateLookup()});
   bindMini(box);
 }
+function bindLk(box){box.querySelectorAll('[data-lk-tl]').forEach(b=>b.onclick=()=>window.DLC.showTl(b.dataset.lkTl));box.querySelectorAll('[data-lk-md]').forEach(b=>b.onclick=()=>window.DLC.showMd(b.dataset.lkMd));bindMini(box)}
 function miniRow(t){return `<button type="button" data-open="${esc(t.ticketNo)}"><span class="mono">${esc(t.ticketNo)}</span><span class="t">${esc(t.category||t.detail||'-')}</span>${pill(t)}</button>`}
 function bindMini(root){root.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openTicket(b.dataset.open));root.querySelectorAll('[data-repair]').forEach(b=>b.onclick=()=>openRepair(b.dataset.repair))}
 
@@ -2849,7 +2869,7 @@ $('#r-src').addEventListener('change',e=>{S.repSrc=e.target.value;S.repPart=null
 let rqT;$('#r-q').addEventListener('input',()=>{clearTimeout(rqT);rqT=setTimeout(()=>{S.repPart=null;renderRepair()},200)});
 function openRepair(tk){
   const hit=l=>l.find(x=>String(x.tk)===String(tk));
-  const r=(S.view==='repair'&&hit(repSource()))||hit(S.dms)||hit(S.ncr)||hit(S.repairs);if(!r)return;
+  const r=(S.view==='repair'&&hit(repSource()))||hit(S.dms)||hit(S.ncr)||hit(S.repairs)||(()=>{const f=window.DLC&&window.DLC.row&&window.DLC.row(tk);return f?{src:'dms',img:[],...f,m:f.m||f.mf||''}:null})();if(!r)return;
   const extra=r.src==='dms'?`<dt>สาขา</dt><dd>${esc(r.br||'-')}</dd><dt>ประเภทเคลม</dt><dd>${esc(r.ctype||'-')}</dd><dt>เลขไมล์</dt><dd>${esc(r.mi||'-')}</dd>
     <dt>ผู้ใช้งาน</dt><dd>${esc(r.cn||'-')} <span class="mono">${esc(r.ph||'')}</span></dd><dt>อัพเดทล่าสุด</dt><dd>${esc(fmtD(r.u))}</dd>`:'';
   modal(`<div class="modal-head"><div><div class="mono">${r.src==='dms'?'DMS':'Ticket'} #${esc(r.tk)}</div><h3>${esc(r.c||'เคสซ่อม')}</h3></div><span class="tag">${esc(r.ty||'')}</span><button class="x" data-close>ปิด</button></div>
@@ -5339,9 +5359,10 @@ function mount(v){
     else if(t.id==='dc-ok'){casesOf(ui.dealer).forEach(r=>{const c=caseState(r);c.manual=false;c.inc=!issues(r,c).length});render()}});
   render();loadExisting();refreshFeed();if(!ratesTried){ratesTried=true;loadRates()}
 }
-window.DLC={histOf,tlHtml,showTl,cmOf,mediaOf,mdHtml,showMd,lookupCase:function(tk){const r=srcRows().find(x=>String(x.tk)===String(tk));if(!r)return null;const c=mkCase(r);return {br:norm(r.br),company:companyOf(r),model:(r.mf||r.m||'').replace(/^EM\s+/,''),vin:[r.v,r.mo,r.ba].filter(Boolean).join(' / '),repDate:r.d||'',fixDate:c.fix||'',sym:c.sym,type:c.type,job:c.job,lines:c.lines.map(l=>({part:l.part,labor:l.labor}))}},bahtText,symOf,setRates,lookup,parseRates,calc:()=>calc(ui.dealer),state:()=>({ui,cs,existing}),pendingAll,dealerList,caseState,casesOf,render,ui};
+window.DLC={row:function(tk){return srcRows().find(x=>String(x.tk)===String(tk))||null},histOf,tlHtml,showTl,cmOf,mediaOf,mdHtml,showMd,lookupCase:function(tk){const r=srcRows().find(x=>String(x.tk)===String(tk));if(!r)return null;const c=mkCase(r);return {br:norm(r.br),company:companyOf(r),model:(r.mf||r.m||'').replace(/^EM\s+/,''),vin:[r.v,r.mo,r.ba].filter(Boolean).join(' / '),repDate:r.d||'',fixDate:c.fix||'',sym:c.sym,type:c.type,job:c.job,lines:c.lines.map(l=>({part:l.part,labor:l.labor}))}},bahtText,symOf,setRates,lookup,parseRates,calc:()=>calc(ui.dealer),state:()=>({ui,cs,existing}),pendingAll,dealerList,caseState,casesOf,render,ui};
 let tick=0;
 setInterval(function(){try{
+  if(S.view==='intake'||window.__gqFeed){window.__gqFeed=0;if(!FST.busy&&Date.now()-FST.t>3*60*1000)refreshFeed();if(S.view!=='dealerlabor')return}
   if(S.view!=='dealerlabor')return;const v=document.getElementById('v-dealerlabor');if(!v)return;
   if(!S.dmsLoaded&&typeof ensureDms==='function')ensureDms();
   if(!v.querySelector('#dl-check')){mount(v);return}
@@ -6757,4 +6778,97 @@ add();setTimeout(add,800);setTimeout(add,2500);new MutationObserver(add).observe
 /* the team's open-case finder lives on the intake page (under the saved list) */
 (function(){var d=document.getElementById('dash-more'),v=document.getElementById('v-intake');if(d&&v){d.classList.add('panel');d.style.marginTop='16px';v.appendChild(d)}})();
 </script>
+<style id="em-fs">
+.gq-wrap{position:relative;flex:1 1 280px;max-width:440px;min-width:200px}
+.gq-wrap input{width:100%;padding:8px 12px 8px 34px;border:1px solid var(--line,#d8dee6);border-radius:10px;background:var(--surface,#fff);color:inherit;font:inherit}
+.gq-wrap::before{content:"🔎";position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:14px;opacity:.7;pointer-events:none}
+.gq-kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;opacity:.55;pointer-events:none}
+.gq-wrap input:not(:placeholder-shown)+.gq-kbd{display:none}
+#gq-res{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:9000;background:var(--surface,#fff);border:1px solid var(--line,#d8dee6);border-radius:12px;box-shadow:0 14px 36px -12px rgba(16,24,40,.35);max-height:70vh;overflow:auto;padding:6px}
+#gq-res h5{margin:8px 8px 4px;font-size:12px;opacity:.65;font-weight:600}
+#gq-res button{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;border:0;background:none;padding:7px 8px;border-radius:8px;cursor:pointer;color:inherit;font:inherit}
+#gq-res button:hover,#gq-res button.on{background:color-mix(in srgb,var(--accent,#0f9145) 12%,transparent)}
+#gq-res .s{opacity:.65;font-size:12px;margin-left:auto;white-space:nowrap}
+#gq-res .e{padding:10px;opacity:.65}
+.lk-dms{border:1px solid color-mix(in srgb,var(--accent,#0f9145) 40%,transparent);background:color-mix(in srgb,var(--accent,#0f9145) 6%,transparent);border-radius:10px;padding:10px 12px;margin-bottom:10px;display:grid;gap:3px}
+#ans-sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+#ans-sugg .lab{font-size:12px;opacity:.65}
+#ans-sugg button{border:1px dashed color-mix(in srgb,var(--accent,#0f9145) 60%,transparent);background:transparent;color:inherit;border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ans-sugg button:hover{background:color-mix(in srgb,var(--accent,#0f9145) 12%,transparent)}
+@media (min-width:1100px){.gq-wrap{margin-left:170px}}
+@media (max-width:700px){.gq-wrap{order:3;flex-basis:100%;max-width:none}.gq-kbd{display:none}}
+</style>
+<script>
+/* FastSeries-style helpers: one search box for the whole app + suggested replies on intake */
+(function(){
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dg=s=>String(s||'').replace(/\D/g,'');
+/* ---------- global search ---------- */
+let items=[],sel=-1;
+function mountGq(){
+  const bar=document.querySelector('header.top .bar');if(!bar||document.getElementById('gq'))return;
+  const w=document.createElement('div');w.className='gq-wrap';
+  w.innerHTML='<input id="gq" type="search" autocomplete="off" placeholder="ค้นหาทั้งแอป: ชื่อ เบอร์ VIN เลข DMS เลขเรื่อง เมนู"><span class="gq-kbd">Ctrl+K</span><div id="gq-res" hidden></div>';
+  const who=document.getElementById('who');if(who&&who.parentNode===bar)bar.insertBefore(w,who);else bar.appendChild(w);
+  const q=w.querySelector('#gq'),res=w.querySelector('#gq-res');
+  q.addEventListener('focus',()=>{try{if(typeof ensureDms==='function')ensureDms()}catch(e){}window.__gqFeed=1;if(q.value.trim())run()});
+  let tm;q.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,140)});
+  q.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){res.hidden=true;q.blur();return}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!items.length)return;sel=(sel+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;mark();return}
+    if(e.key==='Enter'){e.preventDefault();pick(sel<0?0:sel)}});
+  res.addEventListener('mousedown',e=>{const b=e.target.closest('button[data-i]');if(b){e.preventDefault();pick(+b.dataset.i)}});
+  document.addEventListener('click',e=>{if(!w.contains(e.target))res.hidden=true});
+}
+function mark(){document.querySelectorAll('#gq-res button[data-i]').forEach(b=>b.classList.toggle('on',+b.dataset.i===sel))}
+function pick(i){const it=items[i];if(!it)return;const res=document.getElementById('gq-res');res.hidden=true;document.getElementById('gq').blur();try{it.go()}catch(e){console.error(e)}}
+function run(){
+  const q=document.getElementById('gq'),res=document.getElementById('gq-res');const s=q.value.trim(),lo=s.toLowerCase(),d=dg(s);
+  if(!s){res.hidden=true;return}
+  items=[];const groups=[];
+  const add=(title,list)=>{if(!list.length)return;groups.push('<h5>'+E(title)+'</h5>'+list.map(x=>{x.i=items.length;items.push(x);return '<button type="button" data-i="'+x.i+'"><span>'+x.h+'</span>'+(x.s?'<span class="s">'+E(x.s)+'</span>':'')+'</button>'}).join(''))};
+  // menus the user can see
+  const menus=[...document.querySelectorAll('#tabs a[data-v]')].filter(a=>!a.hidden&&a.style.display!=='none'&&a.textContent.toLowerCase().includes(lo)).slice(0,5)
+    .map(a=>({h:'📂 '+E(a.textContent.trim()),s:'เมนู',go:()=>{location.hash=a.dataset.v}}));
+  add('เมนู',menus);
+  // customer contacts (tickets)
+  const T=(typeof S!=="undefined"&&S.all)||[];
+  const tk=T.filter(t=>String(t.ticketNo||'').toLowerCase()===lo||(d.length>=4&&dg(t.phone).includes(d))||(lo.length>=2&&String(t.name||'').toLowerCase().includes(lo))||(lo.length>=4&&String(t.vin||'').toLowerCase().includes(lo))||(d.length>=3&&dg(t.refTicket)===d))
+    .sort((a,b)=>String(b.contactAt||'').localeCompare(String(a.contactAt||''))).slice(0,8)
+    .map(t=>({h:'<span class="mono">'+E(t.ticketNo)+'</span> '+E(t.name||'-')+' <span class="meta">'+E(t.phone||'')+'</span> · '+E(t.category||(t.detail||'').slice(0,40)),s:(t.contactAt||'').slice(0,10),go:()=>openTicket(t.ticketNo)}));
+  add('เรื่องที่ลูกค้าติดต่อ',tk);
+  // DMS cases: imported file + API feed, one row per case number
+  const seen=new Set(),D=[];const push=r=>{const k=String(r.tk);if(seen.has(k))return;seen.add(k);D.push(r)};
+  const mt=r=>(d.length>=3&&String(r.tk)===d)||(d.length>=9&&dg(r.ph)===d)||(lo.length>=4&&String(r.v||'').toLowerCase().includes(lo))||(lo.length>=3&&!d&&String(r.cn||'').toLowerCase().includes(lo));
+  (window.DLC&&window.DLC.row&&d.length>=3?[window.DLC.row(d)].filter(Boolean):[]).forEach(push);
+  ((typeof S!=="undefined"&&S.dms)||[]).filter(mt).slice(0,8).forEach(push);
+  add('เคส DMS',D.slice(0,8).map(r=>({h:'<span class="mono">DMS #'+E(r.tk)+'</span> '+E(r.cn||r.br||'')+' · '+E((r.m||r.mf||'').replace(/^EM\s+/,'')),s:(typeof dmsSt==='function'?dmsSt(r):r.st)||'',go:()=>openRepair(String(r.tk))})));
+  res.innerHTML=groups.join('')||'<div class="e">ไม่พบ "'+E(s)+'" — ลองพิมพ์เบอร์โทร ชื่อ VIN หรือเลขเคส</div>';
+  res.hidden=false;sel=items.length?0:-1;mark();
+}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){const q=document.getElementById('gq');if(q){e.preventDefault();q.focus();q.select()}}});
+/* ---------- suggested replies under "สิ่งที่แจ้งกลับลูกค้า" ---------- */
+let RGI=null,rgBusy=false;
+async function loadRg(){if(RGI||rgBusy||typeof S==="undefined"||!S.db)return;rgBusy=true;try{const s=await S.db.collection('replyguide').get();RGI=s.docs.map(x=>x.data()).filter(x=>x&&x.a)}catch(e){RGI=[]}rgBusy=false;sugg()}
+const sh=t=>{t=String(t||'').toLowerCase().replace(/\s+/g,'');const o=new Set();for(let i=0;i+3<=t.length;i++)o.add(t.slice(i,i+3));return o};
+function sugg(){
+  const box=document.getElementById('ans-sugg');if(!box)return;if(!RGI){loadRg();return}
+  const cat=((document.getElementById('f-category')||{}).value||'').trim(),det=((document.getElementById('f-detail')||{}).value||'').trim();
+  if(!RGI.length||(!cat&&det.length<4)){box.innerHTML='';return}
+  const dt=sh(det+' '+cat);
+  const sc=RGI.map(x=>{let n=0;if(cat&&x.cat&&(x.cat.includes(cat)||cat.includes(x.cat)))n+=3;const qs=sh(x.q);let hit=0;qs.forEach(g=>{if(dt.has(g))hit++});if(qs.size)n+=hit/qs.size*6;return [n,x]}).filter(a=>a[0]>=1.2).sort((a,b)=>b[0]-a[0]).slice(0,4);
+  box.innerHTML=sc.length?'<span class="lab">💡 คำตอบแนะนำ:</span>'+sc.map((a,i)=>'<button type="button" data-sg="'+i+'" title="'+E(a[1].a)+'">'+E(a[1].q)+'</button>').join(''):'';
+  box.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{const it=sc[+b.dataset.sg][1],f=document.getElementById('f-answer');if(!f)return;f.value=f.value.trim()?f.value.replace(/\s+$/,'')+'\n'+it.a:it.a;f.dispatchEvent(new Event('input',{bubbles:true}));f.focus();toast&&toast('ใส่คำตอบแนะนำแล้ว แก้ไขต่อได้')});
+}
+function mountSugg(){
+  const f=document.getElementById('f-answer');if(!f||document.getElementById('ans-sugg'))return;
+  const b=document.createElement('div');b.id='ans-sugg';f.insertAdjacentElement('afterend',b);
+  let tm;const on=()=>{clearTimeout(tm);tm=setTimeout(sugg,250)};
+  ['f-detail','f-category'].forEach(id=>{const e=document.getElementById(id);if(e){e.addEventListener('input',on);e.addEventListener('change',on)}});
+  sugg();
+}
+setInterval(()=>{try{mountGq();if(typeof S!=="undefined"&&S.view==='intake')mountSugg()}catch(e){}},800);
+})();
+</script>
+
 </body></html>
