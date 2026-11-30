@@ -6721,6 +6721,7 @@ window.addEventListener('hashchange',()=>setTimeout(keep,0));window.addEventList
 #sc-when button[aria-pressed="true"]{background:#0f9145!important;color:#fff!important;border-color:#0f9145!important;box-shadow:0 6px 14px -8px rgba(15,145,69,.7)!important}
 :root[data-theme="dark"] #sc-when button{background:#162a33!important;color:#cfe0dc!important;border-color:#24404c!important}
 :root[data-theme="dark"] #sc-when button[aria-pressed="true"]{background:#16a34a!important;color:#fff!important}
+@media(max-width:760px){#em-mobile-btn:not(.inpop){display:none}}
 .em-theme-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;white-space:nowrap}
 </style>
 <script>
@@ -6728,7 +6729,10 @@ window.addEventListener('hashchange',()=>setTimeout(keep,0));window.addEventList
 (function(){var K='em-theme',root=document.documentElement;function get(){try{return localStorage.getItem(K)}catch(e){return null}}
 function set(t){root.setAttribute('data-theme',t);try{localStorage.setItem(K,t)}catch(e){}var b=document.getElementById('em-theme-btn');if(b)b.textContent=t==='dark'?'☀️ โหมดสว่าง':'🌙 โหมดมืด'}
 set(get()==='dark'?'dark':'light');
-function add(){if(document.getElementById('em-theme-btn'))return;var w=document.getElementById('who');if(!w)return;var b=document.createElement('button');b.type='button';b.id='em-theme-btn';b.className='em-theme-btn';b.onclick=function(){set(root.getAttribute('data-theme')==='dark'?'light':'dark')};w.insertBefore(b,w.firstChild);set(root.getAttribute('data-theme'))}
+function add(){if(document.getElementById('em-theme-btn'))return;var w=document.getElementById('who');if(!w)return;var b=document.createElement('button');b.type='button';b.id='em-theme-btn';b.className='em-theme-btn';b.onclick=function(){set(root.getAttribute('data-theme')==='dark'?'light':'dark')};w.insertBefore(b,w.firstChild);set(root.getAttribute('data-theme'));
+ var m=document.createElement('button');m.type='button';m.id='em-mobile-btn';m.className='em-theme-btn';var inPop=!!(window.opener&&window.name==='em-mobile');m.textContent=inPop?'🖥 กลับมุมมองคอม':'📱 มุมมองมือถือ';if(inPop)m.classList.add('inpop');m.title='เปิดแอพในหน้าต่างขนาดมือถือ (เหมือนเปิดบนโทรศัพท์)';
+ m.onclick=function(){if(inPop){window.close();return}var W=420,H=Math.min(900,screen.availHeight-40),x=window.open(location.href,'em-mobile','popup=yes,width='+W+',height='+H+',left='+Math.max(0,screen.availWidth-W-20)+',top=20');if(!x)alert('เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาต pop-up ให้เว็บนี้ก่อน');else x.focus()};
+ w.insertBefore(m,b.nextSibling)}
 add();setTimeout(add,800);setTimeout(add,2500);new MutationObserver(add).observe(document.body,{childList:true,subtree:false})})();
 </script>
 <script>
