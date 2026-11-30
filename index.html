@@ -1242,6 +1242,14 @@ a{transition:color .12s}
 @media (max-width:640px){.boss-tiles{grid-template-columns:1fr}}
 </style>
 <style>#v-dashboard .rtable:has(#t-agent),#v-dashboard .rtable:has(#t-status){display:none}#v-dashboard .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}#v-dashboard details.dash-more>summary{cursor:pointer;font-weight:700;font-size:1.05rem;padding:10px 0}</style>
+<style>
+/* intake: form row spans the full panel, wider text columns; saved-case filters on one line */
+@media(min-width:901px){#intake-form .fields{width:100%!important;max-width:none!important;grid-template-columns:1.3fr .65fr 1fr .65fr 1.2fr 1fr 1.1fr 2fr 2fr .75fr .95fr!important}}
+#intake-form .fields>.f>label{display:flex;align-items:flex-start;gap:2px}
+.sc-filters{display:flex!important;flex-wrap:wrap;gap:8px;align-items:center}
+.sc-filters>#sc-q{flex:2 1 280px;min-width:0}.sc-filters>select{flex:1 1 150px;min-width:0}
+.sc-filters>button{flex:0 0 auto;width:auto!important}.sc-filters>label.chk{flex:0 0 auto;white-space:nowrap;margin:0}
+</style>
 <div id="modal-root"></div>
 <div id="toast" class="toast" hidden role="status"></div>
 
