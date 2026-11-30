@@ -4436,7 +4436,7 @@ function show(){if(S.view!=='warranty')return;if(S.db&&typeof ensurePimg==='func
  let box=document.getElementById('wc-car');const mv=(document.getElementById('wc-model')||{}).value||'';const r=findImg(mv);
  if(!r){if(box)box.remove();return}
  if(!box){box=document.createElement('div');box.id='wc-car';box.className='panel';box.style.cssText='text-align:center;padding:10px;margin-bottom:12px';ver.parentNode.insertBefore(box,ver)}
- if(box.dataset.k!==r.m){box.dataset.k=r.m;box.innerHTML='<a href="'+esc(r.img)+'" data-zoom title="กดเพื่อดูรูปใหญ่"><img src="'+esc(r.img)+'" alt="'+esc(r.m)+'" style="max-width:100%;max-height:200px;object-fit:contain;border-radius:8px"></a><div class="meta" style="margin-top:4px">'+esc(r.m)+'</div>'}
+ if(box.dataset.k!==r.m){box.dataset.k=r.m;box.innerHTML='<a href="'+esc(r.img)+'" data-zoom title="กดเพื่อดูรูปใหญ่"><img referrerpolicy="no-referrer" src="'+esc(r.img)+'" alt="'+esc(r.m)+'" style="max-width:100%;max-height:200px;object-fit:contain;border-radius:8px"></a><div class="meta" style="margin-top:4px">'+esc(r.m)+'</div>'}
  else if(box.nextSibling!==ver&&ver.parentNode===box.parentNode)ver.parentNode.insertBefore(box,ver)}
 setInterval(show,600);
 })();
@@ -4559,7 +4559,7 @@ function show(){if(S.view!=='parts')return;if(S.db&&typeof ensurePimg==='functio
  let box=document.getElementById('pp-car');const mv=(document.getElementById('pp-model')||{}).value||'';const r=findImg(mv);
  if(!r){if(box)box.remove();return}
  if(!box){box=document.createElement('div');box.id='pp-car';box.className='panel';box.style.cssText='text-align:center;padding:10px;margin:12px 0';anchor.parentNode.insertBefore(box,anchor)}
- if(box.dataset.k!==r.m){box.dataset.k=r.m;box.innerHTML='<a href="'+esc(r.img)+'" data-zoom title="กดเพื่อดูรูปใหญ่"><img src="'+esc(r.img)+'" alt="'+esc(r.m)+'" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:8px"></a><div class="meta" style="margin-top:4px">'+esc(r.m)+'</div>'}}
+ if(box.dataset.k!==r.m){box.dataset.k=r.m;box.innerHTML='<a href="'+esc(r.img)+'" data-zoom title="กดเพื่อดูรูปใหญ่"><img referrerpolicy="no-referrer" src="'+esc(r.img)+'" alt="'+esc(r.m)+'" style="max-width:100%;max-height:220px;object-fit:contain;border-radius:8px"></a><div class="meta" style="margin-top:4px">'+esc(r.m)+'</div>'}}
 setInterval(show,500);
 })();
 (function(){
