@@ -644,7 +644,7 @@ a{transition:color .12s}
         <tbody id="daily"></tbody>
       </table></div>
     </div>
-    <details class="dash-more" id="dash-more"><summary>🔎 ค้นหา / กรองเคสที่ยังไม่จบทั้งหมด (สำหรับทีม) <span class="meta" id="k-incomplete"></span></summary>
+    <details class="dash-more" id="dash-more" open><summary>🔎 ค้นหา / กรองเคสที่ยังไม่จบทั้งหมด (สำหรับทีม) <span class="meta" id="k-incomplete"></span></summary>
     <div class="rsearch" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
       <div class="f"><label for="pf-q">ค้นหา</label><input id="pf-q" type="search" placeholder="ชื่อ เบอร์ เลขรับเรื่อง VIN" autocomplete="off"></div>
       <div class="f"><label for="pf-st">สถานะ</label><select id="pf-st"><option value="">ทั้งหมด</option><option value="ติดตามเคส">ติดตามเคส</option><option value="รอซ่อม">รอซ่อม</option><option value="รอโอนเงิน">รอโอนเงิน</option><option value="รอข้อมูล">รอข้อมูล</option><option value="incomplete">บันทึกไม่ครบ</option></select></div>
@@ -6513,7 +6513,7 @@ function refresh(viewOnly){
   if(S.view==='repair')renderRepair();
   if(S.view==='dealer')renderDealers();
   if(S.view==='warranty')renderWarranty();
-  if(S.view==='intake')renderSaved();
+  if(S.view==='intake'){renderSaved();try{renderDashboard()}catch(e){}}
   if(S.view==='parts')renderParts2();
   if(S.view==='links')renderLinks();
   if(S.view==='teamdata')renderTopics();if(S.view==='onsite')renderOnsite();if(S.view==='kpirep')renderKrep();if(S.view==='kpidash')renderKd();
@@ -6730,5 +6730,9 @@ function set(t){root.setAttribute('data-theme',t);try{localStorage.setItem(K,t)}
 set(get()==='dark'?'dark':'light');
 function add(){if(document.getElementById('em-theme-btn'))return;var w=document.getElementById('who');if(!w)return;var b=document.createElement('button');b.type='button';b.id='em-theme-btn';b.className='em-theme-btn';b.onclick=function(){set(root.getAttribute('data-theme')==='dark'?'light':'dark')};w.insertBefore(b,w.firstChild);set(root.getAttribute('data-theme'))}
 add();setTimeout(add,800);setTimeout(add,2500);new MutationObserver(add).observe(document.body,{childList:true,subtree:false})})();
+</script>
+<script>
+/* the team's open-case finder lives on the intake page (under the saved list) */
+(function(){var d=document.getElementById('dash-more'),v=document.getElementById('v-intake');if(d&&v){d.classList.add('panel');d.style.marginTop='16px';v.appendChild(d)}})();
 </script>
 </body></html>
