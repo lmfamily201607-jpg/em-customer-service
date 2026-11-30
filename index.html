@@ -1666,7 +1666,7 @@ function readForm(p){
 }
 
 /* saved cases list (intake tab) */
-S.scWhen='today';
+S.scWhen='today';S.scLim=150;
 /* รายการเรื่องที่บันทึกแล้ว: หน้าตาเหมือนชีต Log Case */
 function scDate(t){const d=new Date(t.contactAt);return isNaN(d)?'':d.getDate()+'/'+(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)}
 function scTime(t){const d=new Date(t.contactAt);return isNaN(d)?'':d.toLocaleTimeString('en-US')}
@@ -1685,13 +1685,16 @@ function renderSaved(){
     return true});
   $('#sc-count').textContent=`(${L.length.toLocaleString()})`;
   document.querySelectorAll('#sc-when button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.w===S.scWhen)));
-  $('#sc-rows').innerHTML=L.slice(0,150).map(t=>`<tr class="click" data-open="${esc(t.ticketNo)}" tabindex="0">
+  const LIM=S.scLim||150;
+  $('#sc-rows').innerHTML=(L.slice(0,LIM).map(t=>`<tr class="click" data-open="${esc(t.ticketNo)}" tabindex="0">
     <td class="num">${esc(scDate(t))}<div class="meta mono">${esc(t.ticketNo)}</div></td><td class="num">${esc(scTime(t))}</td>
     <td><span class="scp scp-who">${esc(who(t))}</span></td><td><span class="scp scp-ch">${esc(t.channel||'-')}</span></td><td><span class="scp scp-u${t.urgency==='ปกติ'||!t.urgency?'0':'1'}">${esc(t.urgency||'ปกติ')}</span></td>
     <td class="scn">${esc(t.name||'-')}<div class="meta">${esc(t.phone||'')}</div></td><td>${t.vehicleType?`<span class="scp scp-v${t.vehicleType==='มอเตอร์ไซค์'?'m':t.vehicleType==='จักรยาน'?'b':'o'}">${esc(t.vehicleType)}</span>`:''}</td>
     <td><span class="scp scp-cat">${esc(t.category||'-')}</span></td><td class="sct">${esc(t.detail||'')}</td><td class="sct">${esc(t.answer||'')}</td><td class="mono">${esc(t.refTicket||'')}</td><td>${pill(t)}</td>
     <td><div class="sc-act">${t.source!=='legacy'&&S.canWrite?`<button type="button" data-edit="${esc(t.ticketNo)}" title="แก้ไขหรือเพิ่มข้อมูลในเรื่องนี้">เพิ่มข้อมูล</button>`:''}<button type="button" data-again="${esc(t.ticketNo)}" title="เปิดเรื่องใหม่ โดยใช้ข้อมูลลูกค้าเดิม">เรื่องใหม่</button></div></td></tr>`).join('')
-    ||`<tr><td colspan="13" class="empty">${S.scWhen==='today'?'วันนี้ยังไม่มีเรื่องตามตัวกรอง':'ไม่มีเรื่องตามตัวกรอง'}</td></tr>`;
+    ||`<tr><td colspan="13" class="empty">${S.scWhen==='today'?'วันนี้ยังไม่มีเรื่องตามตัวกรอง':'ไม่มีเรื่องตามตัวกรอง'}</td></tr>`)
+    +(L.length>LIM?`<tr><td colspan="13" style="text-align:center;padding:12px">แสดง ${LIM.toLocaleString()} จาก ${L.length.toLocaleString()} เรื่อง <button type="button" data-scmore="150">แสดงเพิ่มอีก 150</button> <button type="button" data-scmore="all">แสดงทั้งหมด</button></td></tr>`:'');
+  $('#sc-rows').querySelectorAll('[data-scmore]').forEach(b=>b.onclick=e=>{e.stopPropagation();S.scLim=b.dataset.scmore==='all'?1e9:(S.scLim||150)+150;renderSaved()});
   bindRows($('#sc-rows'));
   $('#sc-rows').querySelectorAll('[data-edit]').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=S.all.find(x=>x.ticketNo===b.dataset.edit);if(t)editTicket(t)});
   $('#sc-rows').querySelectorAll('[data-again]').forEach(b=>b.onclick=e=>{e.stopPropagation();const t=S.all.find(x=>x.ticketNo===b.dataset.again);if(t)prefillFrom(t)});
@@ -1706,7 +1709,7 @@ function prefillFrom(t){
   updateLookup();$('#intake-form').scrollIntoView({behavior:'smooth',block:'start'});$('#f-detail').focus();
   toast('ใส่ข้อมูลลูกค้าเดิมในฟอร์มแล้ว กรอกรายละเอียดเรื่องใหม่ได้เลย');
 }
-document.querySelectorAll('#sc-when button').forEach(b=>b.onclick=()=>{S.scWhen=b.dataset.w;renderSaved()});
+document.querySelectorAll('#sc-when button').forEach(b=>b.onclick=()=>{S.scWhen=b.dataset.w;S.scLim=150;renderSaved()});
 let scT;$('#sc-q').addEventListener('input',()=>{clearTimeout(scT);scT=setTimeout(renderSaved,200)});
 ['sc-status','sc-channel','sc-who','sc-app'].forEach(id=>$('#'+id).addEventListener('change',renderSaved));
 
@@ -2028,7 +2031,7 @@ function bindRows(tb){tb.querySelectorAll('tr[data-open]').forEach(r=>{r.onclick
   ['pf-q','pf-st','pf-cat','pf-ch','pf-who','pf-from','pf-to'].forEach(id=>$('#'+id).addEventListener(id==='pf-q'?'input':'change',upd));
   $('#pf-clear').onclick=()=>{S.pf={q:'',st:'',cat:'',ch:'',who:'',from:'',to:''};S.dAgent=null;renderDashboard()};
 })();
-document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{D.mode=b.dataset.p;D.fixed=true;if(D.mode==='month'&&D.day)D.month=D.day.slice(0,7);renderDashboard()});
+document.querySelectorAll('.seg button[data-p]').forEach(b=>b.onclick=()=>{D.mode=b.dataset.p;D.fixed=true;if(D.mode==='month'&&D.day)D.month=D.day.slice(0,7);renderDashboard()});
 $('#d-day').addEventListener('change',e=>{if(e.target.value){D.fixed=true;D.day=e.target.value;D.month=D.day.slice(0,7);renderDashboard()}});
 $('#d-month').addEventListener('change',e=>{if(e.target.value){D.fixed=true;D.month=e.target.value;renderDashboard()}});
 function shiftPeriod(n){
@@ -6273,7 +6276,8 @@ const pdKey=b=>String(b).replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x'
 function pdBat(g){const set=new Set();g.v.forEach(v=>{const s=v.full,m=s.match(/(\d{2,3})\s?V\s?(\d+(?:\.\d+)?)\s?AH/i),vo=(s.match(/(\d{2,3})\s?V\b/i)||[])[1];
   const tech=/lithium|lithuim|ลิเธี/i.test(s)?'Lithium':/lead\s?acid|leadacid|ตะกั่ว/i.test(s)?'Lead Acid':'';
   const k=[m?m[1]+'V '+m[2]+'Ah':(vo?vo+'V':''),tech].filter(Boolean).join(' ');if(k)set.add(k)});return [...set].slice(0,4)}
-function ensurePimg(){if(S.pimgLoaded||!S.db)return;S.pimgLoaded=true;S.pimg={};S.db.collection('pimg').onSnapshot(s=>{S.pimg={};s.docs.forEach(d=>{S.pimg[d.id]=d.data()});if(S.view==='product')renderProduct()},()=>{S.pimgLoaded=false})}
+function ensurePimg(){if(S.pimgLoaded&&!Object.keys(S.pimg||{}).length&&Date.now()-(S.pimgAt||0)>15000)S.pimgLoaded=false; /* retry if the first load came back empty (e.g. before sign-in finished) */
+  if(S.pimgLoaded||!S.db)return;S.pimgLoaded=true;S.pimgAt=Date.now();S.pimg={};S.db.collection('pimg').onSnapshot(s=>{S.pimg={};s.docs.forEach(d=>{S.pimg[d.id]=d.data()});if(S.view==='product')renderProduct()},()=>{S.pimgLoaded=false})}
 function pdResize(file,max=640){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.82))};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
 document.addEventListener('change',async e=>{const f=e.target&&e.target.dataset&&e.target.dataset.up;if(!f)return;const file=e.target.files[0];if(!file)return;
   if(!S.isAdmin||!S.db){toast('เฉพาะผู้ดูแลระบบอัพโหลดรูปได้');return}
@@ -6713,6 +6717,10 @@ window.addEventListener('hashchange',()=>setTimeout(keep,0));window.addEventList
 :root[data-theme="dark"] #intake-form .fields input:focus,:root[data-theme="dark"] #intake-form .fields select:focus,:root[data-theme="dark"] #intake-form .fields textarea:focus{background:#123040!important}
 :root[data-theme="dark"] #intake-form .fields>.f>*:not(input):not(select):not(textarea):not(label){background:#0f1c22!important;color:#e6f0ee!important}
 :root[data-theme="dark"] .wtabs [aria-selected="true"],:root[data-theme="dark"] .wtabs .on{background:#123d2b!important;color:#e6f0ee!important}
+#sc-when button{background:#fff!important;color:#3b4a43!important;border:1px solid #e1e6e3!important;box-shadow:none!important}
+#sc-when button[aria-pressed="true"]{background:#0f9145!important;color:#fff!important;border-color:#0f9145!important;box-shadow:0 6px 14px -8px rgba(15,145,69,.7)!important}
+:root[data-theme="dark"] #sc-when button{background:#162a33!important;color:#cfe0dc!important;border-color:#24404c!important}
+:root[data-theme="dark"] #sc-when button[aria-pressed="true"]{background:#16a34a!important;color:#fff!important}
 .em-theme-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;white-space:nowrap}
 </style>
 <script>
