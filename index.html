@@ -6649,4 +6649,78 @@ new MutationObserver(keep).observe(nav,{subtree:true,attributes:true,attributeFi
 window.addEventListener('hashchange',()=>setTimeout(keep,0));window.addEventListener('resize',keep);setTimeout(keep,300);setTimeout(keep,1200)})();
 </script>
 
+<style id="em-theme-v5">
+/* Theme v5 — light: warm pastel (cream page, white rounded cards, peach active menu, pastel KPI tiles); dark: deep teal/green. Switch with the 🌙 button (saved per browser). */
+:root[data-theme="light"]{--bg:#fbf4ef;--surface:#ffffff;--sunk:#fdf8f4;--ink:#2b2420;--muted:#7a6a60;--line:#f0e2d8;--accent:#0f9145;--accent-soft:#e3f3e8;color-scheme:light}
+:root[data-theme="light"] body{background:#fbf4ef!important}
+:root[data-theme="light"] .panel,:root[data-theme="light"] .rtable,:root[data-theme="light"] .tbl-wrap{background:#fff;border:1px solid #f3e7de!important;border-radius:22px!important;box-shadow:0 1px 2px rgba(120,80,60,.05),0 14px 34px -22px rgba(120,80,60,.32)!important}
+:root[data-theme="light"] header.top{background:rgba(255,255,255,.94)!important;border-bottom:1px solid #f3e7de}
+:root[data-theme="light"] .kband>div,:root[data-theme="light"] .kpis .kpi{border-radius:22px!important;box-shadow:0 10px 26px -20px rgba(120,80,60,.35)!important}
+:root[data-theme="light"] .kband>div:nth-child(6n+1),:root[data-theme="light"] .kpis .kpi:nth-child(5n+1){background:#e3efe6!important}
+:root[data-theme="light"] .kband>div:nth-child(6n+2),:root[data-theme="light"] .kpis .kpi:nth-child(5n+2){background:#e1e8f2!important}
+:root[data-theme="light"] .kband>div:nth-child(6n+3),:root[data-theme="light"] .kpis .kpi:nth-child(5n+3){background:#fbe9cc!important}
+:root[data-theme="light"] .kband>div:nth-child(6n+4),:root[data-theme="light"] .kpis .kpi:nth-child(5n+4){background:#efe4f6!important}
+:root[data-theme="light"] .kband>div:nth-child(6n+5),:root[data-theme="light"] .kpis .kpi:nth-child(5n+5){background:#fbdcd5!important}
+:root[data-theme="light"] .kband>div:nth-child(6n+6){background:#e3efe6!important}
+@media (min-width:1100px){
+ :root[data-theme="light"] nav#tabs.em-grouped{background:#fff!important;border-right:1px solid #f3e7de!important}
+ :root[data-theme="light"] #tabs .emg-btn:hover{background:#fdf1e8!important}
+ :root[data-theme="light"] #tabs .emg.on>.emg-btn{background:#fde6d4!important;color:#3b2a20!important;box-shadow:0 6px 16px -10px rgba(234,120,60,.6)!important}
+ :root[data-theme="light"] #tabs.em-grouped .emg-panel{border-left-color:#f6dccb!important}
+ :root[data-theme="light"] #tabs.em-grouped .emg-panel a[aria-current="page"]{background:#f8a46b!important;color:#fff!important;box-shadow:0 6px 14px -8px rgba(234,120,60,.8)!important}
+ :root[data-theme="light"] #tabs.em-grouped .emg-panel a:hover{background:#fdf1e8!important;color:#3b2a20!important}
+ :root[data-theme="dark"] nav#tabs.em-grouped{background:#0f1d24!important;border-right:1px solid #1d3340!important;box-shadow:none!important}
+ :root[data-theme="dark"] #tabs .emg-btn{color:#c9d8d4!important}
+ :root[data-theme="dark"] #tabs .emg-btn:hover{background:#15282f!important}
+ :root[data-theme="dark"] #tabs .emg.on>.emg-btn{background:#123d2b!important;color:#4ade80!important}
+ :root[data-theme="dark"] #tabs.em-grouped .emg-panel{border-left-color:#1d3340!important}
+ :root[data-theme="dark"] #tabs.em-grouped .emg-panel a{color:#aebfbb!important}
+ :root[data-theme="dark"] #tabs.em-grouped .emg-panel a:hover{background:#15282f!important;color:#e6f0ee!important}
+ :root[data-theme="dark"] #tabs.em-grouped .emg-panel a[aria-current="page"]{background:#16a34a!important;color:#fff!important}
+}
+:root[data-theme="dark"]{--bg:#0b151a;--surface:#13222a;--sunk:#0f1c22;--ink:#e6f0ee;--muted:#8fa3a0;--line:#1f3540;--accent:#22c55e;--accent-soft:#123d2b;--accent-ink:#04140b;color-scheme:dark}
+:root[data-theme="dark"] body{background:radial-gradient(1200px 600px at 20% -10%,#123329 0%,#0b151a 55%) fixed!important;color:var(--ink)}
+:root[data-theme="dark"] header.top{background:rgba(11,21,26,.92)!important;border-bottom:1px solid #1d3340}
+:root[data-theme="dark"] .panel,:root[data-theme="dark"] .rtable,:root[data-theme="dark"] .tbl-wrap,:root[data-theme="dark"] .kband>div,:root[data-theme="dark"] .kpis .kpi{background:#13222a!important;border:1px solid #1f3540!important;border-radius:20px!important;box-shadow:none!important;color:var(--ink)}
+:root[data-theme="dark"] .kband>div *,:root[data-theme="dark"] .kpis .kpi *{color:#e6f0ee!important}
+:root[data-theme="dark"] .kband>div:nth-child(6n+1){border-top:3px solid #22c55e!important}:root[data-theme="dark"] .kband>div:nth-child(6n+2){border-top:3px solid #38bdf8!important}:root[data-theme="dark"] .kband>div:nth-child(6n+3){border-top:3px solid #f59e0b!important}:root[data-theme="dark"] .kband>div:nth-child(6n+4){border-top:3px solid #a78bfa!important}:root[data-theme="dark"] .kband>div:nth-child(6n+5){border-top:3px solid #f87171!important}:root[data-theme="dark"] .kband>div:nth-child(6n+6){border-top:3px solid #2dd4bf!important}
+:root[data-theme="dark"] .rtable>.rt-h,:root[data-theme="dark"] .rtable>h3{background:#13222a!important;color:#e6f0ee!important;border-bottom:1px solid #1f3540!important}
+:root[data-theme="dark"] th{background:#0f1c22!important;color:#cfe0dc!important;border-color:#1f3540!important}
+:root[data-theme="dark"] td{border-color:#1f3540!important;color:#e6f0ee}
+:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{background:#0f1c22!important;color:#e6f0ee!important;border-color:#24404c!important}
+:root[data-theme="dark"] button:not(.primary):not([class*="btn-p"]),:root[data-theme="dark"] .btn{background:#162a33;color:#e6f0ee;border-color:#24404c}
+:root[data-theme="dark"] [style*="background:#fff"],:root[data-theme="dark"] [style*="background: #fff"],:root[data-theme="dark"] [style*="background:#fafcfb"],:root[data-theme="dark"] [style*="background:#f1f8f3"],:root[data-theme="dark"] [style*="background:#f3f5f7"],:root[data-theme="dark"] [style*="background:#eef2ef"]{background:#13222a!important;color:#e6f0ee!important}
+:root[data-theme="dark"] .boss-t th,:root[data-theme="dark"] .boss-m tr.sum td{background:#0f1c22!important}
+:root[data-theme="dark"] .boss-t tr.hot td,:root[data-theme="dark"] .boss-m .hotc{background:#3a2f0b!important;color:#fde68a!important}
+:root[data-theme="dark"] .boss-chips button,:root[data-theme="dark"] .bt{background:#13222a!important}
+:root[data-theme="dark"] .meta,:root[data-theme="dark"] .sub{color:#8fa3a0!important}
+:root[data-theme="dark"] h1,:root[data-theme="dark"] h2,:root[data-theme="dark"] h3,:root[data-theme="dark"] h4{color:#e6f0ee}
+:root[data-theme="dark"] .modal{background:#13222a!important;color:#e6f0ee}
+:root[data-theme="dark"] .kband{gap:12px!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+:root[data-theme="dark"] .kband>div span,:root[data-theme="dark"] .kband>div b,:root[data-theme="dark"] .kband>div small{background:transparent!important}
+:root[data-theme="dark"] .kband>div>span{color:#9fb4b0!important}
+:root[data-theme="dark"] .logo-em{background:#fff;border-radius:10px;padding:3px 6px}
+:root[data-theme="dark"] #menu-hide-btn,:root[data-theme="dark"] .wtabs button,:root[data-theme="dark"] .wtabs a{background:#162a33!important;color:#e6f0ee!important;border-color:#24404c!important}
+:root[data-theme="dark"] #emg-fav a:not([aria-current="page"]){background:#162a33!important;color:#cfe0dc!important;border-color:#24404c!important}
+:root[data-theme="dark"] .boss-chips b,:root[data-theme="dark"] .boss-h span,:root[data-theme="dark"] .boss-t td span[style*="color"]{filter:brightness(1.7) saturate(1.2)}
+:root[data-theme="dark"] #intake-form,:root[data-theme="dark"] #intake-form .fields,:root[data-theme="dark"] #intake-form .fields>.f,:root[data-theme="dark"] #intake-form .fields>.f>label{background:#13222a!important;color:#e6f0ee!important;border-color:#1f3540!important}
+:root[data-theme="dark"] tbody tr,:root[data-theme="dark"] tbody td{background-color:transparent!important}
+:root[data-theme="dark"] tbody tr:nth-child(even) td{background-color:rgba(255,255,255,.02)!important}
+:root[data-theme="dark"] thead,:root[data-theme="dark"] thead tr{background:#0f1c22!important}
+:root[data-theme="dark"] [style*="color:#1f4e8c"],:root[data-theme="dark"] [style*="color:#0b5d2d"],:root[data-theme="dark"] [style*="color:#0b6b30"]{color:#7dd3fc!important}
+:root[data-theme="dark"] h2,:root[data-theme="dark"] h3,:root[data-theme="dark"] .sec-h,:root[data-theme="dark"] .panel h3{color:#e6f0ee!important}
+:root[data-theme="dark"] #intake-form .fields input,:root[data-theme="dark"] #intake-form .fields select,:root[data-theme="dark"] #intake-form .fields textarea{background:#0f1c22!important;color:#e6f0ee!important;border-bottom-color:#24404c!important}
+:root[data-theme="dark"] #intake-form .fields input:focus,:root[data-theme="dark"] #intake-form .fields select:focus,:root[data-theme="dark"] #intake-form .fields textarea:focus{background:#123040!important}
+:root[data-theme="dark"] #intake-form .fields>.f>*:not(input):not(select):not(textarea):not(label){background:#0f1c22!important;color:#e6f0ee!important}
+:root[data-theme="dark"] .wtabs [aria-selected="true"],:root[data-theme="dark"] .wtabs .on{background:#123d2b!important;color:#e6f0ee!important}
+.em-theme-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;white-space:nowrap}
+</style>
+<script>
+/* theme switch: light (pastel) by default, dark on demand; remembered in this browser */
+(function(){var K='em-theme',root=document.documentElement;function get(){try{return localStorage.getItem(K)}catch(e){return null}}
+function set(t){root.setAttribute('data-theme',t);try{localStorage.setItem(K,t)}catch(e){}var b=document.getElementById('em-theme-btn');if(b)b.textContent=t==='dark'?'☀️ โหมดสว่าง':'🌙 โหมดมืด'}
+set(get()==='dark'?'dark':'light');
+function add(){if(document.getElementById('em-theme-btn'))return;var w=document.getElementById('who');if(!w)return;var b=document.createElement('button');b.type='button';b.id='em-theme-btn';b.className='em-theme-btn';b.onclick=function(){set(root.getAttribute('data-theme')==='dark'?'light':'dark')};w.insertBefore(b,w.firstChild);set(root.getAttribute('data-theme'))}
+add();setTimeout(add,800);setTimeout(add,2500);new MutationObserver(add).observe(document.body,{childList:true,subtree:false})})();
+</script>
 </body></html>
