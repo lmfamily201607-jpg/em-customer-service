@@ -1675,13 +1675,16 @@ function scTime(t){const d=new Date(t.contactAt);return isNaN(d)?'':d.toLocaleTi
 function renderSaved(){
   const csel=$('#sc-channel'),cc=csel.value;
   csel.innerHTML='<option value="">ทุกช่องทาง</option>'+[...new Set([...CHANNELS,...S.all.map(t=>t.channel).filter(Boolean)])].map(c=>`<option${c===cc?' selected':''}>${esc(c)}</option>`).join('');
-  const q=$('#sc-q').value.trim().toLowerCase(),qd=digits(q),st=$('#sc-status').value,ch=csel.value,mine=$('#sc-who').value==='me',appOnly=$('#sc-app').checked;
+  const q=$('#sc-q').value.trim().toLowerCase(),qd=digits(q),st=$('#sc-status').value,ch=csel.value,wsel=$('#sc-who'),wv=wsel.value,mine=wv==='me',wname=wv.startsWith('p:')?wv.slice(2):'',appOnly=$('#sc-app').checked;
+  // ผู้รับเรื่อง: ทีมหลัก ฝน กิ๊ฟ แนน ขึ้นก่อน แล้วตามด้วยชื่ออื่นที่มีในข้อมูล
+  {const ppl=[...new Set(['ฝน','กิ๊ฟ','แนน',...S.all.map(t=>who(t)).filter(n=>n&&n!=='-'&&!/ออกแล้ว/.test(n))])];
+   wsel.innerHTML='<option value="">ทุกคน</option><option value="me">เฉพาะของฉัน</option>'+ppl.map(n=>`<option value="p:${esc(n)}"${'p:'+n===wv?' selected':''}>${esc(n)}</option>`).join('');if(wv==='me')wsel.value='me'}
   const today=isoDate(new Date().toISOString()),since=S.scWhen==='all'||S.scWhen==='today'?null:isoDate(new Date(Date.now()-(+S.scWhen)*864e5).toISOString());
   const L=(appOnly?S.all.filter(t=>t.source!=='legacy'):S.all).filter(t=>{
     const d=isoDate(t.contactAt);
     if(S.scWhen==='today'&&d!==today)return false;if(since&&d<since)return false;
     if(st==='open'&&statusOf(t)!=='follow')return false;if(st==='incomplete'&&statusOf(t)!=='incomplete')return false;if(st==='จบ'&&statusOf(t)!=='done')return false;
-    if(ch&&t.channel!==ch)return false;if(mine&&t.receiverId!==S.uid)return false;
+    if(ch&&t.channel!==ch)return false;if(mine&&t.receiverId!==S.uid)return false;if(wname&&who(t)!==wname)return false;
     if(q&&!([t.name,t.ticketNo,t.vin,t.detail,t.answer,t.category].join(' ').toLowerCase().includes(q)||(qd.length>=4&&digits(t.phone).includes(qd))))return false;
     return true});
   $('#sc-count').textContent=`(${L.length.toLocaleString()})`;
