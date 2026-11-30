@@ -437,7 +437,7 @@ progress{width:100%;accent-color:var(--accent)}
       
       <a href="#kpidash" data-v="kpidash">แดชบอร์ด KPI</a>
       <a href="#activity" data-v="activity">รายงานการทำงาน USER</a>
-      <a href="#followup" data-v="followup">รายงานติดตามเคส</a>
+      <a href="#followup" data-v="followup" hidden>รายงานติดตามเคส</a>
       <a href="#users" data-v="users">จัดการผู้ใช้</a>
     </nav>
     <div class="emg-fav" id="emg-fav" aria-label="เมนูที่ใช้บ่อย"></div>
@@ -478,7 +478,7 @@ progress{width:100%;accent-color:var(--accent)}
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
       const GROUPS=[['dash','📊','Dashboard',['dashboard','notices']],['cust','👥','งานลูกค้า',['intake','forms','search','notes','dto','dealer','dealerlabor','extfollow','chat']],
         ['tools','🧰','เครื่องมือช่วยงาน',['product','warranty','parts','onsite','repair','advice']],['know','📚','ฐานความรู้',['assistant','teamdata','kb','replyguide','problems','manual','links']],
-        ['rep','📈','รายงาน',['kpi','kpidash','activity','followup','export']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
+        ['rep','📈','รายงาน',['kpi','kpidash','activity','export']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
       // any menu not in the plan above is kept in its own group so nothing is lost
       const planned=new Set(GROUPS.flatMap(g=>g[3])),extra=links.filter(a=>!planned.has(a.dataset.v)).map(a=>a.dataset.v);
@@ -1614,6 +1614,7 @@ function closeTab(v){
 }
 function go(v){
   if(v==='data')v='teamdata'; // old link to the former ข้อมูลทีม tab
+  if(v==='followup')v='dashboard'; // follow-up report merged into the Dashboard executive report
   if(!VIEWS.includes(v))v='dashboard';if(S.view!==v)actView(v);
   if(S.permReady){const m=myPerm().menus;if(!m.includes(v))v=m[0]}
   // remember where each tab was scrolled, and return there when switching back
@@ -1941,6 +1942,7 @@ function bossReport(R){
    '<h4 class="boss-h" style="color:#b45309">🔁 ติดตามเคส เฉพาะ'+(D.mode==='day'?'วันนี้':'ช่วงนี้')+' ('+TODAY.length+' เคส)</h4>'+tbl(TODAY,'#b45309')+
    '<h3 class="boss-sec">📚 ค้างสะสม (ทุกวันที่ยังไม่จบ ณ วันนี้)</h3><div class="boss-chips">'+[['inc','📝 ข้อมูลไม่ครบ',INC,'#6b7280']].concat(Object.keys(BOSS_G).map(k=>[k,BOSS_G[k][0],GR[k],BOSS_G[k][1]])).map(([k,t,L,c])=>'<button type="button" data-bopen="'+k+'" style="border-color:'+c+'"><span>'+t+'</span><b style="color:'+c+'">'+L.length+'</b>'+(k!=='inc'&&L.some(hot)?'<i>🟨 '+L.filter(hot).length+' เกิน 14 วัน</i>':'')+'</button>').join('')+'</div>'+
    '<h4 class="boss-h">📊 งานค้างตามช่องทาง (รอโอนเงิน + รอซ่อม + ติดตามเคส + ร้องเรียน '+OPEN.length+' เคส)</h4>'+(BK.length?'<div style="overflow-x:auto"><table class="boss-t boss-m"><thead><tr><th>ช่องทาง</th><th>ค้าง</th><th>≤ 7 วัน</th><th>8–14 วัน</th><th>&gt; 14 วัน</th><th>นานสุด</th><th>ติดอะไหล่</th><th>ติดคน</th></tr></thead><tbody>'+BK.map(k=>{const o=B[k];return '<tr><td><b>'+esc(k)+'</b></td><td>'+o.n+'</td><td>'+o.a+'</td><td>'+o.b+'</td><td class="'+(o.c?'hotc':'')+'">'+o.c+'</td><td>'+o.old+' วัน</td><td>'+o.parts+'</td><td>'+o.ppl+'</td></tr>'}).join('')+'<tr class="sum"><td>รวม</td><td>'+OPEN.length+'</td><td>'+BK.reduce((a,k)=>a+B[k].a,0)+'</td><td>'+BK.reduce((a,k)=>a+B[k].b,0)+'</td><td class="hotc">'+BK.reduce((a,k)=>a+B[k].c,0)+'</td><td></td><td>'+BK.reduce((a,k)=>a+B[k].parts,0)+'</td><td>'+BK.reduce((a,k)=>a+B[k].ppl,0)+'</td></tr></tbody></table></div>':'<div class="meta">ไม่มีงานค้าง 🎉</div>')+
+   '<p style="margin:6px 0 0;font-size:.88rem">ค้างเกิน 14 วัน <b style="color:#b42318">'+OPEN.filter(t=>age(t)>14).length+'</b> เคส · ลูกค้าตามซ้ำ 2 ครั้งขึ้นไป <b style="color:#b42318">'+OPEN.filter(t=>t.__n>1).length+'</b> ราย</p>'+
    '<p class="meta" style="font-size:.78rem;margin:4px 0 0">🟨 = ค้างเกิน 14 วัน หรือเลยกำหนดเสร็จ · ช่องทางจาก DMS · กดกล่องด้านบนหรือหัวข้อด้านล่างเพื่อดูรายชื่อเคส</p>'+
    bossD('inc','<span style="color:#6b7280">📝 ข้อมูลไม่ครบ ('+INC.length+' เคส)</span> <span class="meta" style="font-weight:400">ให้เจ้าหน้าที่กรอกให้ครบ</span>')+(INC.length?'<div style="overflow-x:auto"><table class="boss-t"><thead><tr><th>#</th><th>ลูกค้า / Ticket</th><th>เรื่อง</th><th>ขาดข้อมูล</th><th>ผู้บันทึก</th></tr></thead><tbody>'+INC.slice(0,100).map((t,i)=>'<tr><td>'+(i+1)+'</td><td><a href="#" data-bossopen="'+esc(t.ticketNo||'')+'"><b>'+esc(t.name||'-')+'</b></a><div class="meta">'+esc(t.ticketNo||'')+' · '+esc(fmt(t.contactAt))+'</div></td><td>'+esc(t.category||'-')+'</td><td style="color:#b42318">'+esc(missing(t).join(', ')||'-')+'</td><td>'+esc(who(t))+'</td></tr>').join('')+'</tbody></table></div>':'<div class="meta">ไม่มี 🎉</div>')+'</details>'+
    Object.keys(BOSS_G).map(k=>bossD(k,'<span style="color:'+BOSS_G[k][1]+'">'+BOSS_G[k][0]+' ('+GR[k].length+' เคส)</span>'+(GR[k].length?' <span class="meta" style="font-weight:400">นานสุด '+Math.max(...GR[k].map(age))+' วัน'+(GR[k].some(hot)?' · 🟨 '+GR[k].filter(hot).length:'')+'</span>':''))+tbl(GR[k],BOSS_G[k][1])+'</details>').join('');
@@ -6722,6 +6724,7 @@ window.addEventListener('hashchange',()=>setTimeout(keep,0));window.addEventList
 :root[data-theme="dark"] #sc-when button{background:#162a33!important;color:#cfe0dc!important;border-color:#24404c!important}
 :root[data-theme="dark"] #sc-when button[aria-pressed="true"]{background:#16a34a!important;color:#fff!important}
 @media(max-width:760px){#em-mobile-btn:not(.inpop){display:none}}
+#tabs a[data-v="followup"],#emg-fav a[href="#followup"],.wtabs [data-v="followup"]{display:none!important}
 .em-theme-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer;white-space:nowrap}
 </style>
 <script>
