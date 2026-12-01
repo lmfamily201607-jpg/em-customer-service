@@ -1,0 +1,29 @@
+name: DMS report (encrypted)
+on:
+  workflow_dispatch:
+    inputs:
+      dealer:
+        description: ชื่อดีลเลอร์/สาขา (บางส่วนก็ได้)
+        required: true
+      pubkey:
+        description: RSA public key (PEM, base64) สำหรับเข้ารหัสผล
+        required: true
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/dms-report.mjs
+        env:
+          SA_KEY: ${{ secrets.SA_KEY }}
+          DEALER_Q: ${{ inputs.dealer }}
+          PUBKEY: ${{ inputs.pubkey }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: report
+          path: report.enc.json
+          retention-days: 1
