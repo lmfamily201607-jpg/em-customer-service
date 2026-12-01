@@ -415,6 +415,7 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#forms" data-v="forms">ฟอร์มนัดหมาย</a>
       <a href="#search" data-v="search">ค้นหาประวัติ</a>
       <a href="#warranty" data-v="warranty">คำนวณประกัน</a>
+      <a href="#laborrate" data-v="laborrate">อัตราค่าแรงซ่อม</a>
       <a href="#product" data-v="product">PRODUCT สินค้า</a>
       <a href="#parts" data-v="parts">ราคาอะไหล่</a>
       <a href="#dealer" data-v="dealer">Dealer</a>
@@ -477,7 +478,7 @@ progress{width:100%;accent-color:var(--accent)}
     (function(){
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
       const GROUPS=[['dash','📊','Dashboard',['dashboard','notices']],['cust','👥','งานลูกค้า',['intake','forms','search','notes','dto','dealer','dealerlabor','extfollow','chat']],
-        ['tools','🧰','เครื่องมือช่วยงาน',['product','warranty','parts','onsite','repair','advice']],['know','📚','ฐานความรู้',['assistant','teamdata','kb','replyguide','problems','manual','links']],
+        ['tools','🧰','เครื่องมือช่วยงาน',['product','warranty','laborrate','parts','onsite','repair','advice']],['know','📚','ฐานความรู้',['assistant','teamdata','kb','replyguide','problems','manual','links']],
         ['rep','📈','รายงาน',['kpi','kpidash','activity','export']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
       // any menu not in the plan above is kept in its own group so nothing is lost
@@ -755,6 +756,11 @@ a{transition:color .12s}
         <div class="panel"><h3>ระยะประกันทุกชิ้นส่วนของรถคันนี้</h3><div class="tbl-wrap" style="border:0"><table id="wc-table"></table></div></div>
       </div>
     </div>
+  </section>
+  <section id="v-laborrate" hidden>
+    <h2>อัตราค่าแรงซ่อม</h2>
+    <p class="sub">ค่าแรงมาตรฐานตามรหัสอะไหล่ + ค่าแรงที่เคยเบิกจริงจากเอกสารเบิกค่าแรง Dealer + ค่าแรงนอกประกัน — ค้นด้วยชื่ออะไหล่ รหัส SKU หรือคำว่า "แบต" "ยาง"</p>
+    <div id="lr-root"><div class="empty">กำลังโหลดตารางค่าแรง…</div></div>
   </section>
 
   <!-- Parts price list -->
@@ -1500,7 +1506,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','product','intake','notes','dto','forms','search','warranty','parts','dealer','dealerlabor','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','product','intake','notes','dto','forms','search','warranty','laborrate','parts','dealer','dealerlabor','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1551,11 +1557,12 @@ const RIGHTS={any:'ทุกเคส',own:'เฉพาะเคสที่ต
 const PRESET={
   admin:{menus:MENU_ALL,edit:'any',del:'any',exp:true},
   callcenter:{menus:MENU_ALL.filter(v=>v!=='import'&&v!=='export'),edit:'any',del:'own',exp:false},
-  viewer:{menus:['dashboard','search','warranty','parts','dealer','links','assistant','repair','kb'],edit:'none',del:'none',exp:false}};
+  viewer:{menus:['dashboard','search','warranty','laborrate','parts','dealer','links','assistant','repair','kb'],edit:'none',del:'none',exp:false}};
 function memberPerm(id){
   const m=S.members[id]||{},role=PRESET[m.role]?m.role:'callcenter',p=PRESET[role];
   const saved=Array.isArray(m.menus)?m.menus.filter(v=>MENU_ALL.includes(v)):null;
   if(saved&&role!=='viewer'&&!saved.includes('forms'))saved.push('forms');
+  if(saved&&saved.includes('warranty')&&!saved.includes('laborrate'))saved.push('laborrate'); // new page: whoever sees the warranty calculator sees labor rates
   return {role,menus:saved||p.menus,edit:RIGHTS[m.edit]?m.edit:p.edit,del:RIGHTS[m.del]?m.del:p.del,exp:'exp' in m?!!m.exp:p.exp};
 }
 function myPerm(){
@@ -6552,6 +6559,7 @@ function refresh(viewOnly){
   if(S.view==='repair')renderRepair();
   if(S.view==='dealer')renderDealers();
   if(S.view==='warranty')renderWarranty();
+  if(S.view==='laborrate'&&window.renderLaborRate)window.renderLaborRate();
   if(S.view==='intake'){renderSaved();try{renderDashboard()}catch(e){}}
   if(S.view==='parts')renderParts2();
   if(S.view==='links')renderLinks();
@@ -6871,6 +6879,94 @@ function mountSugg(){
   sugg();
 }
 setInterval(()=>{try{mountGq();if(typeof S!=="undefined"&&S.view==='intake')mountSugg()}catch(e){}},800);
+})();
+</script>
+
+<style id="em-lr">
+#lr-root .lr-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}
+#lr-root .lr-bar input{flex:1 1 260px;min-width:0;padding:8px 12px;border:1px solid var(--line,#d8dee6);border-radius:10px;font:inherit;background:var(--surface,#fff);color:inherit}
+#lr-root .lr-tabs button{border:1px solid var(--line,#d8dee6);background:transparent;color:inherit;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}
+#lr-root .lr-tabs button.on{background:var(--accent,#0f9145);border-color:var(--accent,#0f9145);color:#fff}
+#lr-root .lr-kpi{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+#lr-root .lr-kpi div{border:1px solid var(--line,#d8dee6);border-radius:10px;padding:8px 14px;min-width:150px}
+#lr-root .lr-kpi b{display:block;font-size:20px}
+#lr-root .lr-wrap{overflow-x:auto}
+#lr-root table{width:100%;border-collapse:collapse;font-size:13.5px}
+#lr-root th,#lr-root td{padding:7px 8px;border-bottom:1px solid var(--line,#e5e9ef);text-align:left;vertical-align:top}
+#lr-root th{font-weight:600;background:color-mix(in srgb,var(--accent,#0f9145) 8%,transparent);position:sticky;top:0}
+#lr-root td.n,#lr-root th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#lr-root .tag{font-size:12px}
+#lr-root .lr-note{font-size:12.5px;opacity:.75;margin-top:8px;line-height:1.7}
+</style>
+<script>
+/* อัตราค่าแรงซ่อม: ตารางมาตรฐาน (labor-rates.json + ที่ผู้ดูแลนำเข้า) + ค่าแรงที่เคยเบิกจริง (audit/_dlabor) + ค่าแรงนอกประกัน */
+(function(){
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:2});
+const key=s=>String(s||'').toLowerCase().replace(/\(.*?\)/g,'').replace(/\sสี\S+.*$/,'').replace(/[\s\-_.,/]+/g,'').trim();
+const LR={tab:'std',q:'',lim:150,std:null,hist:null,meta:'',busy:false,err:''};
+async function sb(){if(LR.c)return LR.c;if(window.supabase&&window.EM_CONFIG)LR.c=window.supabase.createClient(window.EM_CONFIG.supabaseUrl,window.EM_CONFIG.supabaseAnonKey);return LR.c}
+async function load(){
+  if(LR.busy||LR.std)return;LR.busy=true;
+  try{
+    let base=[],v='';try{const r=await fetch('labor-rates.json',{cache:'no-cache'});if(r.ok){const j=await r.json();base=j.rows||[];v=j.v||''}}catch(e){}
+    let imp=[],impAt='';const c=await sb();
+    if(c){try{const q=await c.from('em_docs').select('data').eq('path','audit/_laborrates/all').limit(1);const d=q&&!q.error&&q.data&&q.data[0]&&q.data[0].data;if(d&&Array.isArray(d.rows)){imp=d.rows;impAt=d.importedAt||''}}catch(e){}}
+    // imported rows win over the shipped table for the same SKU
+    const bySku=new Map();[...base,...imp].forEach(r=>{const s=String(r.s||'').trim();if(s)bySku.set(s,r)});
+    const G=new Map();bySku.forEach((r,s)=>{const n=String(r.n||'').trim()||s,k=key(n)||s;const g=G.get(k)||{n,skus:[],l:new Set(),t:new Set()};g.skus.push(s);if(r.l!=null&&r.l!=='')g.l.add(+r.l);if(+r.t)g.t.add(+r.t);const nn=n.replace(/\sสี\S+.*$/,'').trim()||n;if(!g.set){g.n=nn;g.set=1}else if(nn.length<g.n.length)g.n=nn;G.set(k,g)});
+    LR.std=[...G.entries()].map(([k,g])=>({k,n:g.n,skus:g.skus,l:[...g.l].sort((a,b)=>a-b),t:[...g.t].sort((a,b)=>a-b)})).sort((a,b)=>a.n.localeCompare(b.n,'th'));
+    LR.meta='ตารางมาตรฐาน '+v+(imp.length?' + ที่ผู้ดูแลนำเข้า'+(impAt?' ('+String(impAt).slice(0,10)+')':''):'')+' · '+bySku.size.toLocaleString()+' รหัส';
+    // history: every line of every labor document ever saved
+    const H=[];if(c){for(let i=0;i<10;i++){const q=await c.from('em_docs').select('data').like('path','audit/_dlabor/%').range(i*1000,i*1000+999);if(q.error||!q.data)break;q.data.forEach(x=>{const o=x.data||{};if(o.dealer)H.push(o)});if(q.data.length<1000)break}}
+    const HG=new Map();H.forEach(o=>{const a=Number(o.amt);if(!isFinite(a)||a<=0)return;const rep=String(o.report||'').trim();const n=rep.replace(/^ค่าแรงเปลี่ยน\s*/,'')||'ไม่ระบุ';const k=key(n)||n;
+      const g=HG.get(k)||{n:n.replace(/\sสี\S+.*$/,'').trim()||n,v:[],last:'',dealers:new Set()};g.v.push(a);g.dealers.add(o.dealer);const d=String(o.fixDate||o.sendDate||o.updatedAt||'').slice(0,10);if(d>g.last)g.last=d;HG.set(k,g)});
+    LR.hist=[...HG.entries()].map(([k,g])=>{const v=g.v.slice().sort((a,b)=>a-b),f={};v.forEach(x=>f[x]=(f[x]||0)+1);const mode=+Object.entries(f).sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0][0];
+      return {k,n:g.n,cnt:v.length,mode,min:v[0],max:v[v.length-1],sum:v.reduce((s,x)=>s+x,0),last:g.last,dl:g.dealers.size}}).sort((a,b)=>b.cnt-a.cnt);
+    LR.hcount=H.length;
+  }catch(e){LR.err=String(e&&e.message||e)}
+  LR.busy=false;window.renderLaborRate();
+}
+function rng(a){return !a.length?'-':a.length===1?N(a[0]):N(a[0])+'–'+N(a[a.length-1])}
+function stdTab(q){
+  const HM=new Map((LR.hist||[]).map(h=>[h.k,h]));
+  const L=LR.std.filter(r=>!q||r.n.toLowerCase().includes(q)||r.skus.some(s=>s.toLowerCase().includes(q)));
+  const body=L.slice(0,LR.lim).map(r=>{const h=HM.get(r.k);const diff=h&&r.l.length===1&&h.mode!==r.l[0];
+    return `<tr><td>${E(r.n)}</td><td class="n"><b>${r.l.length?rng(r.l):'<span class="tag" style="opacity:.7">ไม่มีค่าแรง</span>'}</b></td><td class="n">${r.t.length?rng(r.t):'-'}</td><td class="n">${h?`${h.cnt} ครั้ง · ${N(h.mode)}${diff?' <span class="tag" title="ค่าที่เบิกบ่อยไม่ตรงตาราง" style="color:#b45309">≠ตาราง</span>':''}`:'<span style="opacity:.5">-</span>'}</td><td class="mono" style="font-size:12px">${E(r.skus.slice(0,3).join(', '))}${r.skus.length>3?` <span class="meta">+${r.skus.length-3}</span>`:''}</td></tr>`}).join('');
+  return `<div class="lr-wrap"><table><thead><tr><th>อะไหล่ / งาน</th><th class="n">ค่าแรง (บาท)</th><th class="n">F.R.T (ชม.)</th><th class="n">เคยเบิกจริง</th><th>รหัส SKU</th></tr></thead><tbody>${body||'<tr><td colspan="5" class="empty">ไม่พบ</td></tr>'}</tbody></table></div>
+  ${L.length>LR.lim?`<p style="margin-top:8px"><button type="button" data-lr-more>แสดงเพิ่ม (${L.length-LR.lim} รายการ)</button></p>`:''}
+  <p class="lr-note">ค่าแรงเคลมที่จ่ายร้านค้า/ดีลเลอร์ตามรหัสอะไหล่ (รหัสเดียวกันต่างสีรวมเป็นแถวเดียว) · "ไม่มีค่าแรง" = ตารางไม่กำหนด ไม่จ่าย · ค่าแรงงานแบตเตอรี่ (เคลมแบตไม่มีรายการอะไหล่) 75 บาท/เคส · ที่มา: ${E(LR.meta)}</p>`;
+}
+function histTab(q){
+  const L=(LR.hist||[]).filter(r=>!q||r.n.toLowerCase().includes(q));
+  const tot=L.reduce((s,r)=>s+r.sum,0),cnt=L.reduce((s,r)=>s+r.cnt,0);
+  return `<div class="lr-kpi"><div>รายการที่เคยเบิก<b>${cnt.toLocaleString()}</b></div><div>ยอดเบิกรวม (บาท)<b>${N(tot)}</b></div><div>ชนิดงาน/อะไหล่<b>${L.length}</b></div></div>
+  <div class="lr-wrap"><table><thead><tr><th>งาน / อะไหล่</th><th class="n">จำนวนครั้ง</th><th class="n">ค่าแรงที่จ่ายบ่อย</th><th class="n">ต่ำสุด–สูงสุด</th><th class="n">ร้านค้า</th><th class="n">ล่าสุด</th></tr></thead><tbody>
+  ${L.slice(0,LR.lim).map(r=>`<tr><td>${E(r.n)}</td><td class="n">${r.cnt}</td><td class="n"><b>${N(r.mode)}</b></td><td class="n">${r.min===r.max?N(r.min):N(r.min)+'–'+N(r.max)}</td><td class="n">${r.dl}</td><td class="n">${E(r.last||'-')}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">ยังไม่มีเอกสารเบิกค่าแรง</td></tr>'}</tbody></table></div>
+  ${L.length>LR.lim?`<p style="margin-top:8px"><button type="button" data-lr-more>แสดงเพิ่ม (${L.length-LR.lim} รายการ)</button></p>`:''}
+  <p class="lr-note">คำนวณจากเอกสาร "ทำเบิกค่าแรง Dealer" ทุกฉบับที่บันทึกในแอป (${(LR.hcount||0).toLocaleString()} รายการ) · ค่าส่งของเคลมรวมอยู่ในรายการด้วย</p>`;
+}
+function outTab(q){
+  const M=(typeof WC_MAINT!=='undefined'?WC_MAINT:[]);
+  const rows=[['ค่าแรงซ่อมนอกประกัน (ศูนย์ EM) งาน 0–1 ชม.','200','เริ่มต้น'],['ค่าแรงซ่อมนอกประกัน ชั่วโมงถัดไป','200 / ชม.','ปัดขึ้นเป็นชั่วโมงเต็ม'],['ซ่อมในประกัน','0','ไม่มีค่าแรง'],['Siam Chai นอกประกัน','ตามใบเสนอราคา','ร้านเสนอราคาเอง'],...M.map(m=>[m[0]+' (มอเตอร์ไซค์ไฟฟ้า)',N(m[1]),/ค่ายาง/.test(m[0])?'ราคารวมค่ายาง':''])]
+    .filter(r=>!q||r[0].toLowerCase().includes(q));
+  return `<div class="lr-wrap"><table><thead><tr><th>รายการ</th><th class="n">บาท</th><th>หมายเหตุ</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${E(r[0])}</td><td class="n"><b>${E(r[1])}</b></td><td class="meta">${E(r[2])}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">ไม่พบ</td></tr>'}</tbody></table></div>
+  <p class="lr-note">ลูกค้าจ่ายเอง · ใช้เกณฑ์เดียวกับหน้า "คำนวณประกัน" และตารางราคาเช็คระยะมอเตอร์ไซค์ไฟฟ้า EM</p>`;
+}
+window.renderLaborRate=function(){
+  const root=document.getElementById('lr-root');if(!root)return;
+  if(!LR.std){if(!LR.busy)load();if(LR.err)root.innerHTML='<div class="banner bad">โหลดไม่สำเร็จ: '+E(LR.err)+'</div>';return}
+  const keep=document.activeElement&&document.activeElement.id==='lr-q';
+  const q=LR.q.trim().toLowerCase();
+  const T=[['std','ค่าแรงเคลม (มาตรฐาน)'],['hist','เคยเบิกจริง'],['out','นอกประกัน / ลูกค้าจ่าย']];
+  root.innerHTML=`<div class="lr-bar"><input id="lr-q" type="search" placeholder="ค้นชื่ออะไหล่ งาน หรือรหัส SKU เช่น แบต, ยาง, มอเตอร์" value="${E(LR.q)}"><span class="lr-tabs">${T.map(t=>`<button type="button" data-lr-tab="${t[0]}" class="${LR.tab===t[0]?'on':''}">${t[1]}</button>`).join(' ')}</span></div>`+
+    (LR.tab==='hist'?histTab(q):LR.tab==='out'?outTab(q):stdTab(q));
+  const i=root.querySelector('#lr-q');let tm;i.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{LR.q=i.value;LR.lim=150;window.renderLaborRate()},200)};
+  if(keep){i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+  root.querySelectorAll('[data-lr-tab]').forEach(b=>b.onclick=()=>{LR.tab=b.dataset.lrTab;LR.lim=150;window.renderLaborRate()});
+  const m=root.querySelector('[data-lr-more]');if(m)m.onclick=()=>{LR.lim+=300;window.renderLaborRate()};
+};
+setTimeout(()=>{try{if(location.hash==='#laborrate'&&typeof go==='function')go('laborrate')}catch(e){}},50);
 })();
 </script>
 
