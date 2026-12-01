@@ -5,6 +5,12 @@ on:
       dealer:
         description: ชื่อดีลเลอร์/สาขา (บางส่วนก็ได้)
         required: true
+      from:
+        description: ตั้งแต่วันที่ (YYYY-MM-DD) ตามวันเปลี่ยนสถานะ
+        required: false
+      to:
+        description: ถึงวันที่ (YYYY-MM-DD)
+        required: false
       pubkey:
         description: RSA public key (PEM, base64) สำหรับเข้ารหัสผล
         required: true
@@ -22,6 +28,8 @@ jobs:
           SA_KEY: ${{ secrets.SA_KEY }}
           DEALER_Q: ${{ inputs.dealer }}
           PUBKEY: ${{ inputs.pubkey }}
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
       - uses: actions/upload-artifact@v4
         with:
           name: report
