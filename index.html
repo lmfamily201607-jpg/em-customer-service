@@ -2364,7 +2364,7 @@ function renderParts2Raw(){
   const known=new Set(P.map(p=>p.s.toUpperCase()));
   // BOM parts with no entry in the price list still show, marked as unpriced
   const extra=mk?S.bom.filter(r=>bomHit(r,bk)&&!known.has(r.s)).reduce((a,r)=>{if(!a.some(x=>x.s===r.s))a.push({s:r.s,name:r.name,u:'',p:0,k:ppKey(r.name),unlisted:true});return a},[]):[];
-  let rows=dedupeParts([...P,...extra]).map(p=>{const u=use.get(p.s)||{};let n=0;if(mk)for(const [m,c] of Object.entries(u))if((ppMatch(ppKey(m),mk)||mk.includes(ppKey(m).replace(/^EM(?=[A-Z])/,'')))&&ppSubOk(m,baseModel))n+=c;
+  let rows=dedupeParts([...P,...extra]).map(p=>{const u=use.get(p.s)||{};let n=0;if(mk)for(const [m,c] of Object.entries(u)){const k0=ppKey(m).replace(/^EM(?=[A-Z])/,'');if((ppMatch(ppKey(m),mk)||k0===mk||(k0.length>=4&&mk.includes(k0)))&&ppSubOk(m,baseModel))n+=c}
     // short model codes (X3, EM8) must stand alone in the name, or sizes like 2.75X3 would match
     const byName=mk?(mk.length<=4?ppShortRe(mk).test(String(p.name).toUpperCase()):ppMatch(p.k,mk))&&ppSubOk(p.name,baseModel):false;const total=Object.values(u).reduce((a,b)=>a+b,0);
     const boms=bi.bySku.get(String(p.s).toUpperCase())||[],bom=mk?boms.filter(r=>bomHit(r,bk)&&ppSubOk(r.m,baseModel)):[];
@@ -4927,11 +4927,15 @@ function ppMotoKey(m){try{const S0=S.dms||[];if(!S0.length){try{ensureDms()}catc
 function ppApplyMap(){const B=S.bom;if(!B||!B.length||B.__pm||!S.parts||!S.parts.length)return;const nm={};S.parts.forEach(p=>{nm[p.s]=p.name});const keep=B.filter(r=>!PP_MAP[String(r.s).toUpperCase()]);Object.keys(PP_MAP).forEach(k=>PP_MAP[k].forEach(m=>keep.push({m:m,q:1,s:k,v:'',name:nm[k]||''})));keep.__pm=1;S.bom=keep;S.bomIdx=null}
 window.__ppImg=window.__ppImg||{};
 window.__ppEdit=window.__ppEdit||{};
+/* parts marked "not used on this model" by an admin: hidden only while that model is selected */
+window.__ppX=window.__ppX||{};
+window.ppXModel=function(){const e=document.getElementById('pp-model');return e?e.value.trim().toUpperCase().replace(/\s+/g,' '):''};
+window.ppXHit=function(sku){const m=window.ppXModel();return !!m&&!!window.__ppX[m+'|'+sku]};
 {const __pu=ppUsage;let __src=null,__out=null;ppUsage=function(){const m=__pu.apply(this,arguments);if(!m||typeof m.get!=='function'||typeof m.delete!=='function')return m;if(m===__src)return __out;const c=new Map(m);Object.keys(PP_MAP).forEach(k=>c.delete(k));__src=m;__out=c;return c}}
 function renderParts2(){ppApplyMap();const off=window.__ppOff,im=window.__ppImg,ed=window.__ppEdit;const P0=S.parts,B0=S.bom;try{
- const P=(P0||[]).filter(p=>!off[p.s]).map(p=>{let q=p;const e=ed[p.s];if(e){q=Object.assign({},q,{name:e.name||q.name,u:(e.u!==undefined&&e.u!=='')?e.u:q.u,p:(e.p!==undefined&&e.p!==null&&e.p!=='')?+e.p:q.p});q.k=ppKey(q.name)}if(im[p.s]&&!q.img)q=Object.assign({},q,{img:im[p.s]});if(PP_MAP[p.s])q=Object.assign({},q,{k:'~'+p.s});return q});
+ const P=(P0||[]).filter(p=>!off[p.s]&&!window.ppXHit(p.s)).map(p=>{let q=p;const e=ed[p.s];if(e){q=Object.assign({},q,{name:e.name||q.name,u:(e.u!==undefined&&e.u!=='')?e.u:q.u,p:(e.p!==undefined&&e.p!==null&&e.p!=='')?+e.p:q.p});q.k=ppKey(q.name)}if(im[p.s]&&!q.img)q=Object.assign({},q,{img:im[p.s]});if(PP_MAP[p.s])q=Object.assign({},q,{k:'~'+p.s});return q});
  const have=new Set(P.map(p=>p.s));Object.keys(ed).forEach(k=>{const e=ed[k];if(!have.has(k)&&!off[k]){P.push({s:k,name:e.name||k,u:e.u||'',p:+e.p||0,k:ppKey(e.name||k),img:im[k]||''})}});
- let B=(B0||[]).filter(r=>!off[String(r.s)]&&!off[String(r.s).toUpperCase()]);
+ let B=(B0||[]).filter(r=>!off[String(r.s)]&&!off[String(r.s).toUpperCase()]&&!window.ppXHit(String(r.s)));
  Object.keys(ed).forEach(k=>{const e=ed[k];if(e.models&&e.models.length){B=B.filter(r=>String(r.s)!==k);e.models.forEach(m=>B.push({m:m,q:1,s:k,v:'',name:e.name||''}))}});
  S.parts=P;S.bom=B;S.bomIdx=null;return renderParts2Raw()}finally{S.parts=P0;S.bom=B0;S.bomIdx=null}}
 (function(){let sb=null,last=0,show=false;
@@ -6985,6 +6989,30 @@ window.renderLaborRate=function(){
   const m=root.querySelector('[data-lr-more]');if(m)m.onclick=()=>{LR.lim+=300;window.renderLaborRate()};
 };
 setTimeout(()=>{try{if(location.hash==='#laborrate'&&typeof go==='function')go('laborrate')}catch(e){}},50);
+})();
+</script>
+
+<script>
+/* "ไม่ใช้กับรุ่นนี้": admin hides a part from one model's list (stored in audit/_partx/, can be restored) */
+(function(){let sb=null,last=0,show=false;
+const id=(m,s)=>'audit/_partx/'+encodeURIComponent(m+'|'+s);
+async function load(){last=Date.now();try{if(!sb&&window.supabase&&window.EM_CONFIG)sb=window.supabase.createClient(window.EM_CONFIG.supabaseUrl,window.EM_CONFIG.supabaseAnonKey);if(!sb)return;
+ const q=await sb.from('em_docs').select('data').like('path','audit/_partx/%').range(0,1999);if(q.error||!q.data)return;const D={};q.data.forEach(x=>{const o=x.data||{};if(o.sku&&o.model)D[o.model+'|'+o.sku]=o});
+ const ch=Object.keys(D).sort().join()!==Object.keys(window.__ppX).sort().join();window.__ppX=D;if(ch&&S.view==='parts'&&typeof renderParts2==='function')renderParts2()}catch(e){}}
+function deco(){if(S.view!=='parts')return;const t=document.getElementById('pp-table'),m=window.ppXModel();if(!t)return;
+ if(S.isAdmin&&m){t.querySelectorAll('tbody tr').forEach(tr=>{const td=[...tr.children].find(c=>/คัดลอก/.test(c.innerText||''));if(!td||td.querySelector('[data-ppx]'))return;const sku=(td.innerText||'').trim().split(/\s+/)[0];if(!/^[A-Za-z0-9-]{4,}$/.test(sku))return;
+  const b=document.createElement('button');b.type='button';b.setAttribute('data-ppx',sku);b.textContent='ไม่ใช้กับรุ่นนี้';b.title='ซ่อนอะไหล่นี้เฉพาะตอนเลือกรุ่น '+m;b.style.cssText='margin-left:6px;color:#b45309';td.appendChild(b)})}
+ let box=document.getElementById('pp-xbox');if(!box){const c=document.getElementById('pp-count');if(!c)return;box=document.createElement('div');box.id='pp-xbox';box.className='meta';c.insertAdjacentElement('afterend',box)}
+ const ks=m?Object.keys(window.__ppX).filter(k=>k.startsWith(m+'|')):[];
+ const h=ks.length?'<a href="#" id="pp-xtoggle">'+(show?'ซ่อน':'ดู')+'อะไหล่ที่ตั้งว่าไม่ใช้กับ '+esc(m)+' ('+ks.length+')</a>'+(show?'<ul style="margin:6px 0;padding-left:18px">'+ks.map(k=>{const o=window.__ppX[k];return '<li>'+esc(o.sku)+' '+esc(o.name||'')+(S.isAdmin?' <button type="button" data-ppxon="'+esc(k)+'">คืนค่า</button>':'')+'</li>'}).join('')+'</ul>':''):'';
+ if(box.dataset.h!==h){box.dataset.h=h;box.innerHTML=h}}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-ppx]');
+ if(b){if(!S.isAdmin||!S.db)return;const sku=b.getAttribute('data-ppx'),m=window.ppXModel();if(!m)return;const p=(S.parts||[]).find(x=>x.s===sku);
+  if(!confirm('ตั้งว่า '+sku+(p?' ('+p.name+')':'')+' ไม่ใช้กับรุ่น '+m+' ?\nจะซ่อนเฉพาะตอนเลือกรุ่นนี้ รุ่นอื่นยังเห็นตามเดิม (คืนค่าได้)'))return;
+  try{const o={sku,model:m,name:p?p.name:'',at:new Date().toISOString(),by:S.uid};await S.db.doc(id(m,sku)).set(o);window.__ppX[m+'|'+sku]=o;renderParts2();toast('ซ่อนจากรุ่น '+m+' แล้ว')}catch(err){toast('ไม่สำเร็จ: '+errText(err))}return}
+ if(e.target.closest&&e.target.closest('#pp-xtoggle')){e.preventDefault();show=!show;const bx=document.getElementById('pp-xbox');if(bx)bx.dataset.h='';deco();return}
+ const o=e.target.closest&&e.target.closest('[data-ppxon]');if(o&&S.isAdmin){const k=o.getAttribute('data-ppxon'),x=window.__ppX[k];if(!x)return;try{await S.db.doc(id(x.model,x.sku)).delete();delete window.__ppX[k];renderParts2();toast('คืนค่าแล้ว')}catch(err){toast('ไม่สำเร็จ: '+errText(err))}}});
+setInterval(()=>{if(S.view==='parts'){if(Date.now()-last>30000)load();deco()}},1000);
 })();
 </script>
 
