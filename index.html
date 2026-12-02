@@ -4734,10 +4734,10 @@ function cli(){if(!sb&&window.supabase&&window.EM_CONFIG)sb=window.supabase.crea
 const rd=()=>{try{return localStorage.getItem('em-chat-read')||''}catch(e){return ''}};
 const wr=v=>{try{localStorage.setItem('em-chat-read',v)}catch(e){}};
 async function load(){const c=cli();if(!c||busy)return;busy=true;try{const r=await c.from('em_docs').select('path,data').like('path',PFX+'%').order('path',{ascending:false}).range(0,LIM-1);if(!r.error&&r.data){msgs=r.data.map(x=>Object.assign({id:x.path.slice(PFX.length)},x.data)).sort((a,b)=>String(a.id).localeCompare(String(b.id)));more=r.data.length>=LIM}}catch(e){}busy=false}
-function badge(){const a=document.querySelector('#tabs a[data-v="chat"]');if(!a)return;const r=rd();const n=S.view==='chat'?0:msgs.filter(m=>m.uid!==S.uid&&String(m.at)>r).length;if(n>0)a.dataset.badge=n>99?'99+':String(n);else delete a.dataset.badge}
+function badge(){const a=document.querySelector('#tabs a[data-v="chat"]');if(!a)return;const r=rd();const n=(S.view==='chat'||window.__chDock)?0:msgs.filter(m=>m.uid!==S.uid&&String(m.at)>r).length;if(n>0)a.dataset.badge=n>99?'99+':String(n);else delete a.dataset.badge}
 const hm=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})};
 const dd=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
-function render(force){if(S.view!=='chat')return;const box=document.getElementById('ch-list');if(!box)return;const s=msgs.length+':'+(msgs.length?msgs[msgs.length-1].id:'')+'|'+Q+'|'+more;if(!force&&s===sig)return;const first=!sig;sig=s;
+function render(force){if(S.view!=='chat'&&!window.__chDock)return;const box=document.getElementById('ch-list');if(!box)return;const s=msgs.length+':'+(msgs.length?msgs[msgs.length-1].id:'')+'|'+Q+'|'+more;if(!force&&s===sig)return;const first=!sig;sig=s;
  const near=first||box.scrollHeight-box.scrollTop-box.clientHeight<120;let h='',day='';
  const L=Q?msgs.filter(m=>(String(m.text||'')+' '+String(m.name||'')).toLowerCase().includes(Q)):msgs;
  if(more)h+='<div class="ch-d"><button type="button" id="ch-more">โหลดข้อความเก่าเพิ่ม</button></div>';
@@ -4756,7 +4756,7 @@ function live(){const c=cli();if(rt||!c)return;try{rt=c.channel('chat-live').on(
 document.addEventListener('click',async e=>{if(e.target.closest('#ch-more')){LIM+=200;last=0;return}if(e.target.closest('#ch-send')){send();return}
  const b=e.target.closest('[data-ch-del]');if(b){const id=b.getAttribute('data-ch-del');if(!confirm('ลบข้อความนี้?'))return;try{await S.db.doc(PFX+id).delete();msgs=msgs.filter(m=>m.id!==id);render(true)}catch(err){toast('ลบไม่สำเร็จ: '+errText(err))}}});
 document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='ch-in'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
-setInterval(async()=>{try{if(!S.uid||!S.db)return;live();const on=S.view==='chat';const gap=on?4000:30000;if(on&&pv!=='chat'){last=0;sig=''}pv=S.view;if(Date.now()-last<gap){render();badge();return}last=Date.now();await load();render();badge()}catch(e){}},1000);
+setInterval(async()=>{try{if(!S.uid||!S.db)return;live();const on=S.view==='chat'||!!window.__chDock;const gap=on?4000:30000;const pk=on?'on':'off';if(on&&pv!=='on'){last=0;sig=''}pv=pk;if(Date.now()-last<gap){render();badge();return}last=Date.now();await load();render();badge()}catch(e){}},1000);
 })();
 document.addEventListener('change',async e=>{const f=e.target&&e.target.dataset&&e.target.dataset.upvin;if(!f)return;const file=e.target.files[0];if(!file)return;if(!S.isAdmin||!S.db){toast('เฉพาะผู้ดูแลระบบอัพโหลดรูปได้');return}try{toast('กำลังอัพโหลดรูป…');const img=await pdResize(file,1100);await S.db.doc('pimg/'+pdKey(f)+'-vin').set({m:f,vin:true,img:img,updatedAt:new Date().toISOString(),updatedBy:S.uid});toast('อัพรูปตำแหน่งเลขตัวถังแล้ว')}catch(err){toast('อัพโหลดไม่สำเร็จ: '+errText(err))}});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-rmvin]');if(!b)return;if(!confirm('ลบรูปตำแหน่งเลขตัวถังของรุ่นนี้?'))return;try{await S.db.doc('pimg/'+pdKey(b.dataset.rmvin)+'-vin').delete();toast('ลบรูปแล้ว')}catch(err){toast(errText(err))}});
@@ -7079,6 +7079,50 @@ async function show(manual){
 function addBtn(){const who=document.getElementById('who');if(!who||document.getElementById('nc-btn'))return;const b=document.createElement('button');b.type='button';b.id='nc-btn';b.textContent='🔔 เคสใหม่';b.title='ตรวจเคส DMS ที่เปิดใหม่ว่าเปลี่ยนสถานะแล้วหรือยัง';b.onclick=()=>show(true);who.parentNode.insertBefore(b,who)}
 setInterval(()=>{try{if(typeof S==='undefined'||!S.uid)return;addBtn();const h=+bkkNow().slice(11,13);if(h>=HOUR&&!seen()&&!document.getElementById('nc-pop'))show(false)}catch(e){}},30000);
 setTimeout(()=>{try{if(typeof S!=='undefined'&&S.uid)addBtn()}catch(e){}},3000);
+})();
+</script>
+
+<style id="em-chdock">
+#ch-fab{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:9500;width:58px;height:58px;border-radius:50%;border:0;background:var(--accent,#0f9145);color:#fff;font-size:26px;cursor:pointer;box-shadow:0 10px 26px -8px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}
+#ch-fab[hidden]{display:none}
+#ch-fab .n{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#d92d20;color:#fff;font-size:12px;font-weight:700;line-height:22px;text-align:center}
+#ch-fab.ping{animation:chping 1s ease-in-out 3}
+@keyframes chping{50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){#ch-fab.ping{animation:none}}
+#ch-dock{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:9501;width:380px;max-width:calc(100vw - 24px);height:min(560px,calc(100vh - 120px));display:flex;flex-direction:column;background:var(--surface,#fff);border:1px solid var(--line,#d8dee6);border-radius:16px;box-shadow:0 24px 60px -18px rgba(0,0,0,.45);overflow:hidden}
+#ch-dock[hidden]{display:none}
+#ch-dock .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--accent,#0f9145);color:#fff}
+#ch-dock .hd b{flex:1}
+#ch-dock .hd button{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:8px;padding:4px 9px;cursor:pointer;font:inherit}
+#ch-dock .bd{flex:1;min-height:0;display:flex;flex-direction:column}
+#ch-dock .bd>.panel{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;border:0;border-radius:0;box-shadow:none}
+#ch-dock #ch-list{flex:1;height:auto!important;min-height:0!important;border-radius:0}
+@media (max-width:600px){#ch-dock{right:8px;left:8px;width:auto;bottom:calc(80px + env(safe-area-inset-bottom,0px));height:calc(100vh - 140px)}}
+</style>
+<script>
+/* แชทสดลอยมุมขวาล่าง ใช้ห้องสนทนาทีมเดิม (audit/_chat) — เปิดคุยได้จากทุกหน้า */
+(function(){
+let fab,dock,home=null,lastN=0;
+function panel(){return document.querySelector('#v-chat > .panel')||document.querySelector('#ch-dock .bd > .panel')}
+function build(){if(fab)return;
+  fab=document.createElement('button');fab.id='ch-fab';fab.type='button';fab.title='แชททีม (คุยสด)';fab.setAttribute('aria-label','เปิดแชททีม');fab.innerHTML='💬<span class="n" hidden></span>';document.body.appendChild(fab);
+  dock=document.createElement('div');dock.id='ch-dock';dock.hidden=true;dock.setAttribute('role','dialog');dock.setAttribute('aria-label','แชททีม');
+  dock.innerHTML='<div class="hd"><b>💬 แชททีม</b><button type="button" data-chd-full title="เปิดเต็มหน้า">ขยาย</button><button type="button" data-chd-x aria-label="ปิด">✕</button></div><div class="bd"></div>';document.body.appendChild(dock);
+  fab.onclick=()=>dock.hidden?openDock():closeDock();
+  dock.querySelector('[data-chd-x]').onclick=closeDock;
+  dock.querySelector('[data-chd-full]').onclick=()=>{closeDock();location.hash='#chat'}}
+function openDock(){const p=panel();if(!p)return;home=home||document.getElementById('v-chat');dock.querySelector('.bd').appendChild(p);window.__chDock=true;dock.hidden=false;
+  const L=document.getElementById('ch-list');setTimeout(()=>{if(L)L.scrollTop=L.scrollHeight;const i=document.getElementById('ch-in');if(i)i.focus()},150)}
+function closeDock(){const p=document.querySelector('#ch-dock .bd > .panel');if(p&&home){const h=home.querySelector('h2,.sub');home.appendChild(p)}window.__chDock=false;if(dock)dock.hidden=true}
+setInterval(()=>{try{
+  const ok=typeof S!=='undefined'&&S.uid&&!!document.getElementById('v-chat');if(!ok){if(fab)fab.hidden=true;return}
+  build();const onPage=S.view==='chat';if(onPage&&window.__chDock)closeDock();
+  fab.hidden=onPage;
+  const a=document.querySelector('#tabs a[data-v="chat"]'),n=a&&a.dataset.badge?a.dataset.badge:'';const b=fab.querySelector('.n');
+  b.hidden=!n||window.__chDock;b.textContent=n;const num=parseInt(n)||0;
+  if(num>lastN&&!window.__chDock){fab.classList.remove('ping');void fab.offsetWidth;fab.classList.add('ping')}lastN=num;
+}catch(e){}},1000);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.__chDock)closeDock()});
 })();
 </script>
 
