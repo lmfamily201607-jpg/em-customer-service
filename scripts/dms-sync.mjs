@@ -54,7 +54,8 @@ TOKEN = await idToken();
 const me = await api('/v1/me'); console.log('แผนก:', me.department);
 const canMedia = (me.datasets || []).some((d) => d.name === 'service.claim_media');
 const canCm = (me.datasets || []).some((d) => d.name === 'service.claim_comments');
-const claims = (await all('service.claims', {})).filter((c) => rx.test(String(c.current_status || '')));
+const allClaims = await all('service.claims', {});
+const claims = allClaims.filter((c) => rx.test(String(c.current_status || '')));
 console.log('เคสสถานะ 10 / รอคืนค่า:', claims.length, '· รูป DMS:', canMedia ? 'มีสิทธิ์' : 'ไม่มีสิทธิ์ service.claim_media');
 const ids = claims.map((c) => c.claim_id), parts = {}, hist = {}, media = {}, cms = {};
 for (let i = 0; i < ids.length; i += 300) {
@@ -76,3 +77,20 @@ const SIZE = 100, chunks = Math.ceil(cases.length / SIZE);
 for (let i = 0; i < chunks; i++) await push('audit/_dmsfeed/c/' + String(i).padStart(3, '0'), { cases: cases.slice(i * SIZE, (i + 1) * SIZE) });
 await push('audit/_dmsfeed/meta', { at: new Date().toLocaleString('sv', { timeZone: 'Asia/Bangkok' }).replace(' ', 'T').slice(0, 16), count: cases.length, chunks });
 console.log('ส่งเข้าแอพแล้ว', cases.length, 'เคส', chunks, 'ก้อน');
+
+// ---- เคสที่เปิดใหม่ 7 วันล่าสุด: ใช้แจ้งเตือน 17:00 ในแอปว่าเคสไหนยังไม่เปลี่ยนสถานะ (ไม่มีข้อมูลลูกค้า)
+const bkk = (x) => new Date(new Date(x).getTime() + 7 * 3600e3).toISOString().slice(0, 16);
+const since = bkk(Date.now() - 7 * 864e5).slice(0, 10);
+const fresh = allClaims.filter((c) => c.created_at && bkk(c.created_at).slice(0, 10) >= since);
+const nh = {};
+for (let i = 0; i < fresh.length; i += 300) {
+  const q = { claim_id: fresh.slice(i, i + 300).map((c) => c.claim_id).join(',') };
+  (await all('service.claim_status_history', q)).forEach((h) => (nh[h.claim_id] = nh[h.claim_id] || []).push(String(h.status || '')));
+}
+const rows = fresh.map((c) => ({
+  tk: String(c.claim_id), ty: c.type === 'claim' ? 'เคลม' : c.type === 'repair' ? 'ซ่อม' : 'สั่งอะไหล่',
+  br: String(c.branch_name || c.dealer_name || ''), d: bkk(c.created_at), st: String(c.current_status || ''),
+  sa: c.current_status_at ? bkk(c.current_status_at) : '', n: (nh[c.claim_id] || []).length,
+})).sort((a, b) => b.d.localeCompare(a.d));
+await push('audit/_dmsfeed/new', { at: bkk(Date.now()), since, rows });
+console.log('เคสเปิดใหม่ 7 วัน:', rows.length, '· ยังไม่เปลี่ยนสถานะ:', rows.filter((r) => r.n <= 1).length);

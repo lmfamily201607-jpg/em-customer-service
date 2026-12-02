@@ -7016,4 +7016,57 @@ setInterval(()=>{if(S.view==='parts'){if(Date.now()-last>30000)load();deco()}},1
 })();
 </script>
 
+<style id="em-nc">
+#nc-pop{position:fixed;inset:0;z-index:100001;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 16px 16px;overflow:auto}
+#nc-pop .box{background:var(--surface,#fff);color:inherit;border-radius:14px;max-width:760px;width:100%;padding:18px 20px;box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
+#nc-pop h3{margin:0 0 4px;font-size:19px}
+#nc-pop .k{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+#nc-pop .k div{border:1px solid var(--line,#d8dee6);border-radius:10px;padding:8px 14px;min-width:130px}
+#nc-pop .k b{display:block;font-size:22px}
+#nc-pop .k .bad b{color:#c2410c}
+#nc-pop h4{margin:14px 0 6px;font-size:14.5px}
+#nc-pop .w{overflow-x:auto;max-height:42vh}
+#nc-pop table{width:100%;border-collapse:collapse;font-size:13.5px}
+#nc-pop th,#nc-pop td{padding:6px 8px;border-bottom:1px solid var(--line,#e5e9ef);text-align:left;white-space:nowrap}
+#nc-pop td.br{white-space:normal;min-width:160px}
+#nc-pop .act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+#nc-btn{margin-left:6px}
+</style>
+<script>
+/* 17:00 ทุกวัน: เตือนให้ตรวจเคส DMS ที่เปิดใหม่ว่าเปลี่ยนสถานะแล้วหรือยัง (ข้อมูลจาก audit/_dmsfeed/new ที่ GitHub Actions อัปเดตทุก 30 นาที) */
+(function(){
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HOUR=17;let sb=null,busy=false;
+const bkkNow=()=>new Date(Date.now()+7*3600e3).toISOString();
+const today=()=>bkkNow().slice(0,10);
+const mins=t=>{const d=new Date(String(t).replace(' ','T')+':00Z');return d.getTime()/6e4};
+// moved on = more than the opening entry in its history, or its current status set >10 min after it was opened
+const moved=r=>r.n>=2||(r.sa&&mins(r.sa)-mins(r.d)>10);
+const seenKey=()=>'em-nc-'+(typeof S!=='undefined'&&S.uid||'x')+'-'+today();
+function seen(){try{return localStorage.getItem(seenKey())==='1'}catch(e){return false}}
+function markSeen(){try{localStorage.setItem(seenKey(),'1')}catch(e){}}
+async function load(){if(!sb&&window.supabase&&window.EM_CONFIG)sb=window.supabase.createClient(window.EM_CONFIG.supabaseUrl,window.EM_CONFIG.supabaseAnonKey);if(!sb)return null;
+  const q=await sb.from('em_docs').select('data').eq('path','audit/_dmsfeed/new').limit(1);return (q&&!q.error&&q.data&&q.data[0]&&q.data[0].data)||null}
+const tbl=(L,showMoved)=>`<div class="w"><table><thead><tr><th>เลขเคส</th><th>ประเภท</th><th>เปิดเมื่อ</th><th>สถานะตอนนี้</th>${showMoved?'<th>เปลี่ยนล่าสุด</th>':''}<th>สาขา/ร้าน</th></tr></thead><tbody>${L.map(r=>`<tr><td class="mono"><b>#${E(r.tk)}</b></td><td>${E(r.ty)}</td><td>${E(r.d.replace('T',' ').slice(5))}</td><td>${E(r.st||'-')}</td>${showMoved?`<td>${E((r.sa||'').replace('T',' ').slice(5))}</td>`:''}<td class="br">${E(r.br)}</td></tr>`).join('')}</tbody></table></div>`;
+async function show(manual){
+  if(busy)return;busy=true;try{
+  const D=await load();if(!D||!Array.isArray(D.rows)){if(manual&&window.toast)toast('ยังไม่มีข้อมูลเคสเปิดใหม่จาก DMS (รอ GitHub ดึงรอบถัดไป)');return}
+  const t=today(),T=D.rows.filter(r=>String(r.d).slice(0,10)===t),old=D.rows.filter(r=>String(r.d).slice(0,10)<t&&!moved(r));
+  const stay=T.filter(r=>!moved(r)),done=T.filter(moved);
+  document.getElementById('nc-pop')?.remove();const p=document.createElement('div');p.id='nc-pop';
+  p.innerHTML=`<div class="box" role="dialog" aria-label="ตรวจเคสเปิดใหม่"><h3>🔔 ตรวจเคสที่เปิดใหม่วันนี้</h3><div class="meta">ข้อมูล DMS ล่าสุด ${E(String(D.at||'').replace('T',' '))} · ตรวจว่าเคสเปลี่ยนสถานะแล้วหรือยัง</div>
+   <div class="k"><div>เปิดใหม่วันนี้<b>${T.length}</b></div><div class="bad">ยังไม่เปลี่ยนสถานะ<b>${stay.length}</b></div><div>เปลี่ยนแล้ว<b>${done.length}</b></div><div class="bad">ค้างจากวันก่อน<b>${old.length}</b></div></div>
+   ${stay.length?`<h4>⚠️ เปิดวันนี้ ยังไม่เปลี่ยนสถานะ (${stay.length})</h4>${tbl(stay)}`:(T.length?'<p>✅ เคสที่เปิดวันนี้เปลี่ยนสถานะครบแล้ว</p>':'<p>วันนี้ยังไม่มีเคสเปิดใหม่</p>')}
+   ${old.length?`<h4>⏳ เปิดในช่วง 7 วันก่อน ยังไม่เปลี่ยนสถานะ (${old.length})</h4>${tbl(old)}`:''}
+   ${done.length?`<details><summary style="cursor:pointer;margin-top:12px">เปิดวันนี้ เปลี่ยนสถานะแล้ว (${done.length})</summary>${tbl(done,true)}</details>`:''}
+   <div class="act"><button type="button" data-nc-copy>คัดลอกรายการที่ยังไม่เปลี่ยน</button><button type="button" class="primary" data-nc-ok>ตรวจแล้ว</button></div></div>`;
+  p.addEventListener('click',async e=>{if(e.target===p||e.target.closest('[data-nc-ok]')){markSeen();p.remove();return}
+    if(e.target.closest('[data-nc-copy]')){const txt=['เคสเปิดใหม่ที่ยังไม่เปลี่ยนสถานะ ('+t+')',...[...stay,...old].map(r=>'#'+r.tk+' '+r.ty+' · เปิด '+r.d.replace('T',' ').slice(5)+' · '+r.st+' · '+r.br)].join('\n');try{await navigator.clipboard.writeText(txt);window.toast&&toast('คัดลอกแล้ว')}catch(err){window.toast&&toast('คัดลอกไม่ได้')}}});
+  document.body.appendChild(p)}catch(e){console.warn('nc',e)}finally{busy=false}}
+function addBtn(){const who=document.getElementById('who');if(!who||document.getElementById('nc-btn'))return;const b=document.createElement('button');b.type='button';b.id='nc-btn';b.textContent='🔔 เคสใหม่';b.title='ตรวจเคส DMS ที่เปิดใหม่ว่าเปลี่ยนสถานะแล้วหรือยัง';b.onclick=()=>show(true);who.parentNode.insertBefore(b,who)}
+setInterval(()=>{try{if(typeof S==='undefined'||!S.uid)return;addBtn();const h=+bkkNow().slice(11,13);if(h>=HOUR&&!seen()&&!document.getElementById('nc-pop'))show(false)}catch(e){}},30000);
+setTimeout(()=>{try{if(typeof S!=='undefined'&&S.uid)addBtn()}catch(e){}},3000);
+})();
+</script>
+
 </body></html>
