@@ -408,7 +408,7 @@ progress{width:100%;accent-color:var(--accent)}
     </div>
     <nav class="tabs" id="tabs" aria-label="เมนู">
       <a href="#dashboard" data-v="dashboard">Dashboard</a>
-      <a href="#notices" data-v="notices">ประกาศ <span id="nt-badge" class="pill incomplete" hidden></span></a>
+      <a href="#notices" data-v="notices">ประกาศ / แจ้งเตือน <span id="nt-badge" class="pill incomplete" hidden></span></a>
       <a href="#intake" data-v="intake">รับเรื่องลูกค้า</a>
       <a href="#notes" data-v="notes">โน๊ตส่วนตัว</a>
       <a href="#dto" data-v="dto">GRAB เช่าซื้อ (DTO)</a>
@@ -667,7 +667,7 @@ a{transition:color .12s}
   <!-- Intake -->
   <!-- Announcements: out-of-stock / do-not-sell notices -->
   <section id="v-notices" hidden>
-    <h2>ประกาศ สินค้าหมด / งดขาย</h2>
+    <h2>ประกาศ / แจ้งเตือน</h2>
     <p class="sub">ประกาศที่ลงที่นี่จะขึ้นเป็นแถบแดงบนสุดของทุกหน้า และเตือนตอนเลือกรุ่นหรืออะไหล่ที่อยู่ในประกาศ ผู้ดูแลและ Call Center ลงประกาศและปิดประกาศได้</p>
     <div class="panel" id="nt-form" style="margin-bottom:14px">
       <div class="u-grid">
@@ -677,7 +677,10 @@ a{transition:color .12s}
         <div class="f"><label for="nt-until">ใช้ถึงวันที่ (ไม่ใส่ = จนกว่าจะปิด)</label><input id="nt-until" type="date"></div>
       </div>
       <div class="f"><label for="nt-body">รายละเอียด / สิ่งที่ต้องทำ</label><textarea id="nt-body" rows="3" maxlength="800" placeholder="เช่น ห้ามรับจองจนกว่าจะมีแจ้งใหม่ ให้แจ้งลูกค้ารอของเข้าประมาณ ..."></textarea></div>
-      <div class="actions"><button type="button" class="primary" id="nt-post">ลงประกาศ</button><span class="meta" id="nt-msg"></span></div>
+      <div class="f" id="nt-to-box"><label>ส่งถึง</label>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin:4px 0"><label style="font-weight:400"><input type="radio" name="nt-to" value="all" checked> ทุกคน</label><label style="font-weight:400"><input type="radio" name="nt-to" value="some"> เลือกบางคน</label></div>
+        <div id="nt-to-list" style="display:none;flex-wrap:wrap;gap:6px 14px;padding:8px 10px;border:1px solid var(--line,#d8dee6);border-radius:10px;max-height:180px;overflow:auto"></div></div>
+      <div class="actions"><button type="button" class="primary" id="nt-post">ส่งประกาศ</button><span class="meta" id="nt-msg"></span></div>
     </div>
     <div id="nt-list"></div>
   </section>
@@ -6135,7 +6138,11 @@ S.notices=[];
 const NT_TYPE={stop:{n:'งดขาย',ico:'⛔',cls:'bad'},warn:{n:'สต๊อกไม่ตรง',ico:'⚠️',cls:'warn'},info:{n:'แจ้งทั่วไป',ico:'ℹ️',cls:'info'}};
 const ntKey=s=>String(s||'').toUpperCase().replace(/[\s\-_.\/]/g,'');
 const ntToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const ntActive=n=>!n.off&&(!n.until||n.until>=ntToday());
+const ntActiveRaw=n=>!n.off&&(!n.until||n.until>=ntToday());
+// a notice with a recipient list goes only to those people (and the sender); an empty list means everyone
+const ntForMe=n=>!Array.isArray(n.to)||!n.to.length||n.to.includes(S.uid)||n.by===S.uid;
+const ntActive=n=>ntActiveRaw(n)&&ntForMe(n);
+const ntToTxt=n=>!Array.isArray(n.to)||!n.to.length?'ทุกคน':n.to.map(personName).join(', ');
 const ntItems=n=>String(n.items||'').split(/[,\n،]/).map(s=>s.trim()).filter(Boolean);
 function ntHits(text){
   const k=ntKey(text);if(k.length<2)return [];
@@ -6225,13 +6232,13 @@ function ntDaily(){try{
   if(!S.notices||!S.notices.length||typeof ntActive!=='function'||document.getElementById('nt-pop'))return;
   const act=S.notices.filter(ntActive);if(!act.length)return;
   const day=isoDate(new Date().toISOString()),key='em-nt-day-'+(S.uid||'anon');
-  let seen='';try{seen=localStorage.getItem(key)||''}catch(e){}if(seen===day)return;
+  let seen='',ids='';try{seen=localStorage.getItem(key)||'';ids=localStorage.getItem(key+'-ids')||''}catch(e){}const fresh=act.some(n=>!(','+ids+',').includes(','+n.id+','));if(seen===day&&!fresh)return;
   const o=document.createElement('div');o.id='nt-pop';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
   o.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px';
   const list=act.sort((a,b)=>(a.type==='stop'?0:1)-(b.type==='stop'?0:1)).map(n=>{const it=typeof ntItems==='function'?ntItems(n):[];return '<div style="padding:10px 12px;margin:8px 0;border-radius:10px;background:var(--sunk,#f6f9f7);border-left:5px solid '+(n.type==='stop'?'#b00020':n.type==='warn'?'#e08a00':'#0f9145')+'"><b>'+((NT_TYPE[n.type]||{}).ico||'')+' '+esc(n.title)+'</b>'+(it.length?'<div class="meta">'+esc(it.join(', '))+'</div>':'')+(n.body?'<div style="margin-top:4px">'+esc(n.body)+'</div>':'')+'</div>'}).join('');
   o.innerHTML='<div style="background:var(--surface,#fff);color:var(--ink,#1c232b);border-radius:14px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.35)"><h3 style="margin:0 0 4px">📢 ประกาศวันนี้ ('+act.length+')</h3><div class="meta">แจ้งวันละครั้งเมื่อเปิดแอป · ดูย้อนหลังได้ที่เมนูประกาศ</div>'+list+'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap"><a href="#notices" id="nt-pop-all" style="align-self:center">ดูประกาศทั้งหมด</a><button type="button" class="primary" id="nt-pop-ok">รับทราบ</button></div></div>';
   document.body.appendChild(o);
-  const close=()=>{try{localStorage.setItem(key,day)}catch(e){}o.remove()};
+  const close=()=>{try{localStorage.setItem(key,day);localStorage.setItem(key+'-ids',act.map(n=>n.id).join(','))}catch(e){}o.remove()};
   o.querySelector('#nt-pop-ok').onclick=close;o.querySelector('#nt-pop-all').onclick=close;
 }catch(e){}}
 function renderNotices(){
@@ -6241,15 +6248,18 @@ function renderNotices(){
   bar.innerHTML=urgent.length?`<div class="banner bad" style="background:#b00020;color:#fff;border-color:#b00020"><b>⛔ ประกาศ (${urgent.length})</b>${urgent.slice(0,3).map(n=>`<div style="margin-top:4px"><b>${NT_TYPE[n.type].ico} ${esc(n.title)}</b>${ntItems(n).length?' · '+esc(ntItems(n).join(', ')):''}${n.body?` — ${esc(n.body.slice(0,120))}`:''}</div>`).join('')}<div style="margin-top:6px"><a href="#notices" style="color:#fff;text-decoration:underline">ดูประกาศทั้งหมด${urgent.length>3?` (+${urgent.length-3})`:''}</a></div></div>`:'';
   const bd=$('#nt-badge');if(bd){bd.hidden=!urgent.length;bd.textContent=urgent.length}
   $('#nt-form').hidden=!S.canWrite;
+  {const L=$('#nt-to-list');if(L){const sel=new Set([...L.querySelectorAll('input:checked')].map(x=>x.value));const ids=Object.keys(S.members||{}).filter(id=>id!==S.uid&&!(S.members[id]||{}).disabled).sort((a,b)=>personName(a).localeCompare(personName(b),'th'));
+   const h=ids.map(id=>`<label style="font-weight:400;white-space:nowrap"><input type="checkbox" value="${esc(id)}"${sel.has(id)?' checked':''}> ${esc(personName(id))}</label>`).join('')||'<span class="meta">ยังไม่มีรายชื่อผู้ใช้</span>';if(L.dataset.h!==h){L.dataset.h=h;L.innerHTML=h}}}
   if(S.view!=='notices')return;
-  const old=S.notices.filter(n=>!ntActive(n)).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30);
+  const others=S.isAdmin?S.notices.filter(n=>ntActiveRaw(n)&&!ntForMe(n)):[];
+  const old=S.notices.filter(n=>!ntActiveRaw(n)&&(ntForMe(n)||S.isAdmin)).sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,30);
   const card=(n,live)=>`<div class="panel" style="margin-bottom:10px;${live&&n.type==='stop'?'border-left:5px solid #b00020':live&&n.type==='warn'?'border-left:5px solid #e08a00':''}">
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="pill ${n.type==='stop'?'incomplete':n.type==='warn'?'follow':'done'}">${NT_TYPE[n.type]?.ico||''} ${esc(NT_TYPE[n.type]?.n||'')}</span><b>${esc(n.title)}</b></div>
     ${ntItems(n).length?`<div style="margin-top:6px">${ntItems(n).map(i=>`<span class="tag">${esc(i)}</span>`).join(' ')}</div>`:''}
     ${n.body?`<div style="margin-top:6px;white-space:pre-wrap">${esc(n.body)}</div>`:''}
-    <div class="meta" style="margin-top:6px">ลงโดย ${esc(n.byName||'-')} · ${esc(fmt(n.at))}${n.until?' · ใช้ถึง '+esc(fmtD(n.until)):''}${n.off?' · ปิดแล้ว'+(n.offBy?' โดย '+esc(n.offBy):''):''}</div>
-    ${S.canWrite?`<div class="actions" style="margin-top:8px">${live?`<button type="button" data-nt-off="${esc(n.id)}">ปิดประกาศ (กลับมาขายได้)</button>`:`<button type="button" data-nt-on="${esc(n.id)}">เปิดประกาศอีกครั้ง</button>`}${S.isAdmin?`<button type="button" data-nt-del="${esc(n.id)}">ลบ</button>`:''}</div>`:''}</div>`;
-  $('#nt-list').innerHTML=(act.length?'<h3>ประกาศที่ใช้อยู่ ('+act.length+')</h3>'+act.map(n=>card(n,true)).join(''):'<div class="empty">ไม่มีประกาศที่ใช้อยู่</div>')+(old.length?'<h3 style="margin-top:18px">ประกาศที่ปิด / หมดอายุ</h3>'+old.map(n=>card(n,false)).join(''):'');
+    <div class="meta" style="margin-top:6px">ส่งถึง <b>${esc(ntToTxt(n))}</b> · ลงโดย ${esc(n.byName||'-')} · ${esc(fmt(n.at))}${n.until?' · ใช้ถึง '+esc(fmtD(n.until)):''}${n.off?' · ปิดแล้ว'+(n.offBy?' โดย '+esc(n.offBy):''):''}</div>
+    ${S.canWrite?`<div class="actions" style="margin-top:8px">${live?`<button type="button" data-nt-off="${esc(n.id)}">ปิดประกาศ</button>`:`<button type="button" data-nt-on="${esc(n.id)}">เปิดประกาศอีกครั้ง</button>`}${S.isAdmin?`<button type="button" data-nt-del="${esc(n.id)}">ลบ</button>`:''}</div>`:''}</div>`;
+  $('#nt-list').innerHTML=(act.length?'<h3>ประกาศที่ใช้อยู่ ('+act.length+')</h3>'+act.map(n=>card(n,true)).join(''):'<div class="empty">ไม่มีประกาศที่ใช้อยู่</div>')+(others.length?'<h3 style="margin-top:18px">ส่งถึงคนอื่น (ยังใช้อยู่ · ผู้ดูแลเห็น)</h3>'+others.map(n=>card(n,true)).join(''):'')+(old.length?'<h3 style="margin-top:18px">ประกาศที่ปิด / หมดอายุ</h3>'+old.map(n=>card(n,false)).join(''):'');
   const upd=async(id,patch)=>{const n=S.notices.find(x=>x.id===id);if(!n)return;try{await S.db.doc('notices/'+id).set({...n,...patch})}catch(e){toast(errText(e))}};
   $('#nt-list').querySelectorAll('[data-nt-off]').forEach(b=>b.onclick=()=>upd(b.dataset.ntOff,{off:true,offBy:personName(S.uid),offAt:new Date().toISOString()}));
   $('#nt-list').querySelectorAll('[data-nt-on]').forEach(b=>b.onclick=()=>upd(b.dataset.ntOn,{off:false,offBy:'',until:''}));
@@ -6259,11 +6269,14 @@ $('#nt-post').onclick=async()=>{
   const title=$('#nt-title').value.trim(),m=$('#nt-msg');
   if(!title){m.textContent='ใส่หัวข้อประกาศก่อน';return}
   const id='n'+Date.now().toString(36);
-  const n={id,type:$('#nt-type').value,title,items:$('#nt-items').value.trim(),body:$('#nt-body').value.trim(),until:$('#nt-until').value||'',off:false,at:new Date().toISOString(),by:S.uid,byName:personName(S.uid)};
-  try{await S.db.doc('notices/'+id).set(n);['nt-title','nt-items','nt-body','nt-until'].forEach(x=>$('#'+x).value='');m.textContent='ลงประกาศแล้ว ทุกคนเห็นทันที';setTimeout(()=>m.textContent='',4000)}
+  const some=(document.querySelector('input[name=nt-to]:checked')||{}).value==='some',to=some?[...document.querySelectorAll('#nt-to-list input:checked')].map(x=>x.value):[];
+  if(some&&!to.length){m.textContent='เลือกผู้รับอย่างน้อย 1 คน';return}
+  const n={id,type:$('#nt-type').value,title,items:$('#nt-items').value.trim(),body:$('#nt-body').value.trim(),until:$('#nt-until').value||'',off:false,at:new Date().toISOString(),by:S.uid,byName:personName(S.uid),to};
+  try{await S.db.doc('notices/'+id).set(n);['nt-title','nt-items','nt-body','nt-until'].forEach(x=>$('#'+x).value='');m.textContent=to.length?'ส่งแล้ว '+to.length+' คนเห็นทันที':'ลงประกาศแล้ว ทุกคนเห็นทันที';document.querySelectorAll('#nt-to-list input').forEach(x=>x.checked=false);setTimeout(()=>m.textContent='',4000)}
   catch(e){m.textContent=errText(e)}
 };
 // warn when a model / part that has an active notice is typed or picked
+document.addEventListener('change',e=>{if(e.target&&e.target.name==='nt-to'){const L=document.getElementById('nt-to-list');if(L)L.style.display=e.target.value==='some'?'flex':'none'}});
 document.addEventListener('input',e=>{
   const t=e.target;if(!t||!/(^|-)model$|^pp-q$|^wc-model$/.test(t.id||''))return;
   let n=t.parentElement.querySelector('.nt-hint');if(!n){n=document.createElement('div');n.className='meta nt-hint';n.style.cssText='color:#b00020;font-weight:600';t.parentElement.appendChild(n)}
