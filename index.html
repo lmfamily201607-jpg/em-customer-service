@@ -2312,6 +2312,18 @@ function bomIndex(){
   S.bomIdx={bySku,models:[...new Set(S.bom.map(r=>r.m))]};S.bomIdxN=S.bom.length;return S.bomIdx;
 }
 const bomHit=(r,mk)=>{const k=bomKey(r.m);return k===mk||k.split('/').map(bomKey).includes(mk)};
+// Sub-models that share a base name: EM3 (lithium) and EM3 EVEREST (48V lead acid) are different bikes.
+// A record that names the sub-model belongs only to it; one that names only the base belongs to the base model.
+const PP_SUB=[{base:/^EM3$/,word:'EVEREST',chem:{sub:/ลิเธียม|LITHIUM/i,base:/ตะกั่ว|LEAD\s*ACID/i}}];
+function ppSubOk(text,model){const t=String(text||'').toUpperCase(),m=String(model||'').toUpperCase().replace(/\s+/g,' ').trim();
+  for(const v of PP_SUB){const isSub=m.includes(v.word),base=m.replace(v.word,'').trim();if(!v.base.test(base.replace(/\s/g,'')))continue;
+    const has=t.includes(v.word);if(isSub!==has)return false}
+  return true}
+// battery chemistry that cannot fit the chosen sub-model (lead-acid parts on the lithium EM3 and the other way round)
+function ppChemOk(name,model){const m=String(model||'').toUpperCase().replace(/\s+/g,' ').trim();
+  for(const v of PP_SUB){const isSub=m.includes(v.word),base=m.replace(v.word,'').trim();if(!v.base.test(base.replace(/\s/g,'')))continue;
+    if(isSub&&v.chem.sub.test(name))return false;if(!isSub&&v.chem.base.test(name))return false}
+  return true}
 function ensureParts(){
   if(S.partsLoaded||!S.db)return;S.partsLoaded=true;
   S.db.collection('bom').onSnapshot(s=>{const docs=s.docs.map(d=>d.data()).sort((a,b)=>a.part-b.part);S.bomMeta=docs[0]||null;S.bom=docs.flatMap(d=>d.rows||[]);refresh(true)},()=>{});
@@ -2352,15 +2364,16 @@ function renderParts2Raw(){
   const known=new Set(P.map(p=>p.s.toUpperCase()));
   // BOM parts with no entry in the price list still show, marked as unpriced
   const extra=mk?S.bom.filter(r=>bomHit(r,bk)&&!known.has(r.s)).reduce((a,r)=>{if(!a.some(x=>x.s===r.s))a.push({s:r.s,name:r.name,u:'',p:0,k:ppKey(r.name),unlisted:true});return a},[]):[];
-  let rows=dedupeParts([...P,...extra]).map(p=>{const u=use.get(p.s)||{};let n=0;if(mk)for(const [m,c] of Object.entries(u))if(ppMatch(ppKey(m),mk)||mk.includes(ppKey(m).replace(/^EM(?=[A-Z])/,'')))n+=c;
+  let rows=dedupeParts([...P,...extra]).map(p=>{const u=use.get(p.s)||{};let n=0;if(mk)for(const [m,c] of Object.entries(u))if((ppMatch(ppKey(m),mk)||mk.includes(ppKey(m).replace(/^EM(?=[A-Z])/,'')))&&ppSubOk(m,baseModel))n+=c;
     // short model codes (X3, EM8) must stand alone in the name, or sizes like 2.75X3 would match
-    const byName=mk?(mk.length<=4?ppShortRe(mk).test(String(p.name).toUpperCase()):ppMatch(p.k,mk)):false;const total=Object.values(u).reduce((a,b)=>a+b,0);
-    const boms=bi.bySku.get(String(p.s).toUpperCase())||[],bom=mk?boms.filter(r=>bomHit(r,bk)):[];
+    const byName=mk?(mk.length<=4?ppShortRe(mk).test(String(p.name).toUpperCase()):ppMatch(p.k,mk))&&ppSubOk(p.name,baseModel):false;const total=Object.values(u).reduce((a,b)=>a+b,0);
+    const boms=bi.bySku.get(String(p.s).toUpperCase())||[],bom=mk?boms.filter(r=>bomHit(r,bk)&&ppSubOk(r.m,baseModel)):[];
     return {...p,n,byName,total,bom,bomModels:[...new Set(boms.map(r=>r.m))],models:Object.entries(u).sort((a,b)=>b[1]-a[1]).slice(0,4)}});
   // a model with a BOM shows only its own BOM parts; repair history and name matches are the fallback for models with no BOM (they pulled in parts of other models)
   if(vm){const reV=new RegExp(vm[2]+'\\s?V','i');rows=rows.map(p=>({...p,bom:p.bom.filter(r=>!r.v||reV.test(r.v))}))}
-  const hasBom=!!mk&&S.bom.some(r=>bomHit(r,bk));
+  const hasBom=!!mk&&S.bom.some(r=>bomHit(r,bk)&&ppSubOk(r.m,baseModel));
   if(mk)rows=hasBom?rows.filter(p=>p.bom.length):rows.filter(p=>p.bom.length||p.byName||p.n>0);
+  if(mk)rows=rows.filter(p=>ppChemOk(p.name,baseModel));
   if(vm){const other=vm[2]==='36'?'48':'36';const reO=new RegExp('(^|[^0-9])'+other+'\\s?V','i'),reS=new RegExp('(^|[^0-9])'+vm[2]+'\\s?V','i');rows=rows.filter(p=>!(reO.test(String(p.name||''))&&!reS.test(String(p.name||''))))}
   if(q)rows=rows.filter(p=>String(p.name||'').toLowerCase().includes(q)||String(p.s).toLowerCase().includes(q));
   if($('#pp-noimg').checked)rows=rows.filter(p=>!p.img);
