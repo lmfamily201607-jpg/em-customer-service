@@ -78,6 +78,34 @@ for (let i = 0; i < chunks; i++) await push('audit/_dmsfeed/c/' + String(i).padS
 await push('audit/_dmsfeed/meta', { at: new Date().toLocaleString('sv', { timeZone: 'Asia/Bangkok' }).replace(' ', 'T').slice(0, 16), count: cases.length, chunks });
 console.log('ส่งเข้าแอพแล้ว', cases.length, 'เคส', chunks, 'ก้อน');
 
+// ---- เคสที่ "เคย" อยู่สถานะรอคืนค่าบริการ/ค่าแรงเคลม แล้วเปลี่ยนไปแล้ว (เช่น ปิดเคส) ใน 120 วันล่าสุด
+// ใช้เติมข้อมูลในเอกสารค่าแรงดีลเลอร์ที่ทำไปแล้ว — แยกเก็บที่ audit/_dmsfeed/x/ ไม่ปนกับรายการรอเบิก
+{
+  const cut = new Date(Date.now() - 120 * 864e5).toISOString();
+  const cand = allClaims.filter((c) => c.type === 'claim' && !rx.test(String(c.current_status || '')) && String(c.current_status_at || c.updated_at || '') >= cut);
+  const xh = {}, xp = {};
+  for (let i = 0; i < cand.length; i += 300) {
+    const q = { claim_id: cand.slice(i, i + 300).map((c) => c.claim_id).join(',') };
+    (await all('service.claim_status_history', q)).forEach((h) => (xh[h.claim_id] = xh[h.claim_id] || []).push({ s: String(h.status || ''), t: String(h.changed_at || '') }));
+  }
+  const xs = cand.filter((c) => (xh[c.claim_id] || []).some((h) => rx.test(h.s)));
+  for (let i = 0; i < xs.length; i += 300) {
+    const q = { claim_id: xs.slice(i, i + 300).map((c) => c.claim_id).join(',') };
+    (await all('service.claim_parts', q)).forEach((p) => (xp[p.claim_id] = xp[p.claim_id] || []).push({ s: String(p.good_code || ''), n: String(p.good_name || ''), q: Number(p.qty) || 1, p: Number(p.price) || 0 }));
+  }
+  const xcases = xs.map((c) => ({
+    tk: String(c.claim_id), st: String(c.current_status || ''), ty: 'เคลม', ctype: String(c.claim_type || ''),
+    br: String(c.branch_name || c.dealer_name || ''), dn: String(c.dealer_name || ''), dc: String(c.dealer_code || ''), bp: String(c.branch_province || ''),
+    v: String(c.vin_no || c.chassis_number || ''), mo: String(c.motor_number || ''), ba: String(c.battery_number || ''),
+    m: String(c.model || c.vehicle_model || ''), c: String(c.problem_category || ''), p: String(c.problem_subcategory || ''),
+    d: day(c.created_at), parts: xp[c.claim_id] || [], hist: (xh[c.claim_id] || []).sort((a, b) => a.t.localeCompare(b.t)),
+  }));
+  const XS = 150, xn = Math.ceil(xcases.length / XS);
+  for (let i = 0; i < xn; i++) await push('audit/_dmsfeed/x/' + String(i).padStart(3, '0'), { cases: xcases.slice(i * XS, (i + 1) * XS) });
+  await push('audit/_dmsfeed/xmeta', { at: new Date().toLocaleString('sv', { timeZone: 'Asia/Bangkok' }).replace(' ', 'T').slice(0, 16), count: xcases.length, chunks: xn });
+  console.log('เคสที่ผ่านสถานะรอคืนค่าแล้ว (120 วัน):', xcases.length, 'จาก', cand.length, 'เคส');
+}
+
 // ---- เคสที่เปิดใหม่ 7 วันล่าสุด: ใช้แจ้งเตือน 17:00 ในแอปว่าเคสไหนยังไม่เปลี่ยนสถานะ (ไม่มีข้อมูลลูกค้า)
 const bkk = (x) => new Date(new Date(x).getTime() + 7 * 3600e3).toISOString().slice(0, 16);
 const since = bkk(Date.now() - 7 * 864e5).slice(0, 10);

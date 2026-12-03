@@ -5169,6 +5169,12 @@ const BATT_LABOR=75; // battery-related case with no part list = flat labor per 
 const FPFX='audit/_dmsfeed/';
 const companyOf=r=>norm(r.dn)||norm(r.br).split(/\s+สาขา\s+/)[0]||'';
 function srcRows(){return FEED&&FEED.length?FEED:(S.dms||[])}
+// cases that were awaiting labor payment and have moved on (closed etc.): only for filling documents already made, never listed as pending
+let XF=null,XAT='';
+function anyRow(tk){tk=String(tk);return srcRows().find(x=>String(x.tk)===tk)||(XF&&XF.get(tk))||null}
+async function refreshX(c){try{const m=await c.from('em_docs').select('data').eq('path',FPFX+'xmeta').limit(1);const meta=m.data&&m.data[0]&&m.data[0].data;if(!meta||!meta.chunks||meta.at===XAT)return;
+  const q=await c.from('em_docs').select('path,data').like('path',FPFX+'x/%').order('path');if(q.error)return;const M=new Map();
+  (q.data||[]).sort((a,b)=>a.path<b.path?-1:1).slice(0,meta.chunks).forEach(x=>((x.data&&x.data.cases)||[]).forEach(r=>M.set(String(r.tk),{...r,tk:String(r.tk),parts:r.parts||[],md:[],cm:[]})));XF=M;XAT=meta.at}catch(e){}}
 // DMS data is pushed into the app (table em_docs, audit/_dmsfeed/*) by the Apps Script; the app only reads it
 async function refreshFeed(){
   if(FST.busy)return;FST.busy=true;FST.msg='';
@@ -5177,12 +5183,13 @@ async function refreshFeed(){
     const m=await c.from('em_docs').select('data').eq('path',FPFX+'meta').limit(1);
     const meta=m.data&&m.data[0]&&m.data[0].data;
     if(!meta||!meta.chunks){FST.t=Date.now();FST.busy=false;return}
-    if(FST.at===meta.at&&FEED){FST.t=Date.now();FST.busy=false;return}
+    if(FST.at===meta.at&&FEED){FST.t=Date.now();FST.busy=false;refreshX(c);return}
     const q=await c.from('em_docs').select('path,data').like('path',FPFX+'c/%').order('path');
     if(q.error)throw q.error;
     const rows=(q.data||[]).sort((a,b)=>a.path<b.path?-1:1).slice(0,meta.chunks).flatMap(x=>(x.data&&x.data.cases)||[]);
     if(rows.length!==meta.count)throw new Error('ข้อมูลที่ส่งมายังไม่ครบ ('+rows.length+'/'+meta.count+') รอรอบถัดไป');
     FEED=rows.map(x=>({...x,tk:String(x.tk),parts:x.parts||[]}));FST.at=meta.at;FST.t=Date.now();cs={};rr={};
+    refreshX(c);
   }catch(e){FST.msg='อ่านข้อมูลจาก API ไม่สำเร็จ: '+errText(e)+' (ใช้ข้อมูลที่นำเข้าไว้แทน)'}
   FST.busy=false;render();
 }
@@ -5267,13 +5274,13 @@ function totHtml(){
   ${(()=>{if(t.cases)return '';const m=casesOf(d).filter(r=>!prepared(r.tk)).map(r=>[r.tk,issues(r,caseState(r))]).filter(x=>x[1].length).slice(0,6);return m.length?'<div class="dc-tag miss" style="white-space:normal;margin-top:6px;display:block">ยังบันทึกไม่ได้ เพราะเคสยังข้อมูลไม่ครบ: '+m.map(x=>'#'+esc(x[0])+' ขาด '+esc(x[1].join(', '))).join(' | ')+'</div>':''})()}
   <div class="meta" style="margin-top:4px">⑤ เคสที่ข้อมูลไม่ครบจะไม่ถูกบันทึก ค้างไว้ในรายการจนกว่าจะกรอกครบ</div></div>`;
 }
-function histOf(tk){const r=(FEED||[]).find(x=>String(x.tk)===String(tk));return r&&r.hist||[]}
+function histOf(tk){const r=anyRow(tk);return r&&r.hist||[]}
 function tlHtml(tk){const H=histOf(tk).slice().sort((a,b)=>String(a.t).localeCompare(String(b.t)));if(!H.length)return '<p class="meta">ยังไม่มีไทม์ไลน์ของเคสนี้ (มีเฉพาะเคสที่ดึงจาก API)</p>';
   const ft=t=>{const m=/^(\d{4})-(\d\d)-(\d\d)T?(\d\d:\d\d)?/.exec(String(t||''));return m?(+m[3])+'/'+(+m[2])+'/'+(+m[1]+543)+(m[4]?' '+m[4]:''):String(t||'-')};
   const dd=(a,b)=>{const x=Date.parse(a),y=Date.parse(b);return isFinite(x)&&isFinite(y)?Math.round((y-x)/86400000):null};
   return '<ol style="list-style:none;margin:6px 0 0;padding:0 0 0 14px;border-left:3px solid #cfe3d6">'+H.map((h,i)=>{const g=i?dd(H[i-1].t,h.t):null;return '<li style="position:relative;margin:0 0 10px;padding-left:10px"><span style="position:absolute;left:-22px;top:3px;width:12px;height:12px;border-radius:50%;background:'+(i===H.length-1?'#0b5d2d':'#9ccfae')+'"></span><b>'+esc(h.s||'-')+'</b><div class="meta" style="font-size:.8rem">'+esc(ft(h.t))+(g!=null?' · +'+g+' วัน':'')+'</div></li>'}).join('')+'</ol><p class="meta" style="font-size:.78rem">รวม '+(dd(H[0].t,H[H.length-1].t)??'-')+' วัน จากสถานะแรกถึงล่าสุด · ข้อมูลจาก API DMS</p>'}
-function mediaOf(tk){const r=(FEED||[]).find(x=>String(x.tk)===String(tk));return r&&r.md||[]}
-function cmOf(tk){const r=(FEED||[]).find(x=>String(x.tk)===String(tk));return r&&r.cm||[]}
+function mediaOf(tk){const r=anyRow(tk);return r&&r.md||[]}
+function cmOf(tk){const r=anyRow(tk);return r&&r.cm||[]}
 const MDL={problem_image:'รูปปัญหา',problem_video:'วิดีโอปัญหา',repair_form:'ใบแจ้งซ่อม',mileage_photo:'รูปเลขไมล์'};
 function cmHtml(tk){const C=cmOf(tk);if(!C.length)return '';const ft=t=>{const m=/^(\d{4})-(\d\d)-(\d\d)T?(\d\d:\d\d)?/.exec(t||'');return m?(+m[3])+'/'+(+m[2])+'/'+(+m[1]+543)+(m[4]?' '+m[4]:''):''};
   return '<h4 style="margin:14px 0 6px">💬 ความคิดเห็น (สื่อสารกับดีลเลอร์) ('+C.length+')</h4>'+C.map(c=>'<div style="border-top:1px solid #eee;padding:8px 0"><b>'+esc(c.a||'-')+'</b>'+(c.r?' <span class="meta" style="font-size:.76rem">('+esc(c.r)+')</span>':'')+'<div style="white-space:pre-wrap">'+esc(c.c||'')+'</div>'+(c.f?(/\.(jpe?g|png|gif|webp)(\?|$)/i.test(c.f)?'<a href="'+esc(c.f)+'" target="_blank" rel="noopener"><img src="'+esc(c.f)+'" loading="lazy" alt="" style="max-width:160px;max-height:120px;border-radius:8px;border:1px solid #ddd;margin-top:4px"></a>':'<a href="'+esc(c.f)+'" target="_blank" rel="noopener">📄 ดูไฟล์แนบ</a>'):'')+'<div class="meta" style="font-size:.76rem">'+esc(ft(c.t))+'</div></div>').join('')}
@@ -5398,7 +5405,7 @@ function mount(v){
     else if(t.id==='dc-ok'){casesOf(ui.dealer).forEach(r=>{const c=caseState(r);c.manual=false;c.inc=!issues(r,c).length});render()}});
   render();loadExisting();refreshFeed();if(!ratesTried){ratesTried=true;loadRates()}
 }
-window.DLC={row:function(tk){return srcRows().find(x=>String(x.tk)===String(tk))||null},histOf,tlHtml,showTl,cmOf,mediaOf,mdHtml,showMd,lookupCase:function(tk){const r=srcRows().find(x=>String(x.tk)===String(tk));if(!r)return null;const c=mkCase(r);return {br:norm(r.br),company:companyOf(r),model:(r.mf||r.m||'').replace(/^EM\s+/,''),vin:[r.v,r.mo,r.ba].filter(Boolean).join(' / '),repDate:r.d||'',fixDate:c.fix||'',sym:c.sym,type:c.type,job:c.job,lines:c.lines.map(l=>({part:l.part,labor:l.labor}))}},bahtText,symOf,setRates,lookup,parseRates,calc:()=>calc(ui.dealer),state:()=>({ui,cs,existing}),pendingAll,dealerList,caseState,casesOf,render,ui};
+window.DLC={row:function(tk){return srcRows().find(x=>String(x.tk)===String(tk))||null},anyRow,histOf,tlHtml,showTl,cmOf,mediaOf,mdHtml,showMd,lookupCase:function(tk){const r=anyRow(tk);if(!r)return null;const c=mkCase(r);return {br:norm(r.br),company:companyOf(r),model:(r.mf||r.m||'').replace(/^EM\s+/,''),vin:[r.v,r.mo,r.ba].filter(Boolean).join(' / '),repDate:r.d||'',fixDate:c.fix||'',sym:c.sym,type:c.type,job:c.job,lines:c.lines.map(l=>({part:l.part,labor:l.labor}))}},bahtText,symOf,setRates,lookup,parseRates,calc:()=>calc(ui.dealer),state:()=>({ui,cs,existing}),pendingAll,dealerList,caseState,casesOf,render,ui};
 let tick=0;
 setInterval(function(){try{
   if(S.view==='intake'||window.__gqFeed){window.__gqFeed=0;if(!FST.busy&&Date.now()-FST.t>3*60*1000)refreshFeed();if(S.view!=='dealerlabor')return}
