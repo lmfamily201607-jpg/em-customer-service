@@ -436,6 +436,7 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#import" data-v="import">นำเข้าข้อมูล</a>
       <a href="#kpi" data-v="kpi" hidden>KPI รายบุคคล</a>
       
+      <a href="#repairtrack" data-v="repairtrack">แจ้งซ่อม → ซ่อมครบไหม</a>
       <a href="#kpidash" data-v="kpidash">แดชบอร์ด KPI</a>
       <a href="#activity" data-v="activity">รายงานการทำงาน USER</a>
       <a href="#followup" data-v="followup" hidden>รายงานติดตามเคส</a>
@@ -479,7 +480,7 @@ progress{width:100%;accent-color:var(--accent)}
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
       const GROUPS=[['dash','📊','Dashboard',['dashboard','notices']],['cust','👥','งานลูกค้า',['intake','forms','search','notes','dto','dealer','dealerlabor','extfollow','chat']],
         ['tools','🧰','เครื่องมือช่วยงาน',['product','warranty','laborrate','parts','onsite','repair','advice']],['know','📚','ฐานความรู้',['assistant','teamdata','kb','replyguide','problems','manual','links']],
-        ['rep','📈','รายงาน',['kpi','kpidash','activity','export']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
+        ['rep','📈','รายงาน',['repairtrack','kpi','kpidash','activity','export']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
       // any menu not in the plan above is kept in its own group so nothing is lost
       const planned=new Set(GROUPS.flatMap(g=>g[3])),extra=links.filter(a=>!planned.has(a.dataset.v)).map(a=>a.dataset.v);
@@ -764,6 +765,11 @@ a{transition:color .12s}
     <h2>อัตราค่าแรงซ่อม</h2>
     <p class="sub">ค่าแรงมาตรฐานตามรหัสอะไหล่ + ค่าแรงที่เคยเบิกจริงจากเอกสารเบิกค่าแรง Dealer + ค่าแรงนอกประกัน — ค้นด้วยชื่ออะไหล่ รหัส SKU หรือคำว่า "แบต" "ยาง"</p>
     <div id="lr-root"><div class="empty">กำลังโหลดตารางค่าแรง…</div></div>
+  </section>
+  <section id="v-repairtrack" hidden>
+    <h2>แจ้งซ่อมแล้ว ซ่อมครบไหม</h2>
+    <p class="sub">เรื่องแจ้งซ่อม-เคลมที่ทีมรับไว้ เทียบสถานะเคสใน DMS ว่าซ่อมเสร็จหรือยัง · กดแถวเพื่อเปิดเรื่อง</p>
+    <div id="rt-root"><div class="empty">กำลังโหลดสถานะจาก DMS…</div></div>
   </section>
 
   <!-- Parts price list -->
@@ -1509,7 +1515,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','product','intake','notes','dto','forms','search','warranty','laborrate','parts','dealer','dealerlabor','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','repairtrack','product','intake','notes','dto','forms','search','warranty','laborrate','parts','dealer','dealerlabor','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1565,6 +1571,7 @@ function memberPerm(id){
   const m=S.members[id]||{},role=PRESET[m.role]?m.role:'callcenter',p=PRESET[role];
   const saved=Array.isArray(m.menus)?m.menus.filter(v=>MENU_ALL.includes(v)):null;
   if(saved&&role!=='viewer'&&!saved.includes('forms'))saved.push('forms');
+  if(saved&&saved.includes('dashboard')&&!saved.includes('repairtrack'))saved.push('repairtrack');
   if(saved&&saved.includes('warranty')&&!saved.includes('laborrate'))saved.push('laborrate'); // new page: whoever sees the warranty calculator sees labor rates
   return {role,menus:saved||p.menus,edit:RIGHTS[m.edit]?m.edit:p.edit,del:RIGHTS[m.del]?m.del:p.del,exp:'exp' in m?!!m.exp:p.exp};
 }
@@ -6623,6 +6630,7 @@ function refresh(viewOnly){
   if(S.view==='dealer')renderDealers();
   if(S.view==='warranty')renderWarranty();
   if(S.view==='laborrate'&&window.renderLaborRate)window.renderLaborRate();
+  if(S.view==='repairtrack'&&window.renderRepairTrack)window.renderRepairTrack();
   if(S.view==='intake'){renderSaved();try{renderDashboard()}catch(e){}}
   if(S.view==='parts')renderParts2();
   if(S.view==='links')renderLinks();
@@ -7151,6 +7159,79 @@ setInterval(()=>{try{
   if(num>lastN&&!window.__chDock){fab.classList.remove('ping');void fab.offsetWidth;fab.classList.add('ping')}lastN=num;
 }catch(e){}},1000);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&window.__chDock)closeDock()});
+})();
+</script>
+
+<style id="em-rt">
+#rt-root .rt-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:12px}
+#rt-root .rt-bar label{display:flex;flex-direction:column;font-size:12.5px;gap:2px}
+#rt-root .rt-bar input,#rt-root .rt-bar select{padding:6px 8px;border:1px solid var(--line,#d8dee6);border-radius:8px;font:inherit;background:var(--surface,#fff);color:inherit}
+#rt-root .rt-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+#rt-root .rt-k button{text-align:left;border:1px solid var(--line,#d8dee6);border-radius:12px;padding:10px 14px;background:var(--surface,#fff);color:inherit;cursor:pointer;font:inherit}
+#rt-root .rt-k button.on{outline:2px solid var(--accent,#0f9145)}
+#rt-root .rt-k b{display:block;font-size:24px;line-height:1.2}
+#rt-root .rt-k small{opacity:.7}
+#rt-root .rt-bar2{height:12px;border-radius:6px;overflow:hidden;display:flex;background:#eef2f0;margin:-4px 0 14px}
+#rt-root .rt-w{overflow-x:auto}
+#rt-root table{width:100%;border-collapse:collapse;font-size:13.5px}
+#rt-root th,#rt-root td{padding:7px 8px;border-bottom:1px solid var(--line,#e5e9ef);text-align:left;vertical-align:top}
+#rt-root th{background:color-mix(in srgb,var(--accent,#0f9145) 8%,transparent);font-weight:600;white-space:nowrap}
+#rt-root tbody tr{cursor:pointer}
+#rt-root tbody tr:hover{background:color-mix(in srgb,var(--accent,#0f9145) 6%,transparent)}
+#rt-root .res{font-weight:700;white-space:nowrap}
+</style>
+<script>
+/* รายงาน: เรื่องแจ้งซ่อม-เคลมที่รับไว้ ซ่อมครบไหม (เทียบกับดัชนีสถานะ DMS audit/_dmsfeed/s/) */
+(function(){
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R={idx:null,at:'',busy:false,err:'',t:0,f:'',from:'',to:'',pick:'all',lim:200};
+const RES={done:['✅ ซ่อมเสร็จ / ปิดเคส','#0b7a3b'],work:['🔧 กำลังดำเนินการ','#b45309'],nodms:['⚠️ ยังไม่มีเลขเคส DMS','#d92d20'],miss:['❓ ไม่พบเลขนี้ใน DMS','#6941c6']};
+const isDone=st=>/ปิดเคส|รอคืนค่า|ส่งมอบ|ซ่อมเสร็จ|เสร็จสิ้น|จบงาน/.test(st)&&!/ยกเลิก/.test(st);
+const isCancel=st=>/ยกเลิก/.test(st);
+const bkk=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
+async function load(){if(R.busy)return;R.busy=true;try{
+  let sb=R.sb;if(!sb&&window.supabase&&window.EM_CONFIG)sb=R.sb=window.supabase.createClient(window.EM_CONFIG.supabaseUrl,window.EM_CONFIG.supabaseAnonKey);if(!sb)throw new Error('ยังไม่ได้เชื่อมฐานข้อมูล');
+  const m=await sb.from('em_docs').select('data').eq('path','audit/_dmsfeed/smeta').limit(1);const meta=m.data&&m.data[0]&&m.data[0].data;
+  if(!meta||!meta.chunks)throw new Error('ยังไม่มีดัชนีสถานะจาก DMS (รอ GitHub ดึงรอบถัดไป)');
+  if(meta.at!==R.at||!R.idx){const q=await sb.from('em_docs').select('path,data').like('path','audit/_dmsfeed/s/%').order('path');if(q.error)throw q.error;
+    const M=new Map();(q.data||[]).sort((a,b)=>a.path<b.path?-1:1).slice(0,meta.chunks).forEach(x=>((x.data&&x.data.rows)||[]).forEach(r=>M.set(String(r[0]),r)));R.idx=M;R.at=meta.at}
+  R.err=''}catch(e){R.err=String(e&&e.message||e)}R.busy=false;R.t=Date.now();window.renderRepairTrack()}
+// the DMS case number written on the ticket: the TICKET field first, then "#12345" / "DMS 12345" / "เคส 12345" in the text
+function dmsNos(t){const out=[];const a=String(t.refTicket||'').match(/\d{4,6}/g);if(a)out.push(...a);
+  const b=(String(t.detail||'')+' '+String(t.answer||'')).match(/(?:#|DMS\s*#?|เลขเคส\s*#?|เคส\s*#?)\s*(\d{4,6})(?!\d)/gi);if(b)b.forEach(x=>out.push(x.replace(/\D/g,'')));return [...new Set(out)]}
+const isRepair=t=>/แจ้งซ่อม|เคลม|นัดคิวซ่อม|รถมีปัญหา/.test(String(t.category||''));
+const day=iso=>{const d=new Date(iso);return isNaN(d)?'':new Date(d.getTime()+7*3600e3).toISOString().slice(0,10)};
+function classify(t){const nos=dmsNos(t);if(!nos.length)return {k:'nodms',nos};
+  const hits=nos.map(n=>R.idx.get(n)).filter(Boolean);if(!hits.length)return {k:'miss',nos};
+  const h=hits.sort((a,b)=>String(b[3]).localeCompare(String(a[3])))[0];return {k:isDone(h[2])?'done':'work',nos,h,cancel:isCancel(h[2])}}
+window.renderRepairTrack=function(){
+  const root=document.getElementById('rt-root');if(!root)return;
+  if(!R.idx){if(!R.busy&&Date.now()-R.t>5000)load();root.innerHTML=R.err?'<div class="banner bad">'+E(R.err)+'</div>':'<div class="empty">กำลังโหลดสถานะจาก DMS…</div>';return}
+  if(Date.now()-R.t>10*60e3)load();
+  if(!R.from){const t=bkk();R.from=t.slice(0,8)+'01';R.to=t}
+  const all=(typeof S!=='undefined'&&S.all||[]).filter(isRepair).filter(t=>{const d=day(t.contactAt);return d>=R.from&&d<=R.to});
+  const rows=all.map(t=>Object.assign({t},classify(t)));const now=bkk();
+  const q=R.f.trim().toLowerCase();const C={done:0,work:0,nodms:0,miss:0};rows.forEach(r=>C[r.k]++);
+  const shown=rows.filter(r=>(R.pick==='all'||r.k===R.pick)&&(!q||[r.t.ticketNo,r.t.name,r.t.phone,r.t.model,r.nos.join(' '),r.h&&r.h[2]].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>({nodms:0,miss:1,work:2,done:3}[a.k]-{nodms:0,miss:1,work:2,done:3}[b.k])||String(a.t.contactAt).localeCompare(String(b.t.contactAt)));
+  const n=rows.length,pc=k=>n?Math.round(C[k]*100/n):0,keep=document.activeElement&&document.activeElement.id==='rt-q';
+  const ageOf=r=>{const d0=day(r.t.contactAt);return d0?Math.round((Date.parse(now)-Date.parse(d0))/864e5):''};
+  root.innerHTML=`<div class="rt-bar"><label>ตั้งแต่<input id="rt-from" type="date" value="${E(R.from)}"></label><label>ถึง<input id="rt-to" type="date" value="${E(R.to)}"></label>
+    <label style="flex:1;min-width:200px">ค้นหา<input id="rt-q" type="search" placeholder="ชื่อ เบอร์ เลขเรื่อง เลข DMS สถานะ" value="${E(R.f)}"></label><span class="meta">สถานะ DMS ล่าสุด ${E(String(R.at).replace('T',' '))}</span></div>
+   <div class="rt-k"><button type="button" data-rt="all" class="${R.pick==='all'?'on':''}">แจ้งซ่อมที่รับไว้<b>${n}</b><small>ช่วงที่เลือก</small></button>
+    ${['done','work','nodms','miss'].map(k=>`<button type="button" data-rt="${k}" class="${R.pick===k?'on':''}" style="color:${RES[k][1]}">${RES[k][0]}<b>${C[k]}</b><small>${pc(k)}%</small></button>`).join('')}</div>
+   <div class="rt-bar2">${['done','work','miss','nodms'].map(k=>C[k]?`<span title="${E(RES[k][0])} ${C[k]}" style="width:${C[k]*100/n}%;background:${RES[k][1]}"></span>`:'').join('')}</div>
+   <div class="rt-w"><table><thead><tr><th>ผล</th><th>เลขเคส DMS</th><th>สถานะใน DMS</th><th>วันที่รับเรื่อง</th><th>ผ่านมา</th><th>ลูกค้า</th><th>รุ่น</th><th>เรื่อง</th><th>รับโดย</th></tr></thead><tbody>
+   ${shown.slice(0,R.lim).map(r=>`<tr data-rt-open="${E(r.t.ticketNo)}"><td class="res" style="color:${RES[r.k][1]}">${RES[r.k][0]}${r.cancel?' <span class="meta">(ยกเลิก)</span>':''}</td><td class="mono">${E(r.nos.join(', ')||'-')}</td><td>${E(r.h?r.h[2]:'-')}${r.h&&r.h[3]?`<div class="meta">${E(r.h[3])}</div>`:''}</td><td>${E(day(r.t.contactAt))}</td><td>${ageOf(r)} วัน</td><td>${E(r.t.name||'-')}</td><td>${E(r.t.model||'-')}</td><td>${E(r.t.category||'')}</td><td>${E(typeof who==='function'?who(r.t):(r.t.agentName||''))}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">ไม่มีรายการ</td></tr>'}
+   </tbody></table></div>${shown.length>R.lim?`<p><button type="button" id="rt-more">แสดงเพิ่ม (${shown.length-R.lim})</button></p>`:''}
+   <p class="meta" style="margin-top:8px;line-height:1.7">นับเฉพาะเรื่องหมวดแจ้งซ่อม-เคลม / Grab แจ้งรถมีปัญหา · เลขเคส DMS อ่านจากช่อง TICKET ก่อน แล้วจากคำว่า #เลข / DMS เลข / เคส เลข ในรายละเอียด · "ซ่อมเสร็จ" = สถานะ DMS ปิดเคส หรือรอคืนค่าบริการ/ค่าแรง (ซ่อมแล้ว รอจ่าย) · ข้อมูลสถานะ DMS ย้อนหลัง 365 วัน อัปเดตทุก 30 นาที</p>`;
+  root.querySelector('#rt-from').onchange=e=>{R.from=e.target.value;window.renderRepairTrack()};root.querySelector('#rt-to').onchange=e=>{R.to=e.target.value;window.renderRepairTrack()};
+  const qi=root.querySelector('#rt-q');let tm;qi.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{R.f=qi.value;window.renderRepairTrack()},250)};if(keep){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}
+  root.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{R.pick=b.dataset.rt;R.lim=200;window.renderRepairTrack()});
+  const mo=root.querySelector('#rt-more');if(mo)mo.onclick=()=>{R.lim+=300;window.renderRepairTrack()};
+  root.querySelectorAll('[data-rt-open]').forEach(tr=>tr.onclick=()=>{try{openTicket(tr.dataset.rtOpen)}catch(e){}});
+};
+setTimeout(()=>{try{if(location.hash==='#repairtrack'&&typeof go==='function')go('repairtrack')}catch(e){}},60);
 })();
 </script>
 

@@ -106,6 +106,18 @@ console.log('ส่งเข้าแอพแล้ว', cases.length, 'เค�
   console.log('เคสที่ผ่านสถานะรอคืนค่าแล้ว (120 วัน):', xcases.length, 'จาก', cand.length, 'เคส');
 }
 
+// ---- ดัชนีสถานะทุกเคส 365 วันล่าสุด (เลขเคส ประเภท สถานะ วันเปลี่ยนสถานะ วันเปิด) สำหรับรายงาน "แจ้งซ่อมแล้ว ซ่อมครบไหม" — ไม่มีข้อมูลลูกค้า
+{
+  const cut = new Date(Date.now() - 365 * 864e5).toISOString();
+  const T = { claim: 'c', repair: 'r', order: 'o' };
+  const idx = allClaims.filter((c) => String(c.created_at || '') >= cut || String(c.current_status_at || '') >= cut)
+    .map((c) => [String(c.claim_id), T[c.type] || 'x', String(c.current_status || ''), day(c.current_status_at), day(c.created_at)]);
+  const IS = 4000, inn = Math.ceil(idx.length / IS);
+  for (let i = 0; i < inn; i++) await push('audit/_dmsfeed/s/' + String(i).padStart(3, '0'), { rows: idx.slice(i * IS, (i + 1) * IS) });
+  await push('audit/_dmsfeed/smeta', { at: new Date().toLocaleString('sv', { timeZone: 'Asia/Bangkok' }).replace(' ', 'T').slice(0, 16), count: idx.length, chunks: inn });
+  console.log('ดัชนีสถานะเคส 365 วัน:', idx.length, 'เคส', inn, 'ก้อน');
+}
+
 // ---- เคสที่เปิดใหม่ 7 วันล่าสุด: ใช้แจ้งเตือน 17:00 ในแอปว่าเคสไหนยังไม่เปลี่ยนสถานะ (ไม่มีข้อมูลลูกค้า)
 const bkk = (x) => new Date(new Date(x).getTime() + 7 * 3600e3).toISOString().slice(0, 16);
 const since = bkk(Date.now() - 7 * 864e5).slice(0, 10);
