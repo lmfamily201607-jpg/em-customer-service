@@ -2484,7 +2484,7 @@ $('#os-imp-file').onchange=async e=>{const f=e.target.files[0];e.target.value=''
   try{const n=await onsetImport(f);msg.textContent='นำเข้าแล้ว '+n+' รายการ';toast('นำเข้า SET ช่าง onsite แล้ว '+n+' รายการ')}catch(err){msg.textContent='นำเข้าไม่สำเร็จ: '+(err&&err.message||err);}};
 function renderDealers(){
   const AD=S.dealerAddr||{},dk=d=>String(d.code||d.name||'').replace(/[.#$\/\[\]]/g,'_');
-  const L=S.dealers.map(d=>AD[dk(d)]!=null&&AD[dk(d)]!==''?{...d,addr:AD[dk(d)]}:d);
+  const PH=S.dealerPhone||{};const L=S.dealers.map(d=>{let x=AD[dk(d)]!=null&&AD[dk(d)]!==''?{...d,addr:AD[dk(d)]}:d;if(PH[dk(d)]!=null&&PH[dk(d)]!=='')x={...x,phone:PH[dk(d)],phoneEdited:true};return x});
   const rsel=$('#dl-region'),cur=rsel.value;
   rsel.innerHTML='<option value="">ทุกภาค</option>'+[...new Set(L.map(d=>d.region).filter(Boolean))].map(r=>`<option${r===cur?' selected':''}>${esc(r)}</option>`).join('');
   const q=$('#dl-q').value.trim().toLowerCase(),qd=digits(q),rg=rsel.value;
@@ -2500,7 +2500,7 @@ function renderDealers(){
     <div class="row" style="justify-content:space-between"><b>${esc(d.name)}</b>${d.code?`<span class="mono meta">${esc(d.code)}</span>`:''}</div>
     ${d.addr?`<div class="dl-addr">📍 ${esc(d.addr)}</div>`:''}${S.isAdmin?`<button type="button" class="link" data-dladdr="${esc(dk(d))}" data-dlname="${esc(d.name)}" style="font-size:.78rem">${d.addr?'✏️ แก้ที่อยู่':'+ เพิ่มที่อยู่ (เลขที่ ถนน ซอย จังหวัด)'}</button>`:''}
     <div class="meta">${esc([d.area,d.region].filter(Boolean).join(' · ')||'-')}</div>
-    ${d.phone?`<div class="row"><span class="mono">${esc(d.phone)}</span><button type="button" class="link" data-copy="${esc(d.phone)}">คัดลอกเบอร์</button></div>`:''}
+    ${d.phone||S.isAdmin?`<div class="row">${d.phone?`<span class="mono">${esc(d.phone)}</span><button type="button" class="link" data-copy="${esc(d.phone)}">คัดลอกเบอร์</button>`:''}${S.isAdmin?`<button type="button" class="link" data-dlphone="${esc(dk(d))}" data-dlname="${esc(d.name)}" style="font-size:.78rem">${d.phone?'✏️ แก้เบอร์':'+ เพิ่มเบอร์โทร'}</button>`:''}</div>`:''}
     ${d.fb?`<div class="meta">Facebook: ${esc(d.fb)}</div>`:''}
     ${d.hours?`<div class="meta">เวลาทำการ: ${esc(d.hours)}</div>`:''}
     <div class="tags">${offered(d.service)?`<span class="tag on">ซ่อม: ${esc(d.service)}</span>`:'<span class="tag">ไม่รับซ่อม</span>'}
@@ -2508,6 +2508,7 @@ function renderDealers(){
     ${d.note?`<div class="meta">หมายเหตุ: ${esc(d.note)}</div>`:''}
     <div class="row">${/^https?:\/\//.test(d.maps)?`<a href="${esc(d.maps)}" target="_blank" rel="noopener">เปิดแผนที่</a>`:''}<label class="meta" style="margin-left:auto"><input type="checkbox" data-pick="${i}"${S.dpick&&S.dpick.has(d.code+'|'+d.name)?' checked':''}> เลือก</label><button type="button" class="primary" data-send="${i}">คัดลอกส่งลูกค้า</button></div>
   </div>`).join('')||`<div class="empty">${L.length?'ไม่พบร้านที่ตรงกับเงื่อนไข':''}</div>`;
+  $('#dl-list').querySelectorAll('[data-dlphone]').forEach(b=>b.onclick=async()=>{const k=b.dataset.dlphone,cur=(S.dealerPhone||{})[k]||((S.dealers.find(d=>dk(d)===k)||{}).phone)||'';const v=prompt('เบอร์โทรร้าน '+b.dataset.dlname+'\n(หลายเบอร์คั่นด้วย , · เว้นว่างแล้วกดตกลง = กลับไปใช้เบอร์จากไฟล์นำเข้า)',cur);if(v==null)return;const o={...(S.dealerPhone||{})};const t=v.trim();if(t)o[k]=t;else delete o[k];try{await S.db.doc('dealers/phone').set(o);S.dealerPhone=o;renderDealers();toast(t?'บันทึกเบอร์แล้ว':'กลับไปใช้เบอร์เดิมแล้ว')}catch(err){toast('บันทึกไม่สำเร็จ: '+errText(err))}});
   $('#dl-list').querySelectorAll('[data-dladdr]').forEach(b=>b.onclick=async()=>{const k=b.dataset.dladdr,cur=(S.dealerAddr||{})[k]||((S.dealers.find(d=>dk(d)===k)||{}).addr)||'';const v=prompt('ที่อยู่ร้าน '+b.dataset.dlname+'\n(เลขที่ หมู่ ซอย ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์)',cur);if(v==null)return;const o={...(S.dealerAddr||{})};o[k]=v.trim();try{await S.db.doc('dealers/addr').set(o);S.dealerAddr=o;renderDealers();toast('บันทึกที่อยู่แล้ว')}catch(err){toast('บันทึกไม่สำเร็จ: '+errText(err))}});
   $('#dl-list').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast('คัดลอกเบอร์แล้ว')}catch(e){toast(b.dataset.copy)}});
   $('#dl-list').querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>dealerSend(list[+b.dataset.send]));
@@ -6689,6 +6690,7 @@ function applyGate(){
   db.doc('links/list').onSnapshot(s=>{const d=s.exists?s.data():null;S.linksMeta=d?{importedAt:d.importedAt||'',file:d.file||'',sheet:d.sheet||''}:null;S.links=d?.rows||[];refresh(true)},()=>{});
   db.doc('dealers/list').onSnapshot(s=>{const d=s.exists?s.data():null;S.dealerMeta=d;S.dealers=d?.rows||[];refresh(true)},()=>{});
   db.doc('dealers/addr').onSnapshot(s=>{S.dealerAddr=(s.exists?s.data():null)||{};refresh(true)},()=>{});
+  db.doc('dealers/phone').onSnapshot(s=>{S.dealerPhone=(s.exists?s.data():null)||{};refresh(true)},()=>{});
   db.collection('notices').onSnapshot(s=>{S.notices=s.docs.map(d=>d.data());renderNotices();setTimeout(ntDaily,1200)},()=>{});
   db.collection('edits').onSnapshot(s=>{S.edits={};s.docs.forEach(d=>S.edits[d.id]=d.data());rebuildAll();refresh()},()=>{});
   db.collection('removals').onSnapshot(s=>{S.removals={};s.docs.forEach(d=>S.removals[d.id]=d.data());rebuildAll();refresh()},fail);
