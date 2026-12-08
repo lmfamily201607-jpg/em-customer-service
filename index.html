@@ -3431,7 +3431,8 @@ $('#imp-file').addEventListener('change',async e=>{
     let html=skipped.length?`<p class="meta" style="margin:0 0 10px">ข้ามชีตที่ไม่ได้ใช้ ${skipped.length} ชีต (เช่น ${esc(skipped.slice(0,3).join(', '))})</p>`:'';
     if(d.logs.length)html+=`<div class="imp-sec"><h3>Log Case</h3><p class="meta" style="margin:0 0 8px">เลือกชีตที่จะนำเข้า ชีตรายคน (เช่น ชื่อเจ้าหน้าที่) อาจซ้ำกับ Log Case จึงไม่ได้เลือกไว้</p>
       ${d.logs.map((s,i)=>`<div class="f chk"><input type="checkbox" id="imp-log-${i}"${s.name.trim()==='Log Case'||d.logs.length===1?' checked':''}><label for="imp-log-${i}">${esc(s.name)} <span class="meta">(${s.n.toLocaleString()} แถว)</span></label></div>`).join('')}
-      <div class="actions"><button class="primary" type="button" id="imp-log-go">นำเข้า Log Case</button></div></div>`;
+      <div class="f" style="margin-top:8px"><label>เฉพาะแถวใน Excel (เว้นว่าง = ทั้งชีต)</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">ตั้งแต่แถว <input id="imp-r-from" type="number" min="1" style="width:110px"> ถึงแถว <input id="imp-r-to" type="number" min="1" style="width:110px"></div><div class="meta" id="imp-r-prev" style="margin-top:4px"></div></div>
+      <div class="actions"><button class="primary" type="button" id="imp-log-go">นำเข้า Log Case (เพิ่มเฉพาะแถวใหม่)</button></div></div>`;
     if(d.qas.length)html+=`<div class="imp-sec"><h3>คำถาม-คำตอบ</h3><p class="meta" style="margin:0 0 8px">เข้าคลังข้อมูลอ้างอิงให้ผู้ช่วยใช้ตอบ แต่ละชีตแทนที่ชุดเดิมของตัวเอง ไม่แตะรายการที่เพิ่มเอง</p>
       ${d.qas.map((s,i)=>`<div class="f chk"><input type="checkbox" id="imp-qa-${i}" checked><label for="imp-qa-${i}">${esc(s.name)} <span class="meta">(${s.n} แถว)</span></label></div>`).join('')}
       <div class="actions"><button class="primary" type="button" id="imp-qa-go">นำเข้าคำถาม-คำตอบ</button></div></div>`;
@@ -3454,6 +3455,12 @@ $('#imp-file').addEventListener('change',async e=>{
     if(d.dealer)setTimeout(()=>{if($('#imp-dealer-go'))$('#imp-dealer-go').onclick=importDealers});
     box.innerHTML=(d.logs.length||d.qas.length||d.repair||d.dms||d.dealer||d.links||d.parts||d.generic.length)?html:'<div class="banner warn">ไม่พบชีตที่รู้จักในไฟล์นี้ (Log Case, Q&amp;A หรือ Export ข้อมูลการซ่อม)</div>';
     if($('#imp-log-go'))$('#imp-log-go').onclick=importLogs;
+    // preview of the chosen row range so the person can check it before importing
+    const rprev=()=>{const pv=$('#imp-r-prev');if(!pv)return;const a=+($('#imp-r-from').value||0),b=+($('#imp-r-to').value||0);if(!a&&!b){pv.textContent='';return}
+      const sel=S.found.logs.filter((_,i)=>$('#imp-log-'+i)?.checked);const L=sel.flatMap(s=>mapLogRows(s).map(r=>({...r,sh:s.name}))).filter(r=>(!a||r.r>=a)&&(!b||r.r<=b));
+      const f=L[0],l=L[L.length-1],sh=r=>'แถว '+r.r+' · '+String(r.d||'').replace('T',' ').slice(0,16)+' · '+(r.nm||'-')+' · '+(r.tp||'');
+      pv.innerHTML=L.length?'พบ <b>'+L.length+'</b> แถวในช่วงนี้ · แรก: '+esc(sh(f))+' · สุดท้าย: '+esc(sh(l)):'<span style="color:var(--bad)">ไม่พบแถวในช่วงนี้</span>'};
+    ['imp-r-from','imp-r-to'].forEach(id=>{const e=$('#'+id);if(e)e.oninput=rprev});document.querySelectorAll('[id^="imp-log-"][type=checkbox]').forEach(e=>e.addEventListener('change',rprev));
     if($('#imp-qa-go'))$('#imp-qa-go').onclick=importQA;
     if($('#imp-rep-go'))$('#imp-rep-go').onclick=importRepairs;
     if($('#imp-ncr-go'))$('#imp-ncr-go').onclick=importNcr;
@@ -3471,7 +3478,8 @@ function importLogs(){guarded(this,async()=>{
   let total=0,skipped=0;
   for(const s of sel){
     // add only new rows: keep every row already stored, skip rows that match one, give new rows fresh row numbers (ticket ids are LOG-<row>)
-    const incoming=mapLogRows(s).map(r=>({...r,sh:s.name})),prefix=setPrefix(s.name);
+    const ra=+($('#imp-r-from')?.value||0),rb=+($('#imp-r-to')?.value||0);
+    const incoming=mapLogRows(s).map(r=>({...r,sh:s.name})).filter(r=>(!ra||r.r>=ra)&&(!rb||r.r<=rb)),prefix=setPrefix(s.name);
     const mine=new RegExp('^'+prefix.replace(/[^a-z0-9]/g,'\\$&')+'c\\d+$');
     const snap=await S.db.collection('legacy').get();
     const old=snap.docs.filter(x=>mine.test(x.id)).flatMap(x=>x.data().rows||[]);
