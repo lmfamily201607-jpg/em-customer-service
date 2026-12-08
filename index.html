@@ -1921,10 +1921,12 @@ function shareTable(el,counts,total,head){
     `<tr><td>${esc(k)}</td><td class="num bar" style="background-size:${Math.max(4,n/max*100)}% 100%">${n.toLocaleString()}</td><td class="num">${pct(n,total)}</td></tr>`).join('')
     :'<tr><td colspan="3" class="empty">ไม่มีข้อมูลในช่วงนี้</td></tr>')+'</tbody>';
 }
+// "โครงการรัฐ, อื่นๆ" is the same type as "โครงการรัฐ": drop อื่นๆ / ไม่ระบุ when a real type is also given
+function vehKey(v){const p=String(v||'').split(/\s*[,，/]\s*/).map(x=>x.trim()).filter(Boolean);const q=p.length>1?p.filter(x=>!/^(อื่นๆ|อื่น ๆ|ไม่ระบุ|-)$/.test(x)):p;return [...new Set(q.length?q:p)].join(', ')}
 function summarize(R){
   const done=R.filter(t=>statusOf(t)==='done').length;
   return {total:R.length,done,follow:R.length-done,rate:R.length?pct(done,R.length):'-',
-    topic:countBy(R,t=>t.category),agent:countBy(R,who),status:countBy(R,t=>statusOf(t)==='incomplete'?'บันทึกไม่ครบ':caseStatus(t)),vehicle:countBy(R,t=>t.vehicleType),channel:countBy(R,t=>t.channel)};
+    topic:countBy(R,t=>t.category),agent:countBy(R,who),status:countBy(R,t=>statusOf(t)==='incomplete'?'บันทึกไม่ครบ':caseStatus(t)),vehicle:countBy(R,t=>vehKey(t.vehicleType)),channel:countBy(R,t=>t.channel)};
 }
 function periodLabel(){
   if(D.mode==='day')return new Date(D.day+'T12:00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
