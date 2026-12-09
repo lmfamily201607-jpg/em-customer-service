@@ -791,13 +791,13 @@ a{transition:color .12s}
   <!-- NOTES -->
   <section id="v-notes" hidden>
     <h2>โน๊ตความจำส่วนตัว</h2>
-    <p class="sub">โน้ตของคุณคนเดียว เก็บในเครื่อง/เบราว์เซอร์ที่ใช้อยู่ (ไม่ซิงค์ข้ามเครื่อง) ตั้งเวลาเตือนได้ ระบบจะแจ้งเตือนเมื่อเปิดแอปอยู่และถึงเวลา</p>
+    <p class="sub">โน้ตของคุณคนเดียว เก็บในเครื่อง/เบราว์เซอร์ที่ใช้อยู่ (ไม่ซิงค์ข้ามเครื่อง) ระบบลงเวลาที่บันทึกให้อัตโนมัติ ไม่ต้องใส่หัวข้อก็บันทึกได้ ตั้งเวลาเตือนได้ (ไม่บังคับ) ระบบจะแจ้งเตือนเมื่อเปิดแอปอยู่และถึงเวลา</p>
     <div class="panel" style="margin-bottom:12px">
       <input type="hidden" id="nt-id">
       <div class="fields">
         <div class="f full"><label for="nt-title">หัวข้อ</label><input id="nt-title" maxlength="120" autocomplete="off"></div>
         <div class="f full"><label for="nt-detail">รายละเอียด</label><textarea id="nt-detail" rows="3"></textarea></div>
-        <div class="f"><label for="nt-due">วันที่/เวลาเตือน</label><input type="datetime-local" id="nt-due"></div>
+        <div class="f"><label for="nt-due">วันที่/เวลาเตือน (ไม่บังคับ)</label><input type="datetime-local" id="nt-due"></div>
         <div class="f"><label for="nt-link">เลขเคส / ชื่อลูกค้า (ถ้ามี)</label><input id="nt-link" maxlength="80" autocomplete="off" placeholder="เช่น EM-261103-0001"></div>
       </div>
       <div class="actions"><button class="primary" type="button" id="nt-save">เพิ่มโน้ต</button><button type="button" id="nt-clear">ล้างช่อง</button></div>
@@ -6591,16 +6591,19 @@ function renderNotes(){
     return `<div class="panel" style="margin-bottom:8px${late?';border-color:#c0392b':''}${n.done?';opacity:.6':''}">
       <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" data-nd="${n.id}"${n.done?' checked':''} style="margin-top:4px"><b${n.done?' style="text-decoration:line-through"':''}>${esc(n.title)}</b></label>
       ${n.detail?`<div style="white-space:pre-wrap;margin:4px 0 0 26px">${esc(n.detail)}</div>`:''}
-      <div class="meta" style="margin:4px 0 0 26px">${n.due?`${late?'⏰ ถึงเวลาแล้ว ':'เตือน '}${esc(notesFmt(n.due))}`:''}${n.link?` · เคส/ลูกค้า: <span class="mono">${esc(n.link)}</span>`:''}</div>
+      <div class="meta" style="margin:4px 0 0 26px">บันทึก ${esc(notesFmt(n.at||n.id))}${n.updatedAt?' · แก้ไข '+esc(notesFmt(n.updatedAt)):''}${n.due?' · ':''}${n.due?`${late?'⏰ ถึงเวลาแล้ว ':'เตือน '}${esc(notesFmt(n.due))}`:''}${n.link?` · เคส/ลูกค้า: <span class="mono">${esc(n.link)}</span>`:''}</div>
       <div style="margin:6px 0 0 26px"><button type="button" data-ne="${n.id}">แก้ไข</button> <button type="button" data-nx="${n.id}">ลบ</button></div></div>`}).join('')||'<p class="empty">ยังไม่มีโน้ต</p>';
 }
 function notesReset(){['title','detail','due','link'].forEach(k=>$('#nt-'+k).value='');$('#nt-id').value='';$('#nt-save').textContent='เพิ่มโน้ต'}
 document.addEventListener('click',e=>{
   const t=e.target;if(!t||!t.closest)return;
   if(t.id==='nt-save'){
-    const title=$('#nt-title').value.trim();if(!title){toast('ใส่หัวข้อก่อน');$('#nt-title').focus();return}
-    const a=notesLoad(),id=+$('#nt-id').value||0,rec={title,detail:$('#nt-detail').value.trim(),due:$('#nt-due').value,link:$('#nt-link').value.trim()};
-    if(id){const n=a.find(x=>x.id===id);if(n){Object.assign(n,rec);n.alerted=false}}else a.push({id:Date.now(),...rec,done:false,alerted:false});
+    // any note can be saved: with no title, the first line of the detail (or the case/customer, or the time) becomes the title
+    const detail=$('#nt-detail').value.trim(),link=$('#nt-link').value.trim(),now=new Date().toISOString();
+    if(!$('#nt-title').value.trim()&&!detail&&!link){toast('พิมพ์หัวข้อหรือรายละเอียดก่อน');$('#nt-title').focus();return}
+    const title=$('#nt-title').value.trim()||detail.split('\n')[0].slice(0,120)||link||('โน้ต '+notesFmt(now));
+    const a=notesLoad(),id=+$('#nt-id').value||0,rec={title,detail,due:$('#nt-due').value,link};
+    if(id){const n=a.find(x=>x.id===id);if(n){Object.assign(n,rec,{updatedAt:now});n.alerted=false}}else a.push({id:Date.now(),...rec,at:now,done:false,alerted:false});
     if(notesSave(a)){notesReset();renderNotes();toast('บันทึกโน้ตแล้ว')}return}
   if(t.id==='nt-clear'){notesReset();return}
   const b=t.closest('[data-ne],[data-nx],#notes-filter button');if(!b)return;
