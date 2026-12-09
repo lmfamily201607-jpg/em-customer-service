@@ -1679,7 +1679,7 @@ function readForm(p){
   const v=k=>($('#'+p+'-'+k)?.value||'').trim();
   const ca=v('contactAt');const d=ca?new Date(ca):new Date();
   return {name:v('name'),phone:v('phone'),channel:v('channel'),urgency:v('urgency'),contactAt:(isNaN(d)?new Date():d).toISOString(),
-    vehicleType:v('vehicleType'),model:v('model'),vin:v('vin').toUpperCase(),category:v('category'),refTicket:v('refTicket'),
+    vehicleType:normVeh(v('vehicleType')),model:v('model'),vin:v('vin').toUpperCase(),category:v('category'),refTicket:v('refTicket'),
     detail:v('detail'),answer:v('answer'),note:v('note'),status:v('status'),callback:$('#'+p+'-callback').checked};
 }
 
@@ -1710,7 +1710,7 @@ function renderSaved(){
   $('#sc-rows').innerHTML=(L.slice(0,LIM).map(t=>`<tr class="click" data-open="${esc(t.ticketNo)}" tabindex="0">
     <td class="num">${esc(scDate(t))}<div class="meta mono">${esc(t.ticketNo)}</div></td><td class="num">${esc(scTime(t))}</td>
     <td><span class="scp scp-who">${esc(who(t))}</span></td><td><span class="scp scp-ch">${esc(t.channel||'-')}</span></td><td><span class="scp scp-u${t.urgency==='ปกติ'||!t.urgency?'0':'1'}">${esc(t.urgency||'ปกติ')}</span></td>
-    <td class="scn">${esc(t.name||'-')}<div class="meta">${esc(t.phone||'')}</div></td><td>${t.vehicleType?`<span class="scp scp-v${t.vehicleType==='มอเตอร์ไซค์'?'m':t.vehicleType==='จักรยาน'?'b':'o'}">${esc(t.vehicleType)}</span>`:''}</td>
+    <td class="scn">${esc(t.name||'-')}<div class="meta">${esc(t.phone||'')}</div></td><td>${t.vehicleType?(v=>`<span class="scp scp-v${v==='มอเตอร์ไซค์'?'m':v==='จักรยาน'?'b':'o'}">${esc(v)}</span>`)(vehKey(t.vehicleType)):''}</td>
     <td><span class="scp scp-cat">${esc(t.category||'-')}</span></td><td class="sct">${esc(t.detail||'')}</td><td class="sct">${esc(t.answer||'')}</td><td class="mono">${esc(t.refTicket||'')}</td><td>${pill(t)}</td>
     <td><div class="sc-act">${t.source!=='legacy'&&S.canWrite?`<button type="button" data-edit="${esc(t.ticketNo)}" title="แก้ไขหรือเพิ่มข้อมูลในเรื่องนี้">เพิ่มข้อมูล</button>`:''}<button type="button" data-again="${esc(t.ticketNo)}" title="เปิดเรื่องใหม่ โดยใช้ข้อมูลลูกค้าเดิม">เรื่องใหม่</button></div></td></tr>`).join('')
     ||`<tr><td colspan="13" class="empty">${S.scWhen==='today'?'วันนี้ยังไม่มีเรื่องตามตัวกรอง':'ไม่มีเรื่องตามตัวกรอง'}</td></tr>`)
@@ -1922,7 +1922,9 @@ function shareTable(el,counts,total,head){
     :'<tr><td colspan="3" class="empty">ไม่มีข้อมูลในช่วงนี้</td></tr>')+'</tbody>';
 }
 // "โครงการรัฐ, อื่นๆ" is the same type as "โครงการรัฐ": drop อื่นๆ / ไม่ระบุ when a real type is also given
-function vehKey(v){const p=String(v||'').split(/\s*[,，/]\s*/).map(x=>x.trim()).filter(Boolean);const q=p.length>1?p.filter(x=>!/^(อื่นๆ|อื่น ๆ|ไม่ระบุ|-)$/.test(x)):p;return [...new Set(q.length?q:p)].join(', ')}
+// "โครงการมอเตอร์ไซค์ช่วยไทยพลัส" is a motorcycle: count and show it as มอเตอร์ไซค์
+function normVeh(v){return String(v||'').replace(/โครงการ\s*มอเตอร์ไซค์\s*(?:ไทย)?ช่วยไทย\s*พลัส/g,'มอเตอร์ไซค์')}
+function vehKey(v){const p=normVeh(v).split(/\s*[,，/]\s*/).map(x=>x.trim()).filter(Boolean);const q=p.length>1?p.filter(x=>!/^(อื่นๆ|อื่น ๆ|ไม่ระบุ|-)$/.test(x)):p;return [...new Set(q.length?q:p)].join(', ')}
 function summarize(R){
   const done=R.filter(t=>statusOf(t)==='done').length;
   return {total:R.length,done,follow:R.length-done,rate:R.length?pct(done,R.length):'-',
