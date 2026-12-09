@@ -416,7 +416,7 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#search" data-v="search">ค้นหาประวัติ</a>
       <a href="#warranty" data-v="warranty">คำนวณประกัน</a>
       <a href="#laborrate" data-v="laborrate">อัตราค่าแรงซ่อม</a>
-      <a href="#partrev" data-v="partrev">Part Catalog Rev (เลขตัวถัง)</a>
+      <a href="#partrev" data-v="partrev">ค้นหารถ (เลขตัวถัง)</a>
       <a href="#product" data-v="product">PRODUCT สินค้า</a>
       <a href="#parts" data-v="parts">ราคาอะไหล่</a>
       <a href="#dealer" data-v="dealer">Dealer</a>
@@ -767,8 +767,8 @@ a{transition:color .12s}
     <div id="lr-root"><div class="empty">กำลังโหลดตารางค่าแรง…</div></div>
   </section>
   <section id="v-partrev" hidden>
-    <h2>Part Catalog Rev จากเลขตัวถัง</h2>
-    <p class="sub">พิมพ์เลขตัวถัง (เต็มหรือตัวเลขท้าย) หรือเลข Lot เพื่อดูว่าต้องใช้ Part Catalog Revision ไหน · ข้อมูลจาก BOM REVISION FOR SERVICE</p>
+    <h2>ค้นหารถ (เลขตัวถัง)</h2>
+    <p class="sub">พิมพ์เลขตัวถัง (VIN) ดูวันที่ขายออก ขายให้ใคร และ Part Catalog Revision ที่ต้องใช้ ในหน้าเดียว · พิมพ์เลข Lot หรือตัวเลขท้ายก็ได้</p>
     <div id="pr-root"><div class="empty">กำลังโหลด…</div></div>
   </section>
   <section id="v-repairtrack" hidden>
@@ -3223,7 +3223,7 @@ $('#ask-use').onclick=()=>{location.hash='intake';setTimeout(()=>{const a=$('#f-
 /* ---------- import from Excel ---------- */
 function cellText(v){if(v==null)return '';return String(v).replace(/ /g,' ').trim()}
 // Parse only the sheets the importer understands; the full monitoring workbook is ~25 MB and parsing every sheet stalls the page
-const WANTED_SHEET=/^\s*Log Case|Q&A|ตำตอบ|คำตอบ|^\s*Export\s*$|^\s*Claims\s*$|DMS|Dealer|Link/i;
+const WANTED_SHEET=/^\s*Log Case|Q&A|ตำตอบ|คำตอบ|^\s*Export\s*$|^\s*Claims\s*$|DMS|Dealer|Link|Item Ledger|VehicleSales/i;
 function readWorkbook(buf){
   const names=XLSX.read(buf,{type:'array',bookSheets:true}).SheetNames;
   // small workbooks: read every sheet so unknown ones can go to "ข้อมูลทีม"
@@ -3264,6 +3264,11 @@ function detectSheets(wb){
   return out;
 }
 function detectOne(out,name,rows){
+    // vehicle sales: the raw Item Ledger Entries export, or the ready-made VehicleSales index
+    let hv=findHeader(rows,['Serial No.','Entry Type','Posting Date']);
+    if(hv>=0){out.veh={name,rows,h:hv,kind:'ledger'};return true}
+    hv=findHeader(rows,['VIN','วันที่ขายล่าสุด']);
+    if(hv>=0){out.veh={name,rows,h:hv,kind:'idx'};return true}
     let h=findHeader(rows,['internal_id','name','price']);
     if(h>=0){out.parts={name,rows,h,n:rows.length-h-1};return true}
     h=findHeader(rows,['หัวข้อ','ลิงก์']);
@@ -3418,6 +3423,25 @@ async function write(fn){for(let i=0;;i++){try{return await fn()}catch(e){if(i<5
 function prog(done,total,msg){$('#imp-prog').hidden=false;$('#imp-bar').value=total?done/total*100:0;$('#imp-msg').textContent=msg}
 // A prefix keeps several independent sets in one collection (e.g. Log Case and Data on date); only the same set is replaced
 function setPrefix(name){if(String(name).trim()==='Log Case')return '';let h=5381;for(const ch of String(name))h=((h*33)^ch.charCodeAt(0))>>>0;return 's'+h.toString(36)+'-'}
+// one row per frame number: [vin, first sale, last sale, sales, returns, last return, item, category, customer group, department, customer code, document, SO, lot, motor/other, item no.]
+const xlDay=v=>{if(v==null||v==='')return '';if(typeof v==='number')return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);if(v instanceof Date)return v.toISOString().slice(0,10);const t=String(v).trim(),m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];const n=t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return n?n[3]+'-'+n[2].padStart(2,'0')+'-'+n[1].padStart(2,'0'):t.slice(0,10)};
+function vehIndexFrom(sh){const h=sh.rows[sh.h].map(cellText),c=k=>colIdx(h,k),body=sh.rows.slice(sh.h+1);
+  if(sh.kind==='idx'){const ix=['VIN','วันที่ขายครั้งแรก','วันที่ขายล่าสุด','จำนวนครั้งที่ขาย','จำนวนครั้งที่รับคืน','วันที่รับคืนล่าสุด','รุ่น/รายการ','หมวด','กลุ่มลูกค้า','แผนก','รหัสลูกค้า','เลขเอกสาร','เลข SO','Lot No.','เลขมอเตอร์/อื่นๆ','รหัสสินค้า'].map(c);
+    return body.map(r=>ix.map((i,k)=>{const v=i>=0?r[i]:'';return k===1||k===2||k===5?xlDay(v):k===3||k===4?(+v||0):cellText(v)})).filter(r=>r[0])}
+  const C={e:c('Entry Type'),s:c('Serial No.'),d:c('Posting Date'),doc:c('Document No.'),it:c('Item No.'),ds:c('Description'),cat:c('Item Category Code'),cg:c('Customergroup Code'),dep:c('Department Code'),src:c('Source No.'),lot:c('Lot No.'),mo:c('Moter No.'),so:c('Source Order No.'),q:c('Quantity')};
+  const M=new Map();body.forEach(r=>{if(cellText(r[C.e])!=='Sale')return;const parts=cellText(r[C.s]).split(/\s*\/\/\s*/).filter(Boolean);if(!parts.length)return;const vin=parts[0].toUpperCase().replace(/[^A-Z0-9]/g,'');if(vin.length<6)return;
+    const d=xlDay(r[C.d]),q=+r[C.q]||0,x={d,q,doc:cellText(r[C.doc]),it:cellText(r[C.it]),ds:cellText(r[C.ds]),cat:cellText(r[C.cat]),cg:cellText(r[C.cg]),dep:cellText(r[C.dep]),src:cellText(r[C.src]),lot:cellText(r[C.lot]),mo:cellText(r[C.mo])||parts.slice(1).join(' / '),so:C.so>=0?cellText(r[C.so]):''};
+    (M.get(vin)||M.set(vin,[]).get(vin)).push(x)});
+  return [...M.entries()].map(([vin,L])=>{L.sort((a,b)=>a.d<b.d?-1:1);const S1=L.filter(x=>x.q<0),R1=L.filter(x=>x.q>0),last=(S1.length?S1:L)[(S1.length?S1:L).length-1],first=(S1.length?S1:L)[0];
+    return [vin,first.d,last.d,S1.length,R1.length,R1.length?R1[R1.length-1].d:'',last.ds,last.cat,last.cg,last.dep,last.src,last.doc,last.so,last.lot,last.mo,last.it]})}
+function importVeh(){guarded(this,async()=>{
+  const inc=S.found.veh.idx||vehIndexFrom(S.found.veh);const snap=await S.db.collection('vehsale').get();
+  const M=new Map();snap.docs.forEach(x=>(x.data().rows||[]).forEach(r=>M.set(r[0],r)));const before=M.size;let upd=0,add=0;
+  // keep every frame number already stored; a row from the file wins only when its last sale is the same or newer
+  inc.forEach(r=>{const o=M.get(r[0]);if(!o){M.set(r[0],r);add++}else if(String(r[2])>=String(o[2])){M.set(r[0],r);upd++}});
+  const rows=[...M.values()].sort((a,b)=>a[0]<b[0]?-1:1);
+  await replaceChunks('vehsale',rows,{importedAt:new Date().toISOString(),file:S.found.file,count:rows.length},'ข้อมูลการขายรถ');
+  window.__vehIdx=null;toast(`ข้อมูลการขายรถ: เพิ่มใหม่ ${add.toLocaleString()} · อัปเดต ${upd.toLocaleString()} · รวม ${rows.length.toLocaleString()} เลขตัวถัง (เดิม ${before.toLocaleString()})`)})}
 async function replaceChunks(coll,rows,meta,label,extras={},prefix=''){
   const parts=chunk(rows);const ids=[...parts.map((_,i)=>prefix+'c'+String(i).padStart(3,'0')),...Object.keys(extras)];
   const mine=new RegExp('^'+prefix.replace(/[^a-z0-9]/g,'\\$&')+'c\\d+$');
@@ -3464,6 +3488,8 @@ $('#imp-file').addEventListener('change',async e=>{
       ${d.generic.map((s,i)=>`<div class="f chk"><input type="checkbox" id="imp-gen-${i}"${/บัตรประชาชน|รายชื่อ Grab/.test(s.name)?'':' checked'}><label for="imp-gen-${i}">${esc(s.name)}</label></div>`).join('')}
       <div class="actions"><button class="primary" type="button" id="imp-gen-go">นำเข้าเป็นข้อมูลทีม</button></div></div>`;
     if(d.generic.length)setTimeout(()=>{if($('#imp-gen-go'))$('#imp-gen-go').onclick=importGeneric});
+    if(d.veh){const V=vehIndexFrom(d.veh);d.veh.idx=V;html+=`<div class="imp-sec"><h3>ข้อมูลการขายรถ (เลขตัวถัง)</h3><p class="meta" style="margin:0">ชีต ${esc(d.veh.name)} · ${V.length.toLocaleString()} เลขตัวถัง ใช้ในเมนูค้นหารถ · เพิ่ม/อัปเดตเฉพาะเลขในไฟล์ เลขอื่นที่มีอยู่แล้วไม่ถูกลบ</p>
+      <div class="actions"><button class="primary" type="button" id="imp-veh-go">นำเข้าข้อมูลการขายรถ</button></div></div>`;setTimeout(()=>{if($('#imp-veh-go'))$('#imp-veh-go').onclick=importVeh})}
     if(d.parts)html+=`<div class="imp-sec"><h3>ราคาอะไหล่</h3><p class="meta" style="margin:0">ชีต ${esc(d.parts.name)} · ${d.parts.n.toLocaleString()} รายการ ใช้ในเมนูราคาอะไหล่ (แทนที่รายการเดิม)</p>
       <div class="actions"><button class="primary" type="button" id="imp-parts-go">นำเข้าราคาอะไหล่</button></div></div>`;
     if(d.parts)setTimeout(()=>{if($('#imp-parts-go'))$('#imp-parts-go').onclick=importParts});
@@ -7313,17 +7339,35 @@ function match(q,model){q=String(q||'').trim().toUpperCase();if(!q)return [];con
     return String(r.lot).toUpperCase().includes(q)||String(r.rev).toUpperCase().replace(/\s/g,'')===q.replace(/\s/g,'')||String(r.start).includes(c)||String(r.end).includes(c)})}
 window.partRevOf=function(vin){const c=String(vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<10)return null;const m=match(c);return m.length?m[0]:null};
 window.partRevHtml=function(vin){const r=window.partRevOf(vin);return r?'<div class="pr-mini">🔧 Part Catalog <b>'+E(r.rev)+'</b> · '+E(r.model)+' · Lot '+E(r.lot)+' · '+E(r.version)+'</div>':''};
-async function load(){if(P.busy)return;P.busy=true;try{if(typeof S!=='undefined'&&S.db){const d=await S.db.doc('partrev/list').get();if(d.exists&&Array.isArray((d.data()||{}).rows)){const x=d.data();P.rows=x.rows;P.src='แก้ไขล่าสุด '+String(x.updatedAt||'').slice(0,10)+(x.byName?' โดย '+x.byName:'')}}}catch(e){}P.busy=false;P.t=Date.now();window.renderPartRev()}
+async function load(){if(window.vehLoad)window.vehLoad();if(P.busy)return;P.busy=true;try{if(typeof S!=='undefined'&&S.db){const d=await S.db.doc('partrev/list').get();if(d.exists&&Array.isArray((d.data()||{}).rows)){const x=d.data();P.rows=x.rows;P.src='แก้ไขล่าสุด '+String(x.updatedAt||'').slice(0,10)+(x.byName?' โดย '+x.byName:'')}}}catch(e){}P.busy=false;P.t=Date.now();window.renderPartRev()}
 async function save(list,msg){if(!S.isAdmin||!S.db){toast('เฉพาะผู้ดูแลระบบ');return}try{const o={rows:list,updatedAt:new Date().toISOString(),by:S.uid,byName:typeof personName==='function'?personName(S.uid):''};await S.db.doc('partrev/list').set(o);P.rows=list;P.src='แก้ไขล่าสุด '+o.updatedAt.slice(0,10)+(o.byName?' โดย '+o.byName:'');toast(msg);window.renderPartRev()}catch(e){toast('บันทึกไม่สำเร็จ: '+errText(e))}}
+/* vehicle sales index (collection vehsale, imported from Item Ledger Entries) */
+let VBusy=false;
+window.vehLoad=async function(){if(window.__vehIdx||VBusy||typeof S==='undefined'||!S.db)return;VBusy=true;try{const s=await S.db.collection('vehsale').get();const M=new Map();let at='',file='';s.docs.forEach(x=>{const d=x.data()||{};(d.rows||[]).forEach(r=>M.set(r[0],r));at=d.importedAt||at;file=d.file||file});window.__vehIdx=M;window.__vehMeta={at,file}}catch(e){}VBusy=false;if(S.view==='partrev')window.renderPartRev()};
+const thd=d=>{if(!d)return '-';const t=new Date(d+'T00:00:00');return isNaN(t)?d:t.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})};
+const ago=d=>{const t=Date.parse(d);if(isNaN(t))return '';const m=Math.floor((Date.now()-t)/(30.44*864e5));return m<1?'ไม่ถึงเดือน':m<12?m+' เดือน':Math.floor(m/12)+' ปี '+(m%12?m%12+' เดือน':'')};
+window.vehSaleOf=function(q){const M=window.__vehIdx;if(!M)return null;const c=String(q||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<6)return null;if(M.has(c))return [M.get(c)];
+  const out=[];for(const [k,r] of M){if(k.includes(c)){out.push(r);if(out.length>=8)break}}return out};
+window.vehSaleHtml=function(q){const c=String(q||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<6||!/[A-Z]/.test(c)&&c.length<8)return '';
+  if(!window.__vehIdx)return '<div class="meta" style="margin-bottom:10px">'+(VBusy?'กำลังโหลดข้อมูลการขายรถ…':'ยังไม่มีข้อมูลการขายรถ — ผู้ดูแลนำเข้าไฟล์ Item Ledger Entries ที่เมนูนำเข้าข้อมูล')+'</div>';
+  const L=window.vehSaleOf(c)||[];if(!L.length)return '<div class="pr-miss">ไม่พบเลขตัวถัง "'+E(q)+'" ในข้อมูลการขาย ('+window.__vehIdx.size.toLocaleString()+' คัน)</div>';
+  const one=r=>{const ret=r[4]>0;const tk=(typeof S!=='undefined'&&S.all||[]).filter(t=>String(t.vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'')===r[0]).length;
+    return '<div class="pr-hit" style="background:#eff8ff;border-color:#b2ddff;color:#0b2540"><div><div class="meta">ข้อมูลการขาย · <span class="mono">'+E(r[0])+'</span></div>'
+    +'<div style="margin:6px 0">ขายออกวันที่ <span class="rev" style="font-size:26px">'+E(thd(r[2]))+'</span> <span class="meta">('+E(ago(r[2]))+')</span></div>'
+    +'<div>'+E(r[6]||'-')+'</div><div class="meta">หมวด '+E(r[7]||'-')+' · กลุ่มลูกค้า <b>'+E(r[8]||'-')+'</b>'+(r[9]&&r[9]!==r[8]?' · '+E(r[9]):'')+' · รหัสลูกค้า '+E(r[10]||'-')+'</div>'
+    +(r[3]>1?'<div class="meta">ขายมาแล้ว '+r[3]+' ครั้ง · ครั้งแรก '+E(thd(r[1]))+'</div>':'')+(ret?'<div style="color:#b42318;font-weight:600">⚠ เคยรับคืน '+r[4]+' ครั้ง · ล่าสุด '+E(thd(r[5]))+'</div>':'')+'</div>'
+    +'<div class="mono" style="font-size:12.5px;line-height:1.7">เอกสาร '+E(r[11]||'-')+'<br>SO '+E(r[12]||'-')+'<br>Lot '+E(r[13]||'-')+(r[14]?'<br>มอเตอร์/อื่นๆ '+E(r[14]):'')+(tk?'<br>เรื่องในแอป '+tk+' เรื่อง':'')+'</div></div>'};
+  return L.length===1?one(L[0]):'<div class="meta" style="margin-bottom:6px">พบ '+L.length+' เลขตัวถังที่มี "'+E(c)+'"</div>'+L.map(one).join('')};
 window.renderPartRev=function(){const root=document.getElementById('pr-root');if(!root)return;if(!P.t&&!P.busy){load();}
   const keep=document.activeElement&&document.activeElement.id==='pr-q';const R=rows(),models=[...new Set(R.map(r=>r.model))];
   const hits=P.q.trim()?match(P.q,P.m):[];const hs=new Set(hits);const best=hits[0];
   const show=P.q.trim()?hits:R.filter(r=>!P.m||r.model===P.m);
+  const sale=window.vehSaleHtml?window.vehSaleHtml(P.q):'';
   const card=!P.q.trim()?'':best?`<div class="pr-hit"><div><div class="meta">พบ ${hits.length} รายการ · รุ่น <b>${E(best.model)}</b></div><div style="margin:6px 0">Part Revision <span class="rev">${E(best.rev)}</span></div><div>Lot <b class="mono">${E(best.lot)}</b> · ระบบเบรก <b>${E(best.version)}</b></div></div>
     <div class="mono" style="font-size:13px">เริ่ม ${E(best.start)}<br>ถึง&nbsp;&nbsp; ${E(best.end)}<div style="margin-top:8px;display:flex;gap:6px"><button type="button" data-prc="${E(best.rev)}">คัดลอก Rev</button><button type="button" data-prc="${E('รุ่น '+best.model+' | Lot '+best.lot+' | '+best.version+' | Part Catalog '+best.rev+' | เลขตัวถัง '+best.start+' - '+best.end)}">คัดลอกทั้งหมด</button></div></div></div>`
-    :`<div class="pr-miss">ไม่พบข้อมูลสำหรับ "${E(P.q)}" — ตรวจเลขตัวถังอีกครั้ง หรือลองพิมพ์เลข Lot / ตัวเลขท้าย</div>`;
+    :`<div class="pr-miss">Part Catalog: ไม่พบช่วงเลขตัวถัง/Lot "${E(P.q)}" ในตาราง Part Catalog — ผู้ดูแลเพิ่ม Lot ได้ที่ฟอร์มด้านล่าง</div>`;
   const f=P.edit>=0?R[P.edit]:{};
-  root.innerHTML=`<div class="pr-s"><input id="pr-q" type="search" placeholder="เช่น MPPAA2KEAPA000150 · KC24001 · 000350" value="${E(P.q)}" autocomplete="off"><select id="pr-m"><option value="">ทุกรุ่น</option>${models.map(m=>`<option${m===P.m?' selected':''}>${E(m)}</option>`).join('')}</select></div>${card}
+  root.innerHTML=`<div class="pr-s"><input id="pr-q" type="search" placeholder="เช่น MPPAA2KEAPA000150 · KC24001 · 000350" value="${E(P.q)}" autocomplete="off"><select id="pr-m"><option value="">ทุกรุ่น</option>${models.map(m=>`<option${m===P.m?' selected':''}>${E(m)}</option>`).join('')}</select></div>${sale}${card}
    <div class="pr-w"><table><thead><tr><th>รุ่น</th><th>Lot</th><th>ระบบเบรก</th><th>เลขตัวถังเริ่ม</th><th>เลขตัวถังสิ้นสุด</th><th>Part Revision</th>${S.isAdmin?'<th></th>':''}</tr></thead><tbody>
    ${show.map(r=>{const i=R.indexOf(r);return `<tr class="${hs.has(r)&&r===best?'on':''}"><td><b>${E(r.model)}</b></td><td class="mono">${E(r.lot)}</td><td><span class="bk${/cbs/i.test(r.version)?'':' s'}">${E(r.version)}</span></td><td class="mono">${E(r.start)}</td><td class="mono">${E(r.end)}</td><td><span class="rv">${E(r.rev)}</span></td>${S.isAdmin?`<td><button type="button" class="link" data-pre="${i}">แก้</button> <button type="button" class="link" data-prd="${i}" style="color:var(--bad,#d92d20)">ลบ</button></td>`:''}</tr>`}).join('')||'<tr><td colspan="7" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table></div>
    ${S.isAdmin?`<form id="pr-f"><b style="grid-column:1/-1">${P.edit>=0?'แก้ไข Lot '+E(f.lot):'เพิ่ม Lot ใหม่'}</b>
@@ -7331,7 +7375,7 @@ window.renderPartRev=function(){const root=document.getElementById('pr-root');if
      <input name="lot" placeholder="เลข Lot" value="${E(f.lot||'')}" required><input name="version" placeholder="ระบบเบรก เช่น CBS brake" value="${E(f.version||'')}" required>
      <input name="start" placeholder="เลขตัวถังเริ่ม" value="${E(f.start||'')}" required class="mono"><input name="end" placeholder="เลขตัวถังสิ้นสุด" value="${E(f.end||'')}" required class="mono"><input name="rev" placeholder="Rev.00" value="${E(f.rev||'')}" required>
      <div style="display:flex;gap:8px;grid-column:1/-1"><button type="submit" class="primary">บันทึก</button>${P.edit>=0?'<button type="button" id="pr-cancel">ยกเลิก</button>':''}</div></form>`:''}
-   <p class="meta" style="margin-top:8px">${R.length} Lot · ${E(P.src||'ข้อมูลเริ่มต้นจากไฟล์ BOM REVISION FOR SERVICE')} · พิมพ์เลขตัวถังในหน้ารับเรื่องลูกค้า ระบบจะบอก Part Catalog Rev ให้ด้วย</p>`;
+   <p class="meta" style="margin-top:8px">${window.__vehIdx?'ข้อมูลการขาย '+window.__vehIdx.size.toLocaleString()+' คัน'+(window.__vehMeta&&window.__vehMeta.file?' จาก '+E(window.__vehMeta.file):'')+' · ':''}Part Catalog ${R.length} Lot · ${E(P.src||'ข้อมูลเริ่มต้นจากไฟล์ BOM REVISION FOR SERVICE')} · พิมพ์เลขตัวถังในหน้ารับเรื่องลูกค้า ระบบจะบอก Part Catalog Rev ให้ด้วย</p>`;
   const qi=root.querySelector('#pr-q');let tm;qi.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{P.q=qi.value;window.renderPartRev()},180)};if(keep){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}
   root.querySelector('#pr-m').onchange=e=>{P.m=e.target.value;window.renderPartRev()};
   root.querySelectorAll('[data-prc]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.prc);toast('คัดลอกแล้ว')}catch(e){toast('คัดลอกไม่ได้')}});
