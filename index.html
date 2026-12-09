@@ -1933,10 +1933,13 @@ function vehKey(v){const p=normVeh(v).split(/\s*[,，/]\s*/).map(x=>x.trim()).fi
 // การติดต่อเรื่อง โครงการมอเตอร์ไซค์ช่วยไทยพลัส, or only in the detail/answer text); a case counts when any of these mention it
 const PROJECT_RE=/ช่วยไทย\s*พลัส|ไทยช่วยไทย|โครงการ\s*รัฐ|มาตรการ\s*รัฐ|โครงการของรัฐ|EV\s*3\.5|สำรองสิทธิ์|จองสิทธิ์/i;
 function isProject(t){return PROJECT_RE.test([t.vehicleType,t.category,t.detail,t.answer].map(x=>x||'').join(' '))}
+// dashboard topic: a project enquiry recorded under a general topic (ถามข้อมูลสินค้า, สอบถามทั่วไป, สนใจซื้อสินค้า, empty) counts as the project topic
+const PROJECT_TOPIC='โครงการมอเตอร์ไซค์ช่วยไทยพลัส',GENERAL_TOPICS=['','ถามข้อมูลสินค้า','สอบถามข้อมูลสินค้า','สอบถามทั่วไป','สนใจซื้อสินค้า'];
+function topicKey(t){const c=String(t.category||'').trim();return GENERAL_TOPICS.includes(c)&&isProject(t)?PROJECT_TOPIC:c}
 function summarize(R){
   const done=R.filter(t=>statusOf(t)==='done').length;
   return {total:R.length,done,follow:R.length-done,rate:R.length?pct(done,R.length):'-',project:R.filter(isProject).length,
-    topic:countBy(R,t=>t.category),agent:countBy(R,who),status:countBy(R,t=>statusOf(t)==='incomplete'?'บันทึกไม่ครบ':caseStatus(t)),vehicle:countBy(R,t=>vehKey(t.vehicleType)),channel:countBy(R,t=>t.channel)};
+    topic:countBy(R,topicKey),projectCh:countBy(R.filter(isProject),t=>t.channel),agent:countBy(R,who),status:countBy(R,t=>statusOf(t)==='incomplete'?'บันทึกไม่ครบ':caseStatus(t)),vehicle:countBy(R,t=>vehKey(t.vehicleType)),channel:countBy(R,t=>t.channel)};
 }
 function periodLabel(){
   if(D.mode==='day')return new Date(D.day+'T12:00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -2028,7 +2031,7 @@ function renderDashboard(){
   shareTable($('#t-agent'),s.agent,s.total,'ผู้ดูแล');
   shareTable($('#t-status'),s.status,s.total,'สถานะ');
   shareTable($('#t-vehicle'),s.vehicle,s.total,'ประเภท');
-  {const tv=$('#t-vehicle');if(tv&&s.total)tv.insertAdjacentHTML('beforeend',`<tfoot><tr title="นับเรื่องที่ประเภทรถ การติดต่อเรื่อง รายละเอียด หรือคำตอบ พูดถึงโครงการ"><td><b>ในจำนวนนี้: โครงการมอเตอร์ไซค์ช่วยไทยพลัส</b></td><td class="num"><b>${s.project.toLocaleString()}</b></td><td class="num">${pct(s.project,s.total)}</td></tr></tfoot>`)}
+  {const tv=$('#t-vehicle');if(tv&&s.total)tv.insertAdjacentHTML('beforeend',`<tfoot><tr title="นับเรื่องที่ประเภทรถ การติดต่อเรื่อง รายละเอียด หรือคำตอบ พูดถึงโครงการ"><td><b>ในจำนวนนี้: โครงการมอเตอร์ไซค์ช่วยไทยพลัส</b></td><td class="num"><b>${s.project.toLocaleString()}</b></td><td class="num">${pct(s.project,s.total)}</td></tr>${Object.entries(s.projectCh).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr class="meta"><td style="padding-left:22px">↳ ${esc(k)}</td><td class="num">${n.toLocaleString()}</td><td class="num">${pct(n,s.project)} ของโครงการ</td></tr>`).join('')}</tfoot>`)}
   shareTable($('#t-channel'),s.channel,s.total,'ช่องทาง');
   // trend: per hour for a day, per day for a month
   const buckets={};let keys=[];
@@ -2128,7 +2131,7 @@ $('#d-xlsx').onclick=()=>{
   const R=periodRows(),s=summarize(R),aoa=[[(D.mode==='day'?'สรุปงานรายวัน ':'สรุปงานรายเดือน ')+periodLabel()],[],
     ['เคสทั้งหมด','จบ / ปิดเคส','ติดตาม / ตรวจสอบ','สัดส่วนสถานะจบ'],[s.total,s.done,s.follow,s.rate],[]];
   const block=(title,counts)=>{aoa.push([title,'จำนวน','สัดส่วน']);Object.entries(counts).sort((a,b)=>b[1]-a[1]).forEach(([k,n])=>aoa.push([k,n,pct(n,s.total)]));aoa.push([])};
-  block('หัวข้อ',s.topic);block('ผู้ดูแล',s.agent);block('สถานะ',s.status);block('ประเภทรถ',s.vehicle);aoa.splice(aoa.length-1,0,['ในจำนวนนี้: โครงการมอเตอร์ไซค์ช่วยไทยพลัส',s.project,pct(s.project,s.total)]);block('ช่องทาง',s.channel);
+  block('หัวข้อ',s.topic);block('ผู้ดูแล',s.agent);block('สถานะ',s.status);block('ประเภทรถ',s.vehicle);aoa.splice(aoa.length-1,0,['ในจำนวนนี้: โครงการมอเตอร์ไซค์ช่วยไทยพลัส',s.project,pct(s.project,s.total)]);Object.entries(s.projectCh).sort((a,b)=>b[1]-a[1]).forEach(([k,n])=>aoa.splice(aoa.length-1,0,['   ↳ '+k,n,pct(n,s.project)+' ของโครงการ']));block('ช่องทาง',s.channel);
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:34},{wch:14},{wch:18},{wch:16}];
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'สรุป');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([EXPORT_COLS.map(c=>c[1]),...R.map(rowFor)]),'รายการ');
