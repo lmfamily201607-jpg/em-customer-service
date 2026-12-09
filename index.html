@@ -1927,8 +1927,8 @@ function shareTable(el,counts,total,head){
     :'<tr><td colspan="3" class="empty">ไม่มีข้อมูลในช่วงนี้</td></tr>')+'</tbody>';
 }
 // "โครงการรัฐ, อื่นๆ" is the same type as "โครงการรัฐ": drop อื่นๆ / ไม่ระบุ when a real type is also given
-// "โครงการมอเตอร์ไซค์ช่วยไทยพลัส" is a motorcycle: count and show it as มอเตอร์ไซค์
-function normVeh(v){return String(v||'').replace(/โครงการ\s*มอเตอร์ไซค์\s*(?:ไทย)?ช่วยไทย\s*พลัส/g,'มอเตอร์ไซค์')}
+// "โครงการมอเตอร์ไซค์ช่วยไทยพลัส" and "โครงการรัฐ" (from the Log Case sheet) are motorcycles: count and show them as มอเตอร์ไซค์
+function normVeh(v){return String(v||'').replace(/โครงการ\s*มอเตอร์ไซค์\s*(?:ไทย)?ช่วยไทย\s*พลัส/g,'มอเตอร์ไซค์').replace(/โครงการ\s*รัฐ/g,'มอเตอร์ไซค์')}
 function vehKey(v){const p=normVeh(v).split(/\s*[,，/]\s*/).map(x=>x.trim()).filter(Boolean);const q=p.length>1?p.filter(x=>!/^(อื่นๆ|อื่น ๆ|ไม่ระบุ|-)$/.test(x)):p;return [...new Set(q.length?q:p)].join(', ')}
 function summarize(R){
   const done=R.filter(t=>statusOf(t)==='done').length;
