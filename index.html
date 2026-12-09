@@ -1542,12 +1542,17 @@ function personName(id){return S.members[id]?.nick||S.names[id]||(id===S.uid?'�
 // the log sheets add a team or role after the name; only the name is shown
 // the same person typed two ways in the sheets: กิ๊ฟ/กิฟ = Gift, กิ๊บ/Give = Give (has left)
 const AGENT_FIX={'กิฟ':'กิ๊ฟ','Give':'กิ๊บ (ออกแล้ว)','กิ๊บ':'กิ๊บ (ออกแล้ว)','ใบเฟริน์':'ใบเฟิร์น'};
-function agentShort(n){const v=agentShort0(n);return AGENT_FIX[v]||v}
+// Zaapi account names → the staff names the team uses
+const ZAAPI_TH={'Prae - Online':'แพร + แพรว','Ni-Sale Admin':'นิ','Nan - Service':'แนน','Chok - CS':'โชค','Chompoo - Service Dealer':'ชมพู่','Fon - CS':'ปลายฝน','Gift - CS':'กิ๊ฟ','Nooning-Sale Admin':'หนุงหนิง'};
+function zaapiTh(n){const s=String(n||'').replace(/\s+/g,' ').trim();return ZAAPI_TH[s]||''}
+// cases logged from Zaapi carry the real responder in the note ("ผู้ตอบใน Zaapi: …"); that name is who handled it
+function zaapiResp(t){const m=String(t.note||'').match(/ผู้ตอบใน Zaapi:\s*([^\n(]+)/);if(!m)return '';const s=m[1].trim();return zaapiTh(s)||s}
+function agentShort(n){const z=zaapiTh(n);if(z)return z;const v=agentShort0(n);return AGENT_FIX[v]||v}
 function agentShort0(n){return String(n||'').replace(/^SA\s+/i,'').replace(/\b(Call Center|Sales Online ECO|Service|Online|Tech|Admin)\b/gi,'').replace(/[\s\/]+$/,'').replace(/^[\s\/]+/,'').replace(/\s*\/\s*/g,' ').trim()||String(n||'').trim()}
 // กิ๊บ / Give (ออกแล้ว) is typed several ways; show one name
 function whoFix(n){const s=String(n).trim();if(/^(กิ๊ฟ|กิฟ|gift)\s*\.?$/i.test(s))return 'กิ๊ฟ';return /^(กิ๊บ|กิบ|give)\s*(\(\s*)?(ออกแล้ว)?\s*\)?$/i.test(s)?'กิ๊บ (ออกแล้ว)':n}
-function who(t){return whoFix(t.receiverId?personName(t.receiverId):(agentShort(t.agentName)||'-'))}
-function whoKey(t){return t.receiverId||('n:'+(t.agentName||''))}
+function who(t){const z=zaapiResp(t);if(z)return z;return whoFix(t.receiverId?personName(t.receiverId):(agentShort(t.agentName)||'-'))}
+function whoKey(t){const z=zaapiResp(t);if(z)return 'z:'+z;return t.receiverId||('n:'+(t.agentName||''))}
 function toast(msg){const el=$('#toast');el.textContent=msg;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3600)}
 function errText(e){
   const c=e&&e.code;
