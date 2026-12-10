@@ -5107,11 +5107,13 @@ const setShip=function(c,u){const box=c.querySelector('.dl-ship');if(!box)return
 const card=function(id,r0,n){const D=window.DLC,tk=String(r0.caseNo||'').replace(/\D/g,''),d=tk&&D&&D.lookupCase?D.lookupCase(tk):null,r=Object.assign({},r0),fill=[];
 if(d){
  // DMS is the source of truth for what it knows: model, VIN, dates, symptom, claim type (replaces what was typed)
- ['model','vin','repDate','fixDate','sym'].forEach(function(k){const v=d[k];if(v&&String(k.indexOf('Date')>0?ce(r[k]):r[k]||'').trim()!==String(k.indexOf('Date')>0?ce(v):v).trim()){r[k]=v;fill.push(k)}});
- if(d.type&&r.type!==d.type){r.type=d.type;fill.push('type')}
+ // a line that was already saved keeps everything people typed: DMS only fills its empty fields
+ const saved=!!rows[id],empty=function(k){return !String(r[k]==null?'':r[k]).trim()};
+ ['model','vin','repDate','fixDate','sym'].forEach(function(k){const v=d[k];if(!v)return;if(saved?empty(k):String(k.indexOf('Date')>0?ce(r[k]):r[k]||'').trim()!==String(k.indexOf('Date')>0?ce(v):v).trim()){r[k]=v;fill.push(k)}});
+ if(d.type&&(saved?empty('type'):r.type!==d.type)){r.type=d.type;fill.push('type')}
  // repair job and labor: taken from the DMS parts and the labor table unless someone already put a real part and an amount
  const rp=String(r.report||'').trim(),pn0=rp.replace(/^ค่าแรงเปลี่ยน\s*/,'').trim(),generic=!pn0||/^(ค่าซ่อม|อะไหล่|-)$/.test(pn0),a0=Number(r.amt)||0;
- if(rp!=='ค่าส่งของเคลม'&&(generic||!a0)){const L=(d.lines||[]).filter(function(l){return l.part});const sum=L.reduce(function(t,l){return t+(Number(l.labor)||0)},0);
+ if(rp!=='ค่าส่งของเคลม'&&(saved?(!pn0&&String(r.amt==null?'':r.amt).trim()===''):(generic||!a0))){const L=(d.lines||[]).filter(function(l){return l.part});const sum=L.reduce(function(t,l){return t+(Number(l.labor)||0)},0);
   if(d.job==='batt'){r.report='ค่าแรงงานแบตเตอรี่';r.amt=sum||a0;fill.push('amt','job')}
   else if(L.length){r.report='ค่าแรงเปลี่ยน '+L.map(function(l){return l.part}).join(', ');if(sum>0||!a0)r.amt=sum;fill.push('amt','pn')}}}
 const nT=tk&&D&&D.histOf?D.histOf(tk).length:0,nM=tk&&D&&D.mediaOf?D.mediaOf(tk).length+D.cmOf(tk).length:0;
