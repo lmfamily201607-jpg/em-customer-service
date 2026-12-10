@@ -3375,6 +3375,7 @@ function mapDealerRows(sheet){
   sheet.rows.slice(sheet.h+1).forEach(r=>{
     if(cellText(r[0]))region=cellText(r[0]).replace(/\s+/g,' ');
     const name=g(r,'ร้านค้า');if(!name)return;
+    if(/^\d{1,3}$/.test(name)&&!g(r,'เบอร์โทร')&&!dlAddr(head,r))return; // stray number typed in the shop-name column
     out.push({no:g(r,'No.'),code:g(r,'CustCode'),name,fb:g(r,'ชื่อ Facebook'),phone:phoneText(r[ix('เบอร์โทร')]),area:g(r,'จังหวัดใกล้เคียง'),region,
       maps:g(r,'Maps'),note:g(r,'หมายเหตุ'),pay:g(r,'การผ่อน'),service:g(r,'Service'),grab:g(r,'Service Grab'),charge:g(r,'Charging Station'),
       hours:g(r,'เวลาทำการ'),online:g(r,'ร้านเข้าร่วมการขายออนไลน์'),coord:g(r,'ผู้ประสานงาน การขายออนไลน์'),lineoa:g(r,'แจ้ง LINE OA'),prov:provI>=0?cellText(r[provI]):'',addr:dlAddr(head,r)});
