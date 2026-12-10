@@ -1,136 +1,171 @@
-// ดึงเคสจาก API Data Center EM แล้วส่งเข้าแอพ (Supabase em_docs: audit/_dmsfeed/*) — รันโดย GitHub Actions ทุก 30 นาที
+// ดึงเคสจาก API Data Center EM แล้วส่งเข้าแอพ (Supabase em_docs: audit/_dmsfeed/*) — รันโดย GitHub Actions ทุก 15 นาที
 // ต้องมี secret: SA_KEY (JSON key ของ service account), APP_PUSH_SECRET (รหัสเดียวกับใน dms-feed-setup.sql)
-import crypto from 'node:crypto';
+//
+// ประหยัดโควต้า API:
+// - ปกติดึงเฉพาะที่เปลี่ยน (updated_since) แล้วรวมกับข้อมูลที่เก็บไว้จากรอบก่อน (.dms-state/state.bin ใน GitHub Actions cache, เข้ารหัสแล้ว)
+// - ดึงตามเลขเคลมเฉพาะเคลมที่เปลี่ยนในรอบนั้น และรวมเป็นคำขอเดียว (คั่นด้วย ,)
+// - ดึงครบใหม่วันละครั้ง (รอบแรกหลัง 03:00 เวลาไทย — หลังต้นทางอัปเดตทั้งหมดตอน 02:30) เพื่อเก็บตกรายการที่ถูกลบ
+// - ถ้า API ตอบ 429 → หยุดรอบนั้นทันที ไม่บันทึกสถานะ แล้วรอรอบถัดไป + เขียนคำเตือนที่ audit/_dmsfeed/warn
+// รูปแบบข้อมูลที่ส่งเข้าแอพ (c/, meta, x/, xmeta, s/, smeta, new) เหมือนเดิมทุกฟิลด์
 import fs from 'node:fs';
+import { makeClient, QuotaError, loadState, saveState, bkkDay, bkkHour } from './em-api.mjs';
 
-const BASE = 'https://api.emmotor.co.th';
 const need = (k) => { const v = process.env[k]; if (!v) { console.error('ยังไม่ได้ตั้ง secret: ' + k); process.exit(1); } return v; };
 const sa = JSON.parse(need('SA_KEY'));
 const PUSH = need('APP_PUSH_SECRET');
+const STATE_FILE = process.env.STATE_FILE || '.dms-state/state.bin';
 const cfg = fs.readFileSync(new URL('../config.js', import.meta.url), 'utf8');
 const SB_URL = /supabaseUrl:\s*"([^"]+)"/.exec(cfg)[1];
 const SB_KEY = /supabaseAnonKey:\s*"([^"]+)"/.exec(cfg)[1];
-const b64 = (x) => Buffer.from(x).toString('base64url');
+const V = 1;
 
-async function idToken() {
-  const now = Math.floor(Date.now() / 1000);
-  const head = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: sa.private_key_id }));
-  const body = b64(JSON.stringify({ iss: sa.client_email, sub: sa.client_email, aud: sa.token_uri, iat: now, exp: now + 3600, target_audience: BASE }));
-  const sig = crypto.createSign('RSA-SHA256').update(head + '.' + body).sign(sa.private_key, 'base64url');
-  const r = await fetch(sa.token_uri, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: head + '.' + body + '.' + sig }) });
-  if (!r.ok) throw new Error('ขอ token ไม่ได้ (' + r.status + ') ' + (await r.text()).slice(0, 200));
-  return (await r.json()).id_token;
-}
-
-let TOKEN;
-async function api(path, params) {
-  const u = new URL(BASE + path); Object.entries(params || {}).forEach(([k, v]) => u.searchParams.set(k, v));
-  for (let a = 0; a < 5; a++) {
-    const r = await fetch(u, { headers: { authorization: 'Bearer ' + TOKEN } });
-    if (r.status === 401 && a === 0) { TOKEN = await idToken(); continue; }
-    if (r.status >= 500) { await new Promise((s) => setTimeout(s, 2000 * (a + 1))); continue; }
-    if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + path + ' ' + (await r.text()).slice(0, 200));
-    return r.json();
-  }
-  throw new Error('เรียก ' + path + ' ไม่สำเร็จ');
-}
-async function all(ds, params) {
-  const out = []; for (let p = 1; ; p++) {
-    const b = await api('/v1/' + ds, { ...params, page: p, page_size: 1000 });
-    out.push(...(b.data || [])); if (!b.pagination || !b.pagination.has_next_page) return out;
-  }
-}
 async function push(path, data) {
   const r = await fetch(SB_URL + '/rest/v1/rpc/push_dms_feed', { method: 'POST',
     headers: { apikey: SB_KEY, authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json' },
     body: JSON.stringify({ p_secret: PUSH, p_path: path, p_data: data }) });
   if (!r.ok) throw new Error('ส่งเข้าแอพไม่สำเร็จ (' + r.status + ') ' + (await r.text()).slice(0, 200));
 }
+const nowBkk = () => new Date().toLocaleString('sv', { timeZone: 'Asia/Bangkok' }).replace(' ', 'T').slice(0, 16);
+const setOutput = (k, v) => process.env.GITHUB_OUTPUT && fs.appendFileSync(process.env.GITHUB_OUTPUT, k + '=' + v + '\n');
 
 const rx = /รอคืนค่า(บริการ|แรง)เคลม/;
 const day = (x) => String(x || '').slice(0, 10);
-TOKEN = await idToken();
-const me = await api('/v1/me'); console.log('แผนก:', me.department);
-const canMedia = (me.datasets || []).some((d) => d.name === 'service.claim_media');
-const canCm = (me.datasets || []).some((d) => d.name === 'service.claim_comments');
-const allClaims = await all('service.claims', {});
-const claims = allClaims.filter((c) => rx.test(String(c.current_status || '')));
-console.log('เคสสถานะ 10 / รอคืนค่า:', claims.length, '· รูป DMS:', canMedia ? 'มีสิทธิ์' : 'ไม่มีสิทธิ์ service.claim_media');
-const ids = claims.map((c) => c.claim_id), parts = {}, hist = {}, media = {}, cms = {};
-for (let i = 0; i < ids.length; i += 300) {
-  const q = { claim_id: ids.slice(i, i + 300).join(',') };
-  (await all('service.claim_parts', q)).forEach((p) => (parts[p.claim_id] = parts[p.claim_id] || []).push({ s: String(p.good_code || ''), n: String(p.good_name || ''), q: Number(p.qty) || 1, p: Number(p.price) || 0 }));
-  if (canMedia) (await all('service.claim_media', q)).forEach((m) => m.url && (media[m.claim_id] = media[m.claim_id] || []).push({ t: String(m.media_type || ''), u: String(m.url) }));
-  if (canCm) (await all('service.claim_comments', q)).forEach((m) => (cms[m.claim_id] = cms[m.claim_id] || []).push({ a: String(m.author_name || ''), r: String(m.author_role || ''), c: String(m.content || '').slice(0, 600), f: m.file_url ? String(m.file_url) : '', t: String(m.created_at || '') }));
-  (await all('service.claim_status_history', q)).forEach((h) => (hist[h.claim_id] = hist[h.claim_id] || []).push({ s: String(h.status || ''), t: String(h.changed_at || '') }));
-}
-const cases = claims.map((c) => ({
-  tk: String(c.claim_id), st: String(c.current_status || ''), ty: c.type === 'claim' ? 'เคลม' : 'สั่งอะไหล่',
-  ctype: String(c.claim_type || ''), br: String(c.branch_name || c.dealer_name || ''),
-  dn: String(c.dealer_name || ''), dc: String(c.dealer_code || ''), bp: String(c.branch_province || ''),
-  v: String(c.vin_no || c.chassis_number || ''), mo: String(c.motor_number || ''), ba: String(c.battery_number || ''),
-  m: String(c.model || c.vehicle_model || ''), c: String(c.problem_category || ''), p: String(c.problem_subcategory || ''),
-  d: day(c.created_at), parts: parts[c.claim_id] || [], hist: hist[c.claim_id] || [], md: media[c.claim_id] || [], cm: (cms[c.claim_id] || []).sort((x, y) => x.t.localeCompare(y.t)),
-}));
-const SIZE = 100, chunks = Math.ceil(cases.length / SIZE);
-for (let i = 0; i < chunks; i++) await push('audit/_dmsfeed/c/' + String(i).padStart(3, '0'), { cases: cases.slice(i * SIZE, (i + 1) * SIZE) });
-await push('audit/_dmsfeed/meta', { at: new Date().toLocaleString('sv', { timeZone: 'Asia/Bangkok' }).replace(' ', 'T').slice(0, 16), count: cases.length, chunks });
-console.log('ส่งเข้าแอพแล้ว', cases.length, 'เคส', chunks, 'ก้อน');
+const bkk = (x) => new Date(new Date(x).getTime() + 7 * 3600e3).toISOString().slice(0, 16);
+// เก็บเฉพาะคอลัมน์ที่ใช้สร้าง feed (ลดขนาดที่เก็บ ไม่เก็บข้อมูลลูกค้าเกินจำเป็น)
+const KEEP = ['claim_id', 'type', 'current_status', 'current_status_at', 'updated_at', 'created_at', 'claim_type', 'branch_name', 'dealer_name', 'dealer_code',
+  'branch_province', 'vin_no', 'chassis_number', 'motor_number', 'battery_number', 'model', 'vehicle_model', 'problem_category', 'problem_subcategory', '_synced_at'];
+const slim = (c) => Object.fromEntries(KEEP.filter((k) => c[k] !== undefined).map((k) => [k, c[k]]));
+const maxSync = (rows, prev) => rows.reduce((m, r) => (r._synced_at && (!m || Date.parse(r._synced_at) > Date.parse(m)) ? r._synced_at : m), prev || null);
+const mapPart = (p) => ({ s: String(p.good_code || ''), n: String(p.good_name || ''), q: Number(p.qty) || 1, p: Number(p.price) || 0 });
+const mapMedia = (m) => ({ t: String(m.media_type || ''), u: String(m.url) });
+const mapCm = (m) => ({ a: String(m.author_name || ''), r: String(m.author_role || ''), c: String(m.content || '').slice(0, 600), f: m.file_url ? String(m.file_url) : '', t: String(m.created_at || '') });
+const mapHist = (h) => ({ s: String(h.status || ''), t: String(h.changed_at || '') });
 
-// ---- เคสที่ "เคย" อยู่สถานะรอคืนค่าบริการ/ค่าแรงเคลม แล้วเปลี่ยนไปแล้ว (เช่น ปิดเคส) ใน 120 วันล่าสุด
-// ใช้เติมข้อมูลในเอกสารค่าแรงดีลเลอร์ที่ทำไปแล้ว — แยกเก็บที่ audit/_dmsfeed/x/ ไม่ปนกับรายการรอเบิก
-{
-  const cut = new Date(Date.now() - 120 * 864e5).toISOString();
-  const cand = allClaims.filter((c) => c.type === 'claim' && !rx.test(String(c.current_status || '')) && String(c.current_status_at || c.updated_at || '') >= cut);
-  const xh = {}, xp = {};
-  for (let i = 0; i < cand.length; i += 300) {
-    const q = { claim_id: cand.slice(i, i + 300).map((c) => c.claim_id).join(',') };
-    (await all('service.claim_status_history', q)).forEach((h) => (xh[h.claim_id] = xh[h.claim_id] || []).push({ s: String(h.status || ''), t: String(h.changed_at || '') }));
+async function main() {
+  const C = makeClient(sa);
+  const today = bkkDay();
+  let st = loadState(STATE_FILE, PUSH);
+  if (st && st.v !== V) st = null;
+  const full = !st || !(st.since && st.since.claims) || process.env.FULL === '1' || (st.fullDay !== today && bkkHour() >= 3);
+  console.log(full ? 'รอบนี้: ดึงครบ' + (st ? ' (รอบประจำวัน)' : ' (ยังไม่มีข้อมูลเก็บไว้)') : 'รอบนี้: ดึงเฉพาะที่เปลี่ยนตั้งแต่ ' + st.since.claims);
+  if (full) st = { v: V, fullDay: today, since: {}, me: st && st.me, meDay: st && st.meDay, claims: [], hist: {}, parts: {}, media: {}, cms: {} };
+
+  // /v1/me ใช้ดูสิทธิ์ตาราง — สิทธิ์แทบไม่เปลี่ยน ดึงวันละครั้ง
+  if (!st.me || st.meDay !== today) {
+    const me = await C.api('/v1/me');
+    st.me = { department: me.department, datasets: (me.datasets || []).map((d) => d.name) }; st.meDay = today;
   }
-  const xs = cand.filter((c) => (xh[c.claim_id] || []).some((h) => rx.test(h.s)));
-  for (let i = 0; i < xs.length; i += 300) {
-    const q = { claim_id: xs.slice(i, i + 300).map((c) => c.claim_id).join(',') };
-    (await all('service.claim_parts', q)).forEach((p) => (xp[p.claim_id] = xp[p.claim_id] || []).push({ s: String(p.good_code || ''), n: String(p.good_name || ''), q: Number(p.qty) || 1, p: Number(p.price) || 0 }));
+  console.log('แผนก:', st.me.department);
+  const canMedia = st.me.datasets.includes('service.claim_media');
+  const canCm = st.me.datasets.includes('service.claim_comments');
+
+  // ---- 1) รายการเคลม: ครบ หรือเฉพาะที่เปลี่ยน แล้วรวมกับของเดิม (ลำดับเดิม เคสใหม่ต่อท้าย)
+  const got = await C.all('service.claims', full ? {} : { updated_since: st.since.claims });
+  const map = new Map(st.claims.map((c) => [String(c.claim_id), c]));
+  got.forEach((c) => map.set(String(c.claim_id), slim(c)));
+  st.claims = [...map.values()];
+  st.since.claims = maxSync(got, st.since.claims);
+  const changed = new Set(full ? [] : got.map((c) => String(c.claim_id)));
+
+  // ---- 2) ตารางลูกที่เปลี่ยน: 1 คำขอต่อตาราง (updated_since) เพื่อรู้ว่าเคลมไหนมีประวัติ/อะไหล่/รูป/คอมเมนต์เปลี่ยน
+  const childDs = { hist: 'service.claim_status_history', parts: 'service.claim_parts' };
+  if (canMedia) childDs.media = 'service.claim_media';
+  if (canCm) childDs.cms = 'service.claim_comments';
+  if (!full) for (const [k, ds] of Object.entries(childDs)) {
+    const rows = await C.all(ds, { updated_since: st.since[k] || st.since.claims });
+    rows.forEach((r) => changed.add(String(r.claim_id)));
+    st.since[k] = maxSync(rows, st.since[k] || st.since.claims);
   }
+  console.log('เคลมที่เปลี่ยนรอบนี้:', full ? 'ทั้งหมด' : changed.size);
+
+  // ดึงตามเลขเคลมเฉพาะที่ต้องใช้และ (เปลี่ยนในรอบนี้ หรือยังไม่เคยเก็บ) — รวมเป็นคำขอเดียว
+  const refresh = async (k, ids, mapFn, filt) => {
+    const want = ids.filter((id) => full || changed.has(id) || !st[k][id]);
+    if (want.length) {
+      const rows = await C.byClaims(childDs[k], want);
+      want.forEach((id) => (st[k][id] = []));
+      rows.forEach((r) => (!filt || filt(r)) && st[k][String(r.claim_id)].push(mapFn(r)));
+      if (full || !st.since[k]) st.since[k] = maxSync(rows, st.since[k] || st.since.claims);
+    }
+    const keep = new Set(ids); Object.keys(st[k]).forEach((id) => keep.has(id) || delete st[k][id]);
+  };
+
+  const all = st.claims;
+  const claims = all.filter((c) => rx.test(String(c.current_status || '')));
+  const cut120 = new Date(Date.now() - 120 * 864e5).toISOString();
+  const cand = all.filter((c) => c.type === 'claim' && !rx.test(String(c.current_status || '')) && String(c.current_status_at || c.updated_at || '') >= cut120);
+  const since7 = bkk(Date.now() - 7 * 864e5).slice(0, 10);
+  const fresh = all.filter((c) => c.created_at && bkk(c.created_at).slice(0, 10) >= since7);
+  const id = (c) => String(c.claim_id);
+
+  await refresh('hist', [...new Set([...claims, ...cand, ...fresh].map(id))], mapHist);
+  const xs = cand.filter((c) => (st.hist[id(c)] || []).some((h) => rx.test(h.s)));
+  await refresh('parts', [...new Set([...claims, ...xs].map(id))], mapPart);
+  if (canMedia) await refresh('media', claims.map(id), mapMedia, (m) => m.url); else st.media = {};
+  if (canCm) await refresh('cms', claims.map(id), mapCm); else st.cms = {};
+  console.log('เรียก API รอบนี้:', C.calls(), 'ครั้ง');
+
+  // ---- 3) ส่งเข้าแอพ (รูปแบบเดิม)
+  console.log('เคสสถานะ 10 / รอคืนค่า:', claims.length, '· รูป DMS:', canMedia ? 'มีสิทธิ์' : 'ไม่มีสิทธิ์ service.claim_media');
+  const cases = claims.map((c) => ({
+    tk: String(c.claim_id), st: String(c.current_status || ''), ty: c.type === 'claim' ? 'เคลม' : 'สั่งอะไหล่',
+    ctype: String(c.claim_type || ''), br: String(c.branch_name || c.dealer_name || ''),
+    dn: String(c.dealer_name || ''), dc: String(c.dealer_code || ''), bp: String(c.branch_province || ''),
+    v: String(c.vin_no || c.chassis_number || ''), mo: String(c.motor_number || ''), ba: String(c.battery_number || ''),
+    m: String(c.model || c.vehicle_model || ''), c: String(c.problem_category || ''), p: String(c.problem_subcategory || ''),
+    d: day(c.created_at), parts: st.parts[id(c)] || [], hist: st.hist[id(c)] || [], md: st.media[id(c)] || [], cm: [...(st.cms[id(c)] || [])].sort((x, y) => x.t.localeCompare(y.t)),
+  }));
+  const SIZE = 100, chunks = Math.ceil(cases.length / SIZE);
+  for (let i = 0; i < chunks; i++) await push('audit/_dmsfeed/c/' + String(i).padStart(3, '0'), { cases: cases.slice(i * SIZE, (i + 1) * SIZE) });
+  await push('audit/_dmsfeed/meta', { at: nowBkk(), count: cases.length, chunks });
+  console.log('ส่งเข้าแอพแล้ว', cases.length, 'เคส', chunks, 'ก้อน');
+
+  // เคสที่ "เคย" อยู่สถานะรอคืนค่าบริการ/ค่าแรงเคลม แล้วเปลี่ยนไปแล้ว ใน 120 วันล่าสุด → audit/_dmsfeed/x/
   const xcases = xs.map((c) => ({
     tk: String(c.claim_id), st: String(c.current_status || ''), ty: 'เคลม', ctype: String(c.claim_type || ''),
     br: String(c.branch_name || c.dealer_name || ''), dn: String(c.dealer_name || ''), dc: String(c.dealer_code || ''), bp: String(c.branch_province || ''),
     v: String(c.vin_no || c.chassis_number || ''), mo: String(c.motor_number || ''), ba: String(c.battery_number || ''),
     m: String(c.model || c.vehicle_model || ''), c: String(c.problem_category || ''), p: String(c.problem_subcategory || ''),
-    d: day(c.created_at), parts: xp[c.claim_id] || [], hist: (xh[c.claim_id] || []).sort((a, b) => a.t.localeCompare(b.t)),
+    d: day(c.created_at), parts: st.parts[id(c)] || [], hist: [...(st.hist[id(c)] || [])].sort((a, b) => a.t.localeCompare(b.t)),
   }));
   const XS = 150, xn = Math.ceil(xcases.length / XS);
   for (let i = 0; i < xn; i++) await push('audit/_dmsfeed/x/' + String(i).padStart(3, '0'), { cases: xcases.slice(i * XS, (i + 1) * XS) });
-  await push('audit/_dmsfeed/xmeta', { at: new Date().toLocaleString('sv', { timeZone: 'Asia/Bangkok' }).replace(' ', 'T').slice(0, 16), count: xcases.length, chunks: xn });
+  await push('audit/_dmsfeed/xmeta', { at: nowBkk(), count: xcases.length, chunks: xn });
   console.log('เคสที่ผ่านสถานะรอคืนค่าแล้ว (120 วัน):', xcases.length, 'จาก', cand.length, 'เคส');
+
+  // ดัชนีสถานะทุกเคส 365 วันล่าสุด → audit/_dmsfeed/s/ (ไม่มีข้อมูลลูกค้า)
+  {
+    const cut = new Date(Date.now() - 365 * 864e5).toISOString();
+    const T = { claim: 'c', repair: 'r', order: 'o' };
+    const idx = all.filter((c) => String(c.created_at || '') >= cut || String(c.current_status_at || '') >= cut)
+      .map((c) => [String(c.claim_id), T[c.type] || 'x', String(c.current_status || ''), day(c.current_status_at), day(c.created_at)]);
+    const IS = 4000, inn = Math.ceil(idx.length / IS);
+    for (let i = 0; i < inn; i++) await push('audit/_dmsfeed/s/' + String(i).padStart(3, '0'), { rows: idx.slice(i * IS, (i + 1) * IS) });
+    await push('audit/_dmsfeed/smeta', { at: nowBkk(), count: idx.length, chunks: inn });
+    console.log('ดัชนีสถานะเคส 365 วัน:', idx.length, 'เคส', inn, 'ก้อน');
+  }
+
+  // เคสที่เปิดใหม่ 7 วันล่าสุด → audit/_dmsfeed/new (แจ้งเตือน 17:00)
+  const rows = fresh.map((c) => ({
+    tk: String(c.claim_id), ty: c.type === 'claim' ? 'เคลม' : c.type === 'repair' ? 'ซ่อม' : 'สั่งอะไหล่',
+    br: String(c.branch_name || c.dealer_name || ''), d: bkk(c.created_at), st: String(c.current_status || ''),
+    sa: c.current_status_at ? bkk(c.current_status_at) : '', n: (st.hist[id(c)] || []).length,
+  })).sort((a, b) => b.d.localeCompare(a.d));
+  await push('audit/_dmsfeed/new', { at: bkk(Date.now()), since: since7, rows });
+  console.log('เคสเปิดใหม่ 7 วัน:', rows.length, '· ยังไม่เปลี่ยนสถานะ:', rows.filter((r) => r.n <= 1).length);
+
+  await push('audit/_dmsfeed/warn', { active: false, okAt: nowBkk(), calls: C.calls(), full });
+  saveState(STATE_FILE, PUSH, st);
+  setOutput('saved', '1');
 }
 
-// ---- ดัชนีสถานะทุกเคส 365 วันล่าสุด (เลขเคส ประเภท สถานะ วันเปลี่ยนสถานะ วันเปิด) สำหรับรายงาน "แจ้งซ่อมแล้ว ซ่อมครบไหม" — ไม่มีข้อมูลลูกค้า
-{
-  const cut = new Date(Date.now() - 365 * 864e5).toISOString();
-  const T = { claim: 'c', repair: 'r', order: 'o' };
-  const idx = allClaims.filter((c) => String(c.created_at || '') >= cut || String(c.current_status_at || '') >= cut)
-    .map((c) => [String(c.claim_id), T[c.type] || 'x', String(c.current_status || ''), day(c.current_status_at), day(c.created_at)]);
-  const IS = 4000, inn = Math.ceil(idx.length / IS);
-  for (let i = 0; i < inn; i++) await push('audit/_dmsfeed/s/' + String(i).padStart(3, '0'), { rows: idx.slice(i * IS, (i + 1) * IS) });
-  await push('audit/_dmsfeed/smeta', { at: new Date().toLocaleString('sv', { timeZone: 'Asia/Bangkok' }).replace(' ', 'T').slice(0, 16), count: idx.length, chunks: inn });
-  console.log('ดัชนีสถานะเคส 365 วัน:', idx.length, 'เคส', inn, 'ก้อน');
+try {
+  await main();
+} catch (e) {
+  if (!(e instanceof QuotaError)) throw e;
+  // เกินโควต้า: หยุดรอบนี้ ไม่บันทึกสถานะ (รอบหน้าดึงต่อจากจุดเดิม) ไม่ถือว่าล้มเหลว
+  const msg = 'API Data Center EM ตอบ 429 (เกินโควต้ารายวัน) — หยุดรอบนี้ รอรอบถัดไป';
+  console.log('::warning title=DMS sync: เกินโควต้า API::' + msg + ' (' + e.path + ')');
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### ⚠ ' + msg + '\n\nเวลา ' + nowBkk() + ' · ' + e.path + '\n');
+  await push('audit/_dmsfeed/warn', { active: true, at: nowBkk(), msg, path: e.path }).catch((x) => console.log('เขียนคำเตือนเข้าแอพไม่ได้:', x.message));
 }
-
-// ---- เคสที่เปิดใหม่ 7 วันล่าสุด: ใช้แจ้งเตือน 17:00 ในแอปว่าเคสไหนยังไม่เปลี่ยนสถานะ (ไม่มีข้อมูลลูกค้า)
-const bkk = (x) => new Date(new Date(x).getTime() + 7 * 3600e3).toISOString().slice(0, 16);
-const since = bkk(Date.now() - 7 * 864e5).slice(0, 10);
-const fresh = allClaims.filter((c) => c.created_at && bkk(c.created_at).slice(0, 10) >= since);
-const nh = {};
-for (let i = 0; i < fresh.length; i += 300) {
-  const q = { claim_id: fresh.slice(i, i + 300).map((c) => c.claim_id).join(',') };
-  (await all('service.claim_status_history', q)).forEach((h) => (nh[h.claim_id] = nh[h.claim_id] || []).push(String(h.status || '')));
-}
-const rows = fresh.map((c) => ({
-  tk: String(c.claim_id), ty: c.type === 'claim' ? 'เคลม' : c.type === 'repair' ? 'ซ่อม' : 'สั่งอะไหล่',
-  br: String(c.branch_name || c.dealer_name || ''), d: bkk(c.created_at), st: String(c.current_status || ''),
-  sa: c.current_status_at ? bkk(c.current_status_at) : '', n: (nh[c.claim_id] || []).length,
-})).sort((a, b) => b.d.localeCompare(a.d));
-await push('audit/_dmsfeed/new', { at: bkk(Date.now()), since, rows });
-console.log('เคสเปิดใหม่ 7 วัน:', rows.length, '· ยังไม่เปลี่ยนสถานะ:', rows.filter((r) => r.n <= 1).length);

@@ -7168,7 +7168,7 @@ setInterval(()=>{if(S.view==='parts'){if(Date.now()-last>30000)load();deco()}},1
 #nc-btn{margin-left:6px}
 </style>
 <script>
-/* 17:00 ทุกวัน: เตือนให้ตรวจเคส DMS ที่เปิดใหม่ว่าเปลี่ยนสถานะแล้วหรือยัง (ข้อมูลจาก audit/_dmsfeed/new ที่ GitHub Actions อัปเดตทุก 30 นาที) */
+/* 17:00 ทุกวัน: เตือนให้ตรวจเคส DMS ที่เปิดใหม่ว่าเปลี่ยนสถานะแล้วหรือยัง (ข้อมูลจาก audit/_dmsfeed/new ที่ GitHub Actions อัปเดตทุก 15 นาที) */
 (function(){
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const HOUR=17;let sb=null,busy=false;
@@ -7407,4 +7407,28 @@ setTimeout(()=>{try{load()}catch(e){}},4000);
 })();
 </script>
 
+<style>
+#dw-bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:9998;max-width:min(680px,94vw);background:#fff7e0;border:1px solid #f0b400;color:#6b4b00;border-radius:10px;padding:8px 36px 8px 12px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+#dw-bar button{position:absolute;right:6px;top:4px;border:0;background:none;font-size:18px;cursor:pointer;color:#6b4b00}
+</style>
+<script>
+/* คำเตือนจาก DMS sync: ถ้า API Data Center EM ตอบ 429 (เกินโควต้า) ระบบหยุดรอบนั้นแล้วเขียน audit/_dmsfeed/warn — แสดงแถบเตือนให้ทุกคนเห็น */
+(function(){
+let sb=null;
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function check(){try{
+  if(!sb&&window.supabase&&window.EM_CONFIG)sb=window.supabase.createClient(window.EM_CONFIG.supabaseUrl,window.EM_CONFIG.supabaseAnonKey);if(!sb)return;
+  const q=await sb.from('em_docs').select('data').eq('path','audit/_dmsfeed/warn').limit(1);const w=q&&!q.error&&q.data&&q.data[0]&&q.data[0].data;
+  const old=document.getElementById('dw-bar');
+  if(!w||!w.active){old&&old.remove();return}
+  let hide='';try{hide=sessionStorage.getItem('dw-hide')||''}catch(e){}
+  if(hide===w.at){old&&old.remove();return}
+  const b=old||document.createElement('div');b.id='dw-bar';b.setAttribute('role','status');
+  b.innerHTML='⚠️ <b>ข้อมูล DMS ยังไม่อัปเดต</b> — API Data Center EM แจ้งว่าใช้โควต้าวันนี้หมดแล้ว (เมื่อ '+E(String(w.at||'').replace('T',' '))+') ระบบจะลองใหม่เองทุก 15 นาที ข้อมูล DMS ในแอปอาจเป็นของรอบก่อน<button type="button" aria-label="ปิด">×</button>';
+  b.querySelector('button').onclick=()=>{try{sessionStorage.setItem('dw-hide',w.at)}catch(e){}b.remove()};
+  if(!old)document.body.appendChild(b);
+}catch(e){console.warn('dw',e)}}
+setTimeout(check,4000);setInterval(check,15*60e3);
+})();
+</script>
 </body></html>

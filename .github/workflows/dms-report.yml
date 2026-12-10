@@ -23,14 +23,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node scripts/dms-report.mjs
+      # service.status_list: เก็บไว้วันละครั้ง (ไม่มีข้อมูลลูกค้า)
+      - uses: actions/cache/restore@v4
+        with:
+          path: .dms-status
+          key: dms-status-${{ github.run_id }}
+          restore-keys: dms-status-
+      - id: report
+        run: node scripts/dms-report.mjs
         env:
           SA_KEY: ${{ secrets.SA_KEY }}
           DEALER_Q: ${{ inputs.dealer }}
           PUBKEY: ${{ inputs.pubkey }}
           FROM: ${{ inputs.from }}
           TO: ${{ inputs.to }}
-      - uses: actions/upload-artifact@v4
+      - if: steps.report.outputs.status_saved == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: .dms-status
+          key: dms-status-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: hashFiles('report.enc.json') != ''
+        uses: actions/upload-artifact@v4
         with:
           name: report
           path: report.enc.json

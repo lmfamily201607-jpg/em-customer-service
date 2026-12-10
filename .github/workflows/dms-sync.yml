@@ -1,9 +1,22 @@
 name: DMS sync
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    # ทุก 15 นาที (นาทีที่ 7, 22, 37, 52) — ต้นทางอัปเดตทุก 15 นาทีอยู่แล้ว ดึงถี่กว่านี้ไม่ได้ข้อมูลใหม่
+    # เลี่ยงนาทีที่ 0 เพราะ GitHub คิวแน่นช่วงต้นชั่วโมง
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
-concurrency: dms-sync
+    inputs:
+      full:
+        description: ดึงครบใหม่ทั้งหมด (ปกติไม่ต้อง — ระบบดึงครบเองวันละครั้งหลัง 03:00)
+        type: boolean
+        default: false
+# ตัวตั้งเวลามีตัวเดียว และห้ามรันซ้อน: รอบใหม่ที่มาระหว่างรอบเก่ายังไม่จบจะรอคิว
+concurrency:
+  group: dms-sync
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -13,7 +26,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node scripts/dms-sync.mjs
+      # ข้อมูลจากรอบก่อน (เข้ารหัสด้วย APP_PUSH_SECRET) — ใช้ดึงเฉพาะที่เปลี่ยน
+      - uses: actions/cache/restore@v4
+        with:
+          path: .dms-state
+          key: dms-state-${{ github.run_id }}
+          restore-keys: dms-state-
+      - id: sync
+        run: node scripts/dms-sync.mjs
         env:
           SA_KEY: ${{ secrets.SA_KEY }}
           APP_PUSH_SECRET: ${{ secrets.APP_PUSH_SECRET }}
+          FULL: ${{ inputs.full && '1' || '' }}
+      # บันทึกเฉพาะรอบที่สำเร็จ (รอบที่เจอ 429 ไม่บันทึก รอบหน้าดึงต่อจากจุดเดิม)
+      - if: steps.sync.outputs.saved == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: .dms-state
+          key: dms-state-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: ลบข้อมูลเก็บรอบเก่า (เหลือ 3 อันล่าสุด)
+        if: steps.sync.outputs.saved == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh cache list --key dms-state- --sort created_at --order desc --limit 100 --json id -q '.[3:][].id' | xargs -r -n1 gh cache delete || true
