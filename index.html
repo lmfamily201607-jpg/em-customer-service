@@ -5865,11 +5865,13 @@ if(Date.now()-last>=HOUR&&!document.getElementById('ov')){if(n)show()}}catch(e){
   function close(){const o=document.getElementById('dd-ov');if(o)o.remove()}
   window.ddOpen=function(n,no){return open(n,no)};
   async function sendAcc(G){
-    const T0=G.filter(g=>g.L.some(r=>(r.st||'รอค่าแรง')==='รอค่าแรง'&&r.__p)),bad=T0.filter(g=>g.L.some(r=>window.dlMissing&&window.dlMissing(r).length)),T=T0.filter(g=>!bad.includes(g));
-    if(bad.length)toast('ข้อมูลไม่ครบ '+bad.length+' ฉบับ ('+bad.map(g=>g.no||'ฉบับร่าง '+g.dealer).join(', ')+') ค้างไว้ก่อน — กด ✏️ แก้ไข ให้ครบแล้วส่งใหม่');
+    const T0=G.filter(g=>g.L.some(r=>(r.st||'รอค่าแรง')==='รอค่าแรง'&&r.__p)),inc=g=>g.L.some(r=>window.dlMissing&&window.dlMissing(r).length),
+      // a document that already has its number has been printed: sending to accounting moves it out of "in progress" even if a field is still blank; only drafts are held back
+      bad=T0.filter(g=>!g.no&&inc(g)),T=T0.filter(g=>!bad.includes(g)),warn=T.filter(g=>g.no&&inc(g));
+    if(bad.length)toast('ฉบับร่างข้อมูลไม่ครบ '+bad.length+' ฉบับ ('+bad.map(g=>g.dealer).join(', ')+') ค้างไว้ก่อน — กด ✏️ แก้ไข ให้ครบแล้วส่งใหม่');
     if(!T.length){if(!bad.length)toast('ไม่มีรายการที่อยู่ระหว่างดำเนินการ');return false}
     const nNo=T.filter(g=>!g.no).length;
-    if(!confirm('เปลี่ยนสถานะเป็น "ส่งเอกสารบัญชี" '+T.length+' ฉบับ ('+T.reduce((s,g)=>s+g.L.filter(r=>(r.st||'รอค่าแรง')==='รอค่าแรง').length,0)+' รายการ)?'+(nNo?'\nฉบับร่าง '+nNo+' ฉบับจะถูกออกเลขที่เอกสารให้ (รันต่อเนื่อง แก้ภายหลังไม่ได้)':'')+'\nข้อมูลเดิมไม่ถูกลบ'))return false;
+    if(!confirm('เปลี่ยนสถานะเป็น "ส่งเอกสารบัญชี" '+T.length+' ฉบับ ('+T.reduce((s,g)=>s+g.L.filter(r=>(r.st||'รอค่าแรง')==='รอค่าแรง').length,0)+' รายการ)?'+(nNo?'\nฉบับร่าง '+nNo+' ฉบับจะถูกออกเลขที่เอกสารให้ (รันต่อเนื่อง แก้ภายหลังไม่ได้)':'')+(warn.length?'\nหมายเหตุ: '+warn.map(g=>g.no).join(', ')+' ยังมีช่องที่ว่าง แต่มีเลขเอกสารแล้วจึงส่งด้วย':'')+'\nข้อมูลเดิมไม่ถูกลบ'))return false;
     const d=new Date().toISOString().slice(0,10);
     try{for(const g of T){const no=g.no||await issueNo();
       for(const r of g.L){if((r.st||'รอค่าแรง')!=='รอค่าแรง'||!r.__p)continue;const o=Object.assign({},r);const pth=o.__p;delete o.__p;o.st='ส่งบัญชีแล้ว';o.sentAcc=d;o.docNo=no;await S.db.doc(pth).set(o)}}
