@@ -1,14 +1,14 @@
-// ดึงเคสจาก API Data Center EM แล้วส่งเข้าแอพ (Supabase em_docs: audit/_dmsfeed/*) — รันโดย GitHub Actions ทุก 15 นาที
+// ดึงเคสจาก API Data Center EM แล้วส่งเข้าแอพ (Supabase em_docs: audit/_dmsfeed/*) — GitHub Actions ตรวจทุกชั่วโมง แต่เรียก API จริงเมื่อครบ 18 ชม. จากรอบที่สำเร็จล่าสุด (MIN_HOURS)
 // ต้องมี secret: SA_KEY (JSON key ของ service account), APP_PUSH_SECRET (รหัสเดียวกับใน dms-feed-setup.sql)
 //
 // ประหยัดโควต้า API:
 // - ปกติดึงเฉพาะที่เปลี่ยน (updated_since) แล้วรวมกับข้อมูลที่เก็บไว้จากรอบก่อน (.dms-state/state.bin ใน GitHub Actions cache, เข้ารหัสแล้ว)
 // - ดึงตามเลขเคลมเฉพาะเคลมที่เปลี่ยนในรอบนั้น และรวมเป็นคำขอเดียว (คั่นด้วย ,)
-// - ดึงครบใหม่วันละครั้ง (รอบแรกหลัง 03:00 เวลาไทย — หลังต้นทางอัปเดตทั้งหมดตอน 02:30) เพื่อเก็บตกรายการที่ถูกลบ
+// - ดึงครบใหม่ทุก 7 วัน เพื่อเก็บตกรายการที่ถูกลบที่ต้นทาง
 // - ถ้า API ตอบ 429 → หยุดรอบนั้นทันที ไม่บันทึกสถานะ แล้วรอรอบถัดไป + เขียนคำเตือนที่ audit/_dmsfeed/warn
 // รูปแบบข้อมูลที่ส่งเข้าแอพ (c/, meta, x/, xmeta, s/, smeta, new) เหมือนเดิมทุกฟิลด์
 import fs from 'node:fs';
-import { makeClient, QuotaError, loadState, saveState, bkkDay, bkkHour } from './em-api.mjs';
+import { makeClient, QuotaError, loadState, saveState, bkkDay } from './em-api.mjs';
 
 const need = (k) => { const v = process.env[k]; if (!v) { console.error('ยังไม่ได้ตั้ง secret: ' + k); process.exit(1); } return v; };
 const sa = JSON.parse(need('SA_KEY'));
@@ -18,6 +18,7 @@ const cfg = fs.readFileSync(new URL('../config.js', import.meta.url), 'utf8');
 const SB_URL = /supabaseUrl:\s*"([^"]+)"/.exec(cfg)[1];
 const SB_KEY = /supabaseAnonKey:\s*"([^"]+)"/.exec(cfg)[1];
 const V = 1;
+const MIN_HOURS = Number(process.env.MIN_HOURS || 18), FULL_DAYS = 7;
 
 async function push(path, data) {
   const r = await fetch(SB_URL + '/rest/v1/rpc/push_dms_feed', { method: 'POST',
@@ -46,9 +47,15 @@ async function main() {
   const today = bkkDay();
   let st = loadState(STATE_FILE, PUSH);
   if (st && st.v !== V) st = null;
-  const full = !st || !(st.since && st.since.claims) || process.env.FULL === '1' || (st.fullDay !== today && bkkHour() >= 3);
+  // รอบที่สำเร็จล่าสุด / ดึงครบล่าสุด (ข้อมูลเก่าที่ยังไม่มีค่านี้ ประมาณจากเวลาที่ดึงล่าสุด)
+  const lastOk = st && (st.lastOk || Date.parse(st.since && st.since.claims) || 0);
+  const fullAt = st && (st.fullAt || Date.parse((st.fullDay || '1970-01-01') + 'T03:00:00+07:00'));
+  if (st && process.env.FORCE !== '1' && Date.now() - lastOk < MIN_HOURS * 3600e3) {
+    console.log('ข้ามรอบนี้ (ไม่เรียก API): ดึงล่าสุดเมื่อ ' + bkk(lastOk).replace('T', ' ') + ' ยังไม่ครบ ' + MIN_HOURS + ' ชม.'); return;
+  }
+  const full = !st || !(st.since && st.since.claims) || process.env.FULL === '1' || Date.now() - fullAt >= FULL_DAYS * 864e5;
   console.log(full ? 'รอบนี้: ดึงครบ' + (st ? ' (รอบประจำวัน)' : ' (ยังไม่มีข้อมูลเก็บไว้)') : 'รอบนี้: ดึงเฉพาะที่เปลี่ยนตั้งแต่ ' + st.since.claims);
-  if (full) st = { v: V, fullDay: today, since: {}, me: st && st.me, meDay: st && st.meDay, claims: [], hist: {}, parts: {}, media: {}, cms: {} };
+  if (full) st = { v: V, fullAt: Date.now(), since: {}, me: st && st.me, meDay: st && st.meDay, claims: [], hist: {}, parts: {}, media: {}, cms: {} };
 
   // /v1/me ใช้ดูสิทธิ์ตาราง — สิทธิ์แทบไม่เปลี่ยน ดึงวันละครั้ง
   if (!st.me || st.meDay !== today) {
@@ -155,6 +162,7 @@ async function main() {
   console.log('เคสเปิดใหม่ 7 วัน:', rows.length, '· ยังไม่เปลี่ยนสถานะ:', rows.filter((r) => r.n <= 1).length);
 
   await push('audit/_dmsfeed/warn', { active: false, okAt: nowBkk(), calls: C.calls(), full });
+  st.lastOk = Date.now(); st.fullAt = st.fullAt || fullAt;
   saveState(STATE_FILE, PUSH, st);
   setOutput('saved', '1');
 }
@@ -164,7 +172,7 @@ try {
 } catch (e) {
   if (!(e instanceof QuotaError)) throw e;
   // เกินโควต้า: หยุดรอบนี้ ไม่บันทึกสถานะ (รอบหน้าดึงต่อจากจุดเดิม) ไม่ถือว่าล้มเหลว
-  const msg = 'API Data Center EM ตอบ 429 (เกินโควต้ารายวัน) — หยุดรอบนี้ รอรอบถัดไป';
+  const msg = 'API Data Center EM ตอบ 429 (เกินโควต้ารายวัน) — หยุดรอบนี้ รอรอบถัดไป (ตรวจใหม่ทุกชั่วโมง)';
   console.log('::warning title=DMS sync: เกินโควต้า API::' + msg + ' (' + e.path + ')');
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### ⚠ ' + msg + '\n\nเวลา ' + nowBkk() + ' · ' + e.path + '\n');
   await push('audit/_dmsfeed/warn', { active: true, at: nowBkk(), msg, path: e.path }).catch((x) => console.log('เขียนคำเตือนเข้าแอพไม่ได้:', x.message));

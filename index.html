@@ -7168,7 +7168,7 @@ setInterval(()=>{if(S.view==='parts'){if(Date.now()-last>30000)load();deco()}},1
 #nc-btn{margin-left:6px}
 </style>
 <script>
-/* 17:00 ทุกวัน: เตือนให้ตรวจเคส DMS ที่เปิดใหม่ว่าเปลี่ยนสถานะแล้วหรือยัง (ข้อมูลจาก audit/_dmsfeed/new ที่ GitHub Actions อัปเดตทุก 15 นาที) */
+/* 17:00 ทุกวัน: เตือนให้ตรวจเคส DMS ที่เปิดใหม่ว่าเปลี่ยนสถานะแล้วหรือยัง (ข้อมูลจาก audit/_dmsfeed/new ที่ GitHub Actions อัปเดตทุก 18 ชม.) */
 (function(){
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const HOUR=17;let sb=null,busy=false;
@@ -7424,7 +7424,7 @@ async function check(){try{
   let hide='';try{hide=sessionStorage.getItem('dw-hide')||''}catch(e){}
   if(hide===w.at){old&&old.remove();return}
   const b=old||document.createElement('div');b.id='dw-bar';b.setAttribute('role','status');
-  b.innerHTML='⚠️ <b>ข้อมูล DMS ยังไม่อัปเดต</b> — API Data Center EM แจ้งว่าใช้โควต้าวันนี้หมดแล้ว (เมื่อ '+E(String(w.at||'').replace('T',' '))+') ระบบจะลองใหม่เองทุก 15 นาที ข้อมูล DMS ในแอปอาจเป็นของรอบก่อน<button type="button" aria-label="ปิด">×</button>';
+  b.innerHTML='⚠️ <b>ข้อมูล DMS ยังไม่อัปเดต</b> — API Data Center EM แจ้งว่าใช้โควต้าวันนี้หมดแล้ว (เมื่อ '+E(String(w.at||'').replace('T',' '))+') ระบบจะลองใหม่เองในชั่วโมงถัดไป ข้อมูล DMS ในแอปอาจเป็นของรอบก่อน<button type="button" aria-label="ปิด">×</button>';
   b.querySelector('button').onclick=()=>{try{sessionStorage.setItem('dw-hide',w.at)}catch(e){}b.remove()};
   if(!old)document.body.appendChild(b);
 }catch(e){console.warn('dw',e)}}
