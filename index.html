@@ -7463,6 +7463,7 @@ setTimeout(check,4000);setInterval(check,15*60e3);
 #sh-root .sh-types{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;background:#fff}
 #sh-root .sh-types input{font:inherit;padding:3px 6px;flex:0 0 auto}
 #sh-root .sh-ty input[type=color]{width:44px!important;height:30px;padding:0}
+#sh-root .sh-tyw{overflow:auto}#sh-root .sh-tyt{border-collapse:collapse;min-width:0!important}#sh-root .sh-tyt th{position:static;background:#4a5650;color:#fff;padding:6px 8px;font-size:12px}#sh-root .sh-tyt td{padding:4px 6px;border:1px solid var(--line);text-align:center;white-space:nowrap}#sh-root .sh-tyt input.y{background:#fff7c2!important;border:1px solid #e5c100!important}#sh-root .sh-tyt input{width:auto!important;max-width:9em}#sh-root .sh-tyt input[data-f=k]{width:3.2em!important}#sh-root .sh-tyt input[data-f=n]{width:8em!important}#sh-root .sh-tyt input[data-f=s],#sh-root .sh-tyt input[data-f=e],#sh-root .sh-tyt input[data-f=b]{width:5.2em!important;text-align:center}
 #sh-root .sh-ty input[type=checkbox]{width:auto!important}
 #sh-root .sh-ty label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
 @media print{body *{visibility:hidden!important}#v-shift,#v-shift *{visibility:visible!important}#v-shift{position:absolute;left:0;top:0;width:100%}#sh-root .sh-bar,#sh-root .sh-pal,#sh-root .sh-types,#v-shift .sub{display:none!important}#sh-root .sh-wrap{max-height:none;overflow:visible}#sh-root table{font-size:9px}#sh-root *{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4 landscape;margin:8mm}}
@@ -7471,7 +7472,13 @@ setTimeout(check,4000);setInterval(check,15*60e3);
 /* ตารางทำงาน (วางกะ): เก็บรายเดือนที่ shifts/YYYY-MM {cells:{uid:{day:code}},hide:[uid]} และประเภทกะที่ shifts/_types — เพิ่มเอกสารใหม่ ไม่แตะข้อมูลอื่นของแอป */
 (function(){
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DEF=[{k:'ช',n:'เช้า',t:'08:30–17:30',c:'#dbeafe',w:1},{k:'ก',n:'กลาง',t:'09:00–18:00',c:'#dcfce7',w:1},{k:'บ',n:'บ่าย',t:'10:00–19:00',c:'#fef3c7',w:1},{k:'O',n:'หยุด',t:'',c:'#e5e7eb',w:0},{k:'ล',n:'ลา',t:'',c:'#fecaca',w:0},{k:'น',n:'นักขัตฤกษ์',t:'',c:'#e9d5ff',w:0}];
+const DEF=[{k:'1',n:'กะ 1',s:'07:00',e:'16:30',b:1,c:'#dbeafe',w:1},{k:'2',n:'กะ 2',s:'08:30',e:'18:00',b:1,c:'#dcfce7',w:1},{k:'3',n:'กะ 3',s:'09:00',e:'18:30',b:1,c:'#fef3c7',w:1},{k:'O',n:'หยุด',s:'',e:'',b:0,c:'#e5e7eb',w:0},{k:'ล',n:'ลา',s:'',e:'',b:0,c:'#fecaca',w:0},{k:'น',n:'นักขัตฤกษ์',s:'',e:'',b:0,c:'#e9d5ff',w:0}];
+/* เวลาเข้า/ออก/พัก → ป้ายกะ ชั่วโมงรวม ชั่วโมงสุทธิ คำนวณอัตโนมัติ (รองรับประเภทกะแบบเก่าที่มีแต่ข้อความเวลา) */
+const mins=x=>{const m=String(x||'').trim().match(/^(\d{1,2})[:.]?(\d{2})$/);return m?(+m[1])*60+(+m[2]):null};
+const fx=n=>(Math.round(n*100)/100).toFixed(1).replace(/\.0$/,'.0');
+function norm(t){if(!t)return t;let s=t.s,e=t.e;if((s==null||e==null)&&t.t){const m=String(t.t).match(/(\d{1,2}[:.]\d{2})\D+(\d{1,2}[:.]\d{2})/);if(m){s=m[1].replace('.',':');e=m[2].replace('.',':')}}
+  const a=mins(s),z=mins(e);let tot=0;if(a!=null&&z!=null){tot=(z-a+(z<a?1440:0))/60}const b=Number(t.b)||0;
+  return {...t,s:s||'',e:e||'',b,t:(s&&e)?s+'-'+e:'',tot,net:tot?Math.max(0,tot-b):0}}
 const DOW=['อา','จ','อ','พ','พฤ','ศ','ส'];
 const bkk=()=>new Date(Date.now()+7*3600e3);
 const ym0=()=>bkk().toISOString().slice(0,7);
@@ -7481,7 +7488,7 @@ const nm=id=>(typeof personName==='function'?personName(id):id);
 function people(){const M=(typeof S!=='undefined'&&S.members)||{};return Object.keys(M).sort((a,b)=>String(nm(a)).localeCompare(String(nm(b)),'th'))}
 function days(ym){const [y,m]=ym.split('-').map(Number);return new Date(Date.UTC(y,m,0)).getUTCDate()}
 function dow(ym,d){const [y,m]=ym.split('-').map(Number);return new Date(Date.UTC(y,m-1,d)).getUTCDay()}
-const T=k=>(H.types||DEF).find(x=>x.k===k);
+const T=k=>norm((H.types||DEF).find(x=>x.k===k));
 async function load(force){
   if(H.busy||typeof S==='undefined'||!S.db)return;if(!force&&H.loadedYm===H.ym&&H.types)return;
   H.busy=true;try{
@@ -7499,7 +7506,7 @@ async function saveTypes(list){try{await S.db.doc('shifts/_types').set({list,upd
 function todayBox(){
   if(H.ym!==ym0())return '';const d=Number(bkk().toISOString().slice(8,10));const by={};
   people().filter(id=>!H.doc.hide.includes(id)).forEach(id=>{const k=(H.doc.cells[id]||{})[d];if(k)(by[k]=by[k]||[]).push(nm(id))});
-  const L=(H.types||DEF).filter(t=>by[t.k]).map(t=>`<b>${E(t.n)}</b>${t.t?' <span class="meta">'+E(t.t)+'</span>':''}: ${E(by[t.k].join(', '))}`);
+  const L=(H.types||DEF).map(norm).filter(t=>by[t.k]).map(t=>`<b>${E(t.n)}</b>${t.t?' <span class="meta">'+E(t.t)+'</span>':''}: ${E(by[t.k].join(', '))}`);
   return `<div class="sh-today">📅 <b>วันนี้ (${d}/${H.ym.slice(5)})</b> — ${L.length?L.join(' · '):'ยังไม่ได้วางกะของวันนี้'}</div>`;
 }
 window.renderShift=function(){
@@ -7507,25 +7514,32 @@ window.renderShift=function(){
   if(!H.doc||H.loadedYm!==H.ym){root.innerHTML='<div class="empty">กำลังโหลด…</div>';load();return}
   root.classList.toggle('can',can());
   const N=days(H.ym),ids=people(),vis=ids.filter(id=>!H.doc.hide.includes(id)),TY=H.types||DEF,td=H.ym===ym0()?Number(bkk().toISOString().slice(8,10)):0;
-  const head='<tr><th class="nm">ชื่อ</th>'+Array.from({length:N},(_,i)=>{const w=dow(H.ym,i+1);return `<th class="${w===0||w===6?'we':''}${i+1===td?' td':''}">${i+1}<br><span class="meta">${DOW[w]}</span></th>`}).join('')+'<th>ทำงาน</th><th>หยุด/ลา</th>'+(can()?'<th></th>':'')+'</tr>';
-  const rows=vis.map(id=>{const c=H.doc.cells[id]||{};let wk=0,off=0;
-    const tds=Array.from({length:N},(_,i)=>{const k=c[i+1]||'',t=k&&T(k),w=dow(H.ym,i+1);if(t){t.w?wk++:off++}
-      return `<td class="c${!t&&(w===0||w===6)?' we':''}${i+1===td?' td':''}" data-u="${E(id)}" data-d="${i+1}" style="${t?'background:'+E(t.c):''}" title="${E(nm(id))} ${i+1}/${H.ym.slice(5)}${t?' · '+E(t.n)+(t.t?' '+E(t.t):''):''}">${E(k)}</td>`}).join('');
-    return `<tr><td class="nm">${E(nm(id))}</td>${tds}<td>${wk}</td><td>${off}</td>${can()?`<td><button type="button" class="link" data-hide="${E(id)}" title="ซ่อนจากตารางเดือนนี้">ซ่อน</button></td>`:''}</tr>`}).join('');
-  const foot='<tr><td class="nm">คนทำงาน</td>'+Array.from({length:N},(_,i)=>{const n=vis.filter(id=>{const t=T((H.doc.cells[id]||{})[i+1]);return t&&t.w}).length;return `<td${n===0?' style="color:#b91c1c"':''}>${n}</td>`}).join('')+'<td colspan="'+(can()?3:2)+'"></td></tr>';
+  const head='<tr><th class="nm">ชื่อ</th>'+Array.from({length:N},(_,i)=>{const w=dow(H.ym,i+1);return `<th class="${w===0||w===6?'we':''}${i+1===td?' td':''}">${i+1}<br><span class="meta">${DOW[w]}</span></th>`}).join('')+'<th>ทำงาน<br><span class="meta">วัน</span></th><th>ชม.สุทธิ</th><th>หยุด/ลา</th>'+(can()?'<th></th>':'')+'</tr>';
+  const rows=vis.map(id=>{const c=H.doc.cells[id]||{};let wk=0,off=0,hr=0;
+    const tds=Array.from({length:N},(_,i)=>{const k=c[i+1]||'',t=k&&T(k),w=dow(H.ym,i+1);if(t){if(t.w){wk++;hr+=t.net}else off++}
+      return `<td class="c${!t&&(w===0||w===6)?' we':''}${i+1===td?' td':''}" data-u="${E(id)}" data-d="${i+1}" style="${t?'background:'+E(t.c):''}" title="${E(nm(id))} ${i+1}/${H.ym.slice(5)}${t?' · '+E(t.n)+(t.t?' '+E(t.t):'')+(t.net?' · สุทธิ '+fx(t.net)+' ชม.':''):''}">${E(k)}</td>`}).join('');
+    return `<tr><td class="nm">${E(nm(id))}</td>${tds}<td>${wk}</td><td>${fx(hr)}</td><td>${off}</td>${can()?`<td><button type="button" class="link" data-hide="${E(id)}" title="ซ่อนจากตารางเดือนนี้">ซ่อน</button></td>`:''}</tr>`}).join('');
+  const foot='<tr><td class="nm">คนทำงาน</td>'+Array.from({length:N},(_,i)=>{const n=vis.filter(id=>{const t=T((H.doc.cells[id]||{})[i+1]);return t&&t.w}).length;return `<td${n===0?' style="color:#b91c1c"':''}>${n}</td>`}).join('')+'<td colspan="'+(can()?4:3)+'"></td></tr>';
   const hidden=ids.filter(id=>H.doc.hide.includes(id));
   root.innerHTML=todayBox()+`<div class="sh-bar"><button type="button" data-m="-1">◀</button><input type="month" id="sh-ym" value="${E(H.ym)}"><button type="button" data-m="1">▶</button><button type="button" data-m="0">เดือนนี้</button>
-    ${can()?`<button type="button" class="primary" id="sh-save"${H.dirty?'':' disabled'}>💾 บันทึก${H.dirty?' (ยังไม่บันทึก)':''}</button><button type="button" id="sh-copy">คัดลอกรูปแบบจากเดือนก่อน</button><button type="button" id="sh-ty">⚙️ ประเภทกะ</button>`:''}
+    ${can()?`<button type="button" class="primary" id="sh-save"${H.dirty?'':' disabled'}>💾 บันทึก${H.dirty?' (ยังไม่บันทึก)':''}</button><button type="button" id="sh-copy">คัดลอกรูปแบบจากเดือนก่อน</button><button type="button" id="sh-ty">⚙️ ตารางกะงาน</button>`:''}
     <button type="button" id="sh-print">🖨️ พิมพ์</button><span class="meta">${H.doc.updatedAt?'แก้ล่าสุด '+E(new Date(new Date(H.doc.updatedAt).getTime()+7*3600e3).toISOString().slice(0,16).replace('T',' '))+(H.doc.byName?' โดย '+E(H.doc.byName):''):'ยังไม่มีตารางของเดือนนี้'}</span></div>
-    <div class="sh-pal">${TY.map(t=>`<button type="button" data-k="${E(t.k)}" class="${can()&&H.pick===t.k?'on':''}" style="background:${E(t.c)}"${can()?'':' disabled'}><b>${E(t.k)}</b> ${E(t.n)}${t.t?' <span class="meta">'+E(t.t)+'</span>':''}</button>`).join('')}${can()?`<button type="button" data-k="" class="${H.pick===''?'on':''}" style="background:#fff">✕ ล้างช่อง</button><span class="meta">เลือกกะ แล้วคลิก (หรือกดลากผ่าน) ช่องในตาราง</span>`:''}</div>
+    <div class="sh-pal">${TY.map(norm).map(t=>`<button type="button" data-k="${E(t.k)}" class="${can()&&H.pick===t.k?'on':''}" style="background:${E(t.c)}"${can()?'':' disabled'}><b>${E(t.k)}</b> ${E(t.n)}${t.t?' <span class="meta">'+E(t.t)+(t.net?' · '+fx(t.net)+' ชม.':'')+'</span>':''}</button>`).join('')}${can()?`<button type="button" data-k="" class="${H.pick===''?'on':''}" style="background:#fff">✕ ล้างช่อง</button><span class="meta">เลือกกะ แล้วคลิก (หรือกดลากผ่าน) ช่องในตาราง</span>`:''}</div>
     ${H.showTypes&&can()?typesForm():''}
     <div class="sh-wrap"><table><thead>${head}</thead><tbody>${rows||`<tr><td class="nm" colspan="${N+3}">ยังไม่มีรายชื่อในทีม (ดูที่ จัดการผู้ใช้)</td></tr>`}</tbody><tfoot>${foot}</tfoot></table></div>
     ${can()&&hidden.length?`<p class="meta">ซ่อนในเดือนนี้: ${hidden.map(id=>`<button type="button" class="link" data-show="${E(id)}">${E(nm(id))} ↩</button>`).join(' ')}</p>`:''}`;
   bind(root);
 };
-function typesForm(){const TY=H.types||DEF;return `<div class="sh-types"><b>ประเภทกะ</b> <span class="meta">(ตัวย่อ 1–2 ตัว · ติ๊ก "นับเป็นวันทำงาน" สำหรับกะที่มาทำงาน)</span>
-  <div id="sh-tyl">${TY.map(t=>tyRow(t)).join('')}</div><div style="margin-top:6px"><button type="button" id="sh-tyadd">+ เพิ่มกะ</button> <button type="button" class="primary" id="sh-tysave">บันทึกประเภทกะ</button> <button type="button" id="sh-tyx">ปิด</button></div></div>`}
-function tyRow(t){return `<div class="sh-ty" style="display:flex;gap:6px;align-items:center;margin-top:4px"><input data-f="k" value="${E(t.k)}" maxlength="2" style="width:3em"><input data-f="n" value="${E(t.n)}" placeholder="ชื่อกะ" style="width:9em"><input data-f="t" value="${E(t.t)}" placeholder="เวลา เช่น 08:30–17:30" style="width:11em"><input data-f="c" type="color" value="${E(t.c)}"><label class="meta"><input data-f="w" type="checkbox"${t.w?' checked':''}> นับเป็นวันทำงาน</label><button type="button" class="link" data-tydel>ลบ</button></div>`}
+function typesForm(){const TY=(H.types||DEF).map(norm);return `<div class="sh-types"><b>ตารางกะงาน</b> <span class="meta">เปลี่ยนเวลาในช่องสีเหลืองได้ ป้ายกะและชั่วโมงจะคำนวณใหม่อัตโนมัติ · ติ๊ก "วันทำงาน" สำหรับกะที่มาทำงาน</span>
+  <div class="sh-tyw"><table class="sh-tyt"><thead><tr><th>ตัวย่อ</th><th>กะ</th><th>เวลาเข้า</th><th>เวลาออก</th><th>ป้ายกะ</th><th>ชั่วโมงรวม</th><th>พักกลางวัน (ชม.)</th><th>ชั่วโมงทำงานสุทธิ</th><th>สี</th><th>วันทำงาน</th><th></th></tr></thead><tbody id="sh-tyl">${TY.map(t=>tyRow(t)).join('')}</tbody></table></div>
+  <div style="margin-top:6px"><button type="button" id="sh-tyadd">+ เพิ่มกะ</button> <button type="button" class="primary" id="sh-tysave">บันทึกตารางกะงาน</button> <button type="button" id="sh-tyx">ปิด</button></div></div>`}
+function tyRow(t){t=norm(t);return `<tr class="sh-ty"><td><input data-f="k" value="${E(t.k)}" maxlength="2" style="width:3em"></td><td><input data-f="n" value="${E(t.n)}" placeholder="ชื่อกะ" style="width:8em"></td>
+  <td><input class="y" data-f="s" inputmode="numeric" maxlength="5" placeholder="07:00" value="${E(t.s)}" style="width:5.2em"></td><td><input class="y" data-f="e" inputmode="numeric" maxlength="5" placeholder="16:30" value="${E(t.e)}" style="width:5.2em"></td>
+  <td data-o="t">${E(t.t||'-')}</td><td data-o="tot">${t.tot?fx(t.tot):'-'}</td><td><input class="y" data-f="b" type="number" min="0" max="5" step="0.5" value="${E(t.s?t.b:'')}" style="width:5em"></td><td data-o="net"><b>${t.net?fx(t.net):'-'}</b></td>
+  <td><input data-f="c" type="color" value="${E(t.c)}"></td><td><input data-f="w" type="checkbox"${t.w?' checked':''}></td><td><button type="button" class="link" data-tydel>ลบ</button></td></tr>`}
+const hm=v=>{const m=String(v||'').trim().match(/^(\d{1,2})[:.]?(\d{2})$/);return m&&+m[1]<24&&+m[2]<60?String(m[1]).padStart(2,'0')+':'+m[2]:''};
+const tyRead=r=>{const g=f=>r.querySelector('[data-f="'+f+'"]');return {k:g('k').value.trim(),n:g('n').value.trim(),s:hm(g('s').value),e:hm(g('e').value),b:g('b').value===''?(g('s').value?1:0):Number(g('b').value),c:g('c').value,w:g('w').checked?1:0}};
+function tyCalc(r){const t=norm(tyRead(r));r.querySelector('[data-o="t"]').textContent=t.t||'-';r.querySelector('[data-o="tot"]').textContent=t.tot?fx(t.tot):'-';r.querySelector('[data-o="net"]').innerHTML='<b>'+(t.net?fx(t.net):'-')+'</b>'}
 let painting=false;
 function paint(td){if(!can()||!td||!td.dataset.u)return;const id=td.dataset.u,d=Number(td.dataset.d);const c=H.doc.cells[id]=H.doc.cells[id]||{};const cur=c[d]||'';if(cur===H.pick)return;if(H.pick)c[d]=H.pick;else delete c[d];H.dirty=true;
   const t=T(H.pick);td.textContent=H.pick;td.style.background=t?t.c:'';const b=document.getElementById('sh-save');if(b){b.disabled=false;b.textContent='💾 บันทึก (ยังไม่บันทึก)'}}
@@ -7551,10 +7565,11 @@ function bind(root){
       if(Array.isArray(P.hide))H.doc.hide=[...new Set([...H.doc.hide,...P.hide])];
       H.dirty=n>0||H.dirty;toast('ใส่แล้ว '+n+' ช่อง — ตรวจแล้วกดบันทึก');window.renderShift()}catch(e){toast('คัดลอกไม่สำเร็จ: '+(typeof errText==='function'?errText(e):e))}};
   const tl=root.querySelector('#sh-tyl');
-  if(tl){root.querySelector('#sh-tyadd').onclick=()=>tl.insertAdjacentHTML('beforeend',tyRow({k:'',n:'',t:'',c:'#f1f5f9',w:1}));
-    tl.onclick=e=>{const d=e.target.closest('[data-tydel]');if(d)d.parentElement.remove()};
+  if(tl){root.querySelector('#sh-tyadd').onclick=()=>tl.insertAdjacentHTML('beforeend',tyRow({k:'',n:'',s:'',e:'',b:1,c:'#f1f5f9',w:1}));
+    tl.oninput=e=>{const r=e.target.closest('.sh-ty');if(r)tyCalc(r)};
+    tl.onclick=e=>{const d=e.target.closest('[data-tydel]');if(d)d.closest('.sh-ty').remove()};
     root.querySelector('#sh-tyx').onclick=()=>{H.showTypes=false;window.renderShift()};
-    root.querySelector('#sh-tysave').onclick=()=>{const L=[...tl.querySelectorAll('.sh-ty')].map(r=>{const g=f=>r.querySelector('[data-f="'+f+'"]');return {k:g('k').value.trim(),n:g('n').value.trim(),t:g('t').value.trim(),c:g('c').value,w:g('w').checked?1:0}}).filter(t=>t.k&&t.n);
+    root.querySelector('#sh-tysave').onclick=()=>{const L=[...tl.querySelectorAll('.sh-ty')].map(r=>{const x=norm(tyRead(r));return {k:x.k,n:x.n,s:x.s,e:x.e,b:x.s?x.b:0,t:x.t,c:x.c,w:x.w}}).filter(t=>t.k&&t.n);
       const ks=L.map(t=>t.k);if(new Set(ks).size!==ks.length){toast('ตัวย่อกะซ้ำกัน');return}if(!L.length){toast('ต้องมีอย่างน้อย 1 กะ');return}saveTypes(L)}}
 }
 window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.returnValue=''}});
