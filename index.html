@@ -7576,4 +7576,59 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
 setTimeout(()=>{try{if(location.hash==='#shift'&&typeof go==='function')go('shift')}catch(e){}},80);
 })();
 </script>
+
+<style id="skin-idp">
+/* ===== ธีมสีสัน (แบบ IDP): เปลี่ยนเฉพาะหน้าตา ไม่แตะข้อมูล/เมนู · ปิดได้ที่ปุ่ม 🎨 ===== */
+html[data-skin=idp]:not([data-theme=dark]){--accent:#7c3aed;--accent-soft:#f1e8ff;--accent-ink:#fff;--brand-hi:#ec4899;--line:#ece6f5;--bg:#f7f5fb}
+html[data-skin=idp]:not([data-theme=dark]) body{background:linear-gradient(180deg,#f7f3ff 0,#fbf7fb 260px,#f8f7fb 100%) fixed!important}
+html[data-skin=idp]:not([data-theme=dark]) body::before{background:#8b5cf6}
+html[data-skin=idp]:not([data-theme=dark]) header.top{background:linear-gradient(100deg,#7c3aed 0%,#a855f7 35%,#ec4899 75%,#f472b6 100%)!important;border-bottom:0!important;box-shadow:0 14px 34px -20px rgba(124,58,237,.6)!important}
+html[data-skin=idp]:not([data-theme=dark]) header.top::after{display:none}
+html[data-skin=idp]:not([data-theme=dark]) header.top .brand,html[data-skin=idp]:not([data-theme=dark]) header.top .brand small{color:#fff!important}
+html[data-skin=idp]:not([data-theme=dark]) header.top .logo-em{background:#fff;border-radius:14px;padding:4px 8px;box-shadow:0 6px 16px -8px rgba(0,0,0,.35)}
+html[data-skin=idp]:not([data-theme=dark]) header.top .who,html[data-skin=idp]:not([data-theme=dark]) header.top .who *{color:#fff}
+html[data-skin=idp]:not([data-theme=dark]) header.top .role{background:rgba(255,255,255,.22)!important;color:#fff!important;border:1px solid rgba(255,255,255,.45)}
+html[data-skin=idp]:not([data-theme=dark]) header.top button,html[data-skin=idp]:not([data-theme=dark]) header.top .btn{background:rgba(255,255,255,.18)!important;color:#fff!important;border:1px solid rgba(255,255,255,.5)!important;border-radius:999px!important;box-shadow:none!important}
+html[data-skin=idp]:not([data-theme=dark]) header.top input{background:rgba(255,255,255,.95)!important;border-radius:999px!important;border:0!important}
+/* เมนู: การ์ดขาวโค้งมน ปุ่มที่เลือกเป็นไล่สีม่วง→ส้ม */
+html[data-skin=idp]:not([data-theme=dark]) #tabs{background:#fff!important;border-radius:20px!important;box-shadow:0 12px 30px -18px rgba(76,29,149,.35)!important;padding:8px!important;border:0!important}
+html[data-skin=idp]:not([data-theme=dark]) #tabs .emg-btn{color:#3b3355!important;border-radius:14px!important;font-weight:600}
+html[data-skin=idp]:not([data-theme=dark]) #tabs .emg-btn:hover{background:#f5f0ff!important}
+html[data-skin=idp]:not([data-theme=dark]) #tabs .emg.on>.emg-btn,html[data-skin=idp]:not([data-theme=dark]) #tabs .emg.open>.emg-btn{background:linear-gradient(100deg,#7c3aed,#ec4899 70%,#f97316)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 10px 20px -12px rgba(236,72,153,.8)!important}
+html[data-skin=idp]:not([data-theme=dark]) #tabs a{border-radius:12px!important}
+html[data-skin=idp]:not([data-theme=dark]) #tabs a[aria-current=page]{background:linear-gradient(100deg,#ede4ff,#fde7f3)!important;color:#6d28d9!important;font-weight:700!important;border-color:transparent!important}
+html[data-skin=idp]:not([data-theme=dark]) .wtab[aria-selected=true]{box-shadow:inset 0 3px 0 #a855f7!important;color:#6d28d9!important}
+/* หัวข้อหน้า: ไอคอนสี่เหลี่ยมไล่สี */
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] h2:first-of-type{border-left:0!important;padding-left:0!important;display:flex;align-items:center;gap:12px;color:#1e1b3a;font-weight:800}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] h2:first-of-type::before{content:"";flex:none;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#7c3aed,#ec4899 60%,#f97316);box-shadow:0 8px 18px -10px rgba(124,58,237,.8)}
+/* การ์ดตัวเลข: ไล่สีสด ตัวอักษรขาว วนสี 8 แบบ */
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] .kpi,html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] .kband>div.kb{--g1:#7c3aed;--g2:#a78bfa;background:linear-gradient(135deg,var(--g1),var(--g2))!important;color:#fff!important;border:0!important;border-radius:20px!important;box-shadow:0 16px 30px -20px var(--g1)!important;position:relative;overflow:hidden}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] .kpi::after,html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] .kband>div.kb::after{content:"";position:absolute;right:-26px;bottom:-30px;width:96px;height:96px;border-radius:50%;background:rgba(255,255,255,.16);pointer-events:none}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] .kpi *,html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] .kband>div.kb *{color:#fff!important}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] .kpi b{font-size:1.6em;font-weight:800}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] :is(.kpis,.kband)>:is(.kpi,.kb,div):is(.kpi,.kb):nth-child(8n+2){--g1:#0284c7;--g2:#38bdf8}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] :is(.kpis,.kband)>:is(.kpi,.kb,div):is(.kpi,.kb):nth-child(8n+3){--g1:#9333ea;--g2:#c084fc}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] :is(.kpis,.kband)>:is(.kpi,.kb,div):is(.kpi,.kb):nth-child(8n+4){--g1:#059669;--g2:#34d399}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] :is(.kpis,.kband)>:is(.kpi,.kb,div):is(.kpi,.kb):nth-child(8n+5){--g1:#dc2626;--g2:#f87171}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] :is(.kpis,.kband)>:is(.kpi,.kb,div):is(.kpi,.kb):nth-child(8n+6){--g1:#ea580c;--g2:#fbbf24}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] :is(.kpis,.kband)>:is(.kpi,.kb,div):is(.kpi,.kb):nth-child(8n+7){--g1:#0d9488;--g2:#2dd4bf}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] :is(.kpis,.kband)>:is(.kpi,.kb,div):is(.kpi,.kb):nth-child(8n+8){--g1:#db2777;--g2:#f472b6}
+/* กล่อง/ตาราง/ปุ่ม */
+html[data-skin=idp]:not([data-theme=dark]) .panel,html[data-skin=idp]:not([data-theme=dark]) .card,html[data-skin=idp]:not([data-theme=dark]) .tbl-wrap,html[data-skin=idp]:not([data-theme=dark]) .saved-cases{border-radius:20px!important;border:1px solid #efe9f7!important;box-shadow:0 14px 34px -26px rgba(76,29,149,.45)!important;background:#fff!important}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] thead th{background:#f6f1ff!important;color:#3b2a66!important;border-bottom:2px solid #c4b5fd!important}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] button.primary,html[data-skin=idp]:not([data-theme=dark]) .primary{background:linear-gradient(100deg,#7c3aed,#ec4899)!important;border:0!important;color:#fff!important;border-radius:12px!important;box-shadow:0 10px 20px -12px rgba(124,58,237,.8)!important}
+html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] .chips button[aria-pressed=true],html[data-skin=idp]:not([data-theme=dark]) section[id^="v-"] .seg button[aria-pressed=true]{background:linear-gradient(100deg,#7c3aed,#a855f7)!important;border-color:transparent!important;color:#fff!important}
+html[data-skin=idp]:not([data-theme=dark]) input,html[data-skin=idp]:not([data-theme=dark]) select,html[data-skin=idp]:not([data-theme=dark]) textarea{border-radius:12px}
+html[data-skin=idp]:not([data-theme=dark]) .pill{border-radius:999px}
+#em-skin-btn{white-space:nowrap}
+</style>
+<script>
+/* ธีมสีสัน (แบบ IDP): เปิดเป็นค่าเริ่มต้น · กด 🎨 เพื่อสลับกลับหน้าตาเดิม (จำต่อเครื่อง) */
+(function(){var K='em-skin',root=document.documentElement,v='idp';try{v=localStorage.getItem(K)||'idp'}catch(e){}
+function set(x){if(x==='idp')root.setAttribute('data-skin','idp');else root.removeAttribute('data-skin');try{localStorage.setItem(K,x)}catch(e){}var b=document.getElementById('em-skin-btn');if(b)b.textContent=x==='idp'?'🎨 หน้าตาเดิม':'🎨 ธีมสีสัน'}
+set(v);
+function addBtn(){if(document.getElementById('em-skin-btn'))return;var t=document.getElementById('em-theme-btn');var b=document.createElement('button');b.type='button';b.id='em-skin-btn';b.title='สลับหน้าตาแอป (ข้อมูลไม่เปลี่ยน)';b.onclick=function(){set(root.getAttribute('data-skin')==='idp'?'plain':'idp')};
+ if(t&&t.parentNode)t.parentNode.insertBefore(b,t);else{var w=document.getElementById('who');if(w)w.appendChild(b);else return}set(root.getAttribute('data-skin')==='idp'?'idp':'plain')}
+addBtn();setTimeout(addBtn,1500);setTimeout(addBtn,5000);})();
+</script>
 </body></html>
