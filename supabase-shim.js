@@ -8,7 +8,8 @@
   const inp = 'width:100%;box-sizing:border-box;padding:10px;margin:4px 0 12px;border:1px solid #bbb;border-radius:8px;font:inherit';
   const btn = 'width:100%;padding:11px;border:0;border-radius:8px;background:#0a7d4a;color:#fff;font:inherit;font-weight:600;cursor:pointer';
 
-  if (!/^https:\/\/.+\.supabase\.co/.test(cfg.supabaseUrl || '') || /YOUR-/.test(cfg.supabaseAnonKey || '')) {
+  const usePb = cfg.backend === 'pocketbase' && /^https:\/\//.test(cfg.pbUrl || '');
+  if (!usePb && (!/^https:\/\/.+\.supabase\.co/.test(cfg.supabaseUrl || '') || /YOUR-/.test(cfg.supabaseAnonKey || ''))) {
     window.claude = { use: () => new Promise(() => {}) };
     window.addEventListener('DOMContentLoaded', () => document.body.appendChild(el(
       `<div style="${css}"><div style="${card}"><h2 style="margin:0 0 8px">ยังไม่ได้ตั้งค่า Supabase</h2><p>เปิดไฟล์ config.js แล้วใส่ Project URL และ anon public key</p></div></div>`)));
@@ -202,7 +203,7 @@
           g.querySelector('#lg-go').disabled = true; m.style.color = '#555'; m.textContent = 'กำลังดำเนินการ…';
           const r = signup ? await sb.auth.signUp({ email, password, options: { data: { name: name.trim() } } }) : await sb.auth.signInWithPassword({ email, password });
           if (r.error) { draw(/Invalid login/i.test(r.error.message) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : r.error.message); return; }
-          if (!r.data.session) { draw('สมัครแล้ว กรุณายืนยันอีเมล (ถ้าไม่ต้องการ ให้ผู้ดูแลปิด Confirm email ใน Supabase) แล้วเข้าสู่ระบบ'); return; }
+          if (!r.data.session) { draw('สมัครแล้ว กรุณายืนยันอีเมล  แล้วเข้าสู่ระบบ'); return; }
           resolve();
         };
         g.querySelector('#lg-go').onclick = go;
