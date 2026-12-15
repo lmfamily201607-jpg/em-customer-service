@@ -2530,7 +2530,6 @@ function renderDealers(){
   $('#dl-sub').textContent=S.dealerMeta?`${L.length} ร้าน จากไฟล์ ${S.dealerMeta.file||''} นำเข้าเมื่อ ${fmt(S.dealerMeta.importedAt)} ใช้แนะนำลูกค้าไปร้านใกล้บ้าน`
     :'ยังไม่มีรายชื่อ Dealer ให้ผู้ดูแลระบบนำเข้าชีต "Dealer network มอเตอร์ไซค์" ในเมนูนำเข้าข้อมูล';
   $('#dl-count').textContent=L.length?`แสดง ${list.length} จาก ${L.length} ร้าน`+(zi?` · ${q} = ${zi.label}${near?' (ไม่มีร้านในพื้นที่นี้ ขอแสดงร้านในกรุงเทพฯ และปริมณฑล)':''}`:/^\d{5}$/.test(q)?' · ไม่พบรหัสไปรษณีย์นี้':''):'';
-  try{S.dlList=list.map(d=>[d,dlGeoKey(S.dealers[L.indexOf(d)]||d)])}catch(e){}
   $('#dl-list').innerHTML=list.map((d,i)=>`<div class="dl">
     <div class="row" style="justify-content:space-between"><b>${esc(d.name)}</b>${d.code?`<span class="mono meta">${esc(d.code)}</span>`:''}</div>
     ${d.addr?`<div class="dl-addr">📍 ${esc(d.addr)}</div>`:''}${S.isAdmin?`<button type="button" class="link" data-dladdr="${esc(dk(d))}" data-dlname="${esc(d.name)}" style="font-size:.78rem">${d.addr?'✏️ แก้ที่อยู่':'+ เพิ่มที่อยู่ (เลขที่ ถนน ซอย จังหวัด)'}</button>`:''}
@@ -2551,7 +2550,6 @@ function renderDealers(){
   $('#dl-list').querySelectorAll('[data-send]').forEach(b=>b.onclick=()=>dealerSend(list[+b.dataset.send]));
   $('#dl-list').querySelectorAll('[data-pick]').forEach(c=>c.onchange=()=>{const d=list[+c.dataset.pick],k=d.code+'|'+d.name;S.dpick=S.dpick||new Set();if(c.checked)S.dpick.add(k);else S.dpick.delete(k);dealerBar()});
   dealerBar();
-  if(window.dlMapUpdate)window.dlMapUpdate();
 }
 function dealerBar(){
   let b=$('#dl-bar');if(!b){b=document.createElement('div');b.id='dl-bar';b.className='actions';b.style.cssText='margin:0 0 10px';$('#dl-list').before(b)}
@@ -7576,68 +7574,6 @@ function bind(root){
 }
 window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.returnValue=''}});
 setTimeout(()=>{try{if(location.hash==='#shift'&&typeof go==='function')go('shift')}catch(e){}},80);
-})();
-</script>
-
-<style>
-#dl-mapwrap{margin:0 0 14px}
-#dl-mapbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
-#dl-map{height:520px;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:var(--sunk)}
-@media (max-width:760px){#dl-map{height:420px}}
-.dlpop{font-family:var(--body);font-size:13px;line-height:1.5;min-width:220px;max-width:280px}
-.dlpop b{font-size:14px}
-.dlpop .t{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:#e1f3e7;color:#1d7448;margin:2px 3px 0 0}
-.dlpop .r{margin-top:6px;display:flex;gap:10px;flex-wrap:wrap}
-</style>
-<script>
-/* แผนที่ตัวแทนจำหน่าย: หมุดจากพิกัดเว็บ em-motor.co.th (เก็บแยกที่ dealers/geo ไม่แตะรายชื่อร้าน) กดหมุดเพื่อดูรายละเอียด */
-function dlGeoKey(d){return String(d.code||d.name||'').replace(/[.#$\/\[\]]/g,'_')+'|'+String(d.phone||'').replace(/\D/g,'')+'|'+String(d.addr||'').replace(/[.#$\/\[\]\s]/g,'').slice(0,14)}
-(function(){
-  let map=null,layer=null,loading=null,on=true;try{on=localStorage.getItem('em-dlmap')!=='0'}catch(e){}
-  S.dlGeo=S.dlGeo||{};
-  function lib(){if(window.L&&L.map)return Promise.resolve();if(loading)return loading;
-    loading=new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
-      const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=ok;j.onerror=no;document.head.appendChild(j)});return loading}
-  function ui(){const lst=document.getElementById('dl-list');if(!lst||document.getElementById('dl-mapwrap'))return;
-    const w=document.createElement('div');w.id='dl-mapwrap';
-    w.innerHTML='<div id="dl-mapbar"><button type="button" id="dl-maptg"></button><span class="meta" id="dl-mapinfo"></span></div><div id="dl-map"></div>';
-    const cnt=document.getElementById('dl-count');(cnt||lst).before(w);
-    document.getElementById('dl-maptg').onclick=()=>{on=!on;try{localStorage.setItem('em-dlmap',on?'1':'0')}catch(e){}draw()}}
-  const e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const ok=v=>v&&!/^(-|ไม่|no|false|ปิด)/i.test(String(v).trim());
-  function pop(d,ll){const tel=String(d.phone||'').match(/0\d[\d\s-]{7,11}/g)||[];
-    return '<div class="dlpop"><b>'+e(d.name)+'</b>'+(d.addr?'<div>📍 '+e(d.addr)+'</div>':'')+
-    '<div style="color:#5a6670">'+e([d.area,d.prov,d.region].filter(Boolean).join(' · '))+'</div>'+
-    (tel.length?'<div>📞 '+tel.map(t=>'<a href="tel:'+t.replace(/\D/g,'')+'">'+e(t.trim())+'</a>').join(' / ')+'</div>':'')+
-    (d.hours?'<div>🕘 '+e(d.hours)+'</div>':'')+
-    '<div>'+(ok(d.service)?'<span class="t">ซ่อมได้</span>':'')+(ok(d.grab)?'<span class="t">Service Grab</span>':'')+(ok(d.charge)?'<span class="t">สถานีชาร์จ</span>':'')+(d.pay?'<span class="t" style="background:#eef2f7;color:#475569">'+e(d.pay)+'</span>':'')+'</div>'+
-    (d.note?'<div style="color:#5a6670">หมายเหตุ: '+e(d.note)+'</div>':'')+
-    '<div class="r">'+(/^https?:\/\//.test(d.maps||'')?'<a href="'+e(d.maps)+'" target="_blank" rel="noopener">เปิด Google Maps</a>':'')+
-    '<a href="https://www.google.com/maps/dir/?api=1&destination='+ll[0]+','+ll[1]+'" target="_blank" rel="noopener">นำทาง</a>'+
-    (tel[0]?'<a href="#" data-dlcp="'+e(tel[0].trim())+'">คัดลอกเบอร์</a>':'')+'</div></div>'}
-  async function draw(){ui();const w=document.getElementById('dl-mapwrap');if(!w)return;
-    const tg=document.getElementById('dl-maptg'),box=document.getElementById('dl-map'),info=document.getElementById('dl-mapinfo');
-    tg.textContent=on?'📋 ซ่อนแผนที่':'🗺️ ดูแผนที่ร้าน';box.hidden=!on;
-    const rows=S.dlList||[],P=S.dlGeo||{};const has=rows.filter(r=>P[r[1]]);
-    info.textContent=on?`ปักหมุด ${has.length} จาก ${rows.length} ร้านที่แสดง`+(rows.length-has.length?` · ไม่มีพิกัด ${rows.length-has.length} ร้าน`:'')+' · กดหมุดเพื่อดูรายละเอียด':'';
-    if(!on)return;
-    try{await lib()}catch(err){info.textContent='โหลดแผนที่ไม่ได้ (ตรวจอินเทอร์เน็ต)';return}
-    if(document.getElementById('v-dealer')?.hidden)return;
-    if(!map){map=L.map(box,{scrollWheelZoom:true}).setView([13.2,101],6);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-      layer=L.layerGroup().addTo(map);
-      box.addEventListener('click',ev=>{const a=ev.target.closest('[data-dlcp]');if(!a)return;ev.preventDefault();const t=a.dataset.dlcp;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>window.toast&&toast('คัดลอกเบอร์แล้ว'),()=>window.toast&&toast(t))})}
-    setTimeout(()=>map.invalidateSize(),50);
-    layer.clearLayers();const b=[];
-    has.forEach(([d,k])=>{const ll=P[k];b.push(ll);
-      const pc=/power center/i.test(d.name);
-      L.circleMarker(ll,{radius:pc?9:7,color:'#fff',weight:2,fillColor:pc?'#d97706':'#0f9145',fillOpacity:.95}).bindPopup(pop(d,ll),{maxWidth:300}).bindTooltip(e(d.name),{direction:'top'}).addTo(layer)});
-    if(b.length===1)map.setView(b[0],13);else if(b.length)map.fitBounds(b,{padding:[30,30],maxZoom:13})}
-  window.dlMapUpdate=()=>{clearTimeout(window.__dlmt);window.__dlmt=setTimeout(draw,60)};
-  function sub(){if(!S.db||!S.db.doc)return setTimeout(sub,800);
-    try{S.db.doc('dealers/geo').onSnapshot(s=>{S.dlGeo=(s.exists&&s.data().pts)||{};window.dlMapUpdate()},()=>{})}catch(err){}}
-  sub();
-  document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('a[href="#dealer"],[data-v="dealer"]');if(a)setTimeout(window.dlMapUpdate,200)});
 })();
 </script>
 </body></html>
