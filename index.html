@@ -417,6 +417,7 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#warranty" data-v="warranty">ตรวจสอบเงื่อนไขการรับประกัน</a>
       <a href="#product" data-v="product">ข้อมูลสินค้า</a>
       <a href="#parts" data-v="parts">ราคาอะไหล่</a>
+      <a href="#ledger" data-v="ledger">รายการเคลื่อนไหวสินค้า</a>
       <a href="#dealer" data-v="dealer">ข้อมูลตัวแทนจำหน่าย</a>
       <a href="#extfollow" data-v="extfollow">ติดตามงานหน่วยงานภายนอก</a>
       <a href="#links" data-v="links">ลิงก์ระบบงาน</a>
@@ -477,7 +478,7 @@ progress{width:100%;accent-color:var(--accent)}
     (function(){
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
       const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices','chat']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','extfollow','dto','notes']],
-        ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite']],['prod','📦','สินค้าและอะไหล่',['product','parts']],
+        ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite']],['prod','📦','สินค้าและอะไหล่',['product','parts','ledger']],
         ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','problems','teamdata','links','manual']],
         ['rep','📈','รายงาน',['repairtrack','kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
@@ -781,6 +782,11 @@ a{transition:color .12s}
   </section>
 
   <!-- Parts price list -->
+  <section id="v-ledger" hidden>
+    <h2>รายการเคลื่อนไหวสินค้า (Item Ledger)</h2>
+    <p class="sub" id="il-sub">นำเข้าไฟล์ Item Ledger Entries จาก Business Central แล้วค้นหาการเคลื่อนไหวของอะไหล่/รถ และดูยอดคงเหลือตามคลัง</p>
+    <div id="il-root"><p class="meta">กำลังโหลด…</p></div>
+  </section>
   <section id="v-parts" hidden>
     <h2>ราคาอะไหล่</h2>
     <p class="sub" id="pp-sub">เลือกรุ่นรถเพื่อดูอะไหล่ที่ใช้กับรุ่นนั้นพร้อมราคา หรือค้นจากชื่อ/SKU ได้โดยไม่ต้องเลือกรุ่น</p>
@@ -1524,7 +1530,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','repairtrack','product','intake','notes','dto','forms','search','warranty','parts','dealer','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','repairtrack','product','intake','notes','dto','forms','search','warranty','parts','ledger','dealer','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1580,12 +1586,13 @@ const RIGHTS={any:'ทุกเคส',own:'เฉพาะเคสที่ต
 const PRESET={
   admin:{menus:MENU_ALL,edit:'any',del:'any',exp:true},
   callcenter:{menus:MENU_ALL.filter(v=>v!=='import'&&v!=='export'),edit:'any',del:'own',exp:false},
-  viewer:{menus:['dashboard','search','warranty','parts','dealer','links','assistant','repair','kb'],edit:'none',del:'none',exp:false}};
+  viewer:{menus:['dashboard','search','warranty','parts','ledger','dealer','links','assistant','repair','kb'],edit:'none',del:'none',exp:false}};
 function memberPerm(id){
   const m=S.members[id]||{},role=PRESET[m.role]?m.role:'callcenter',p=PRESET[role];
   const saved=Array.isArray(m.menus)?m.menus.filter(v=>MENU_ALL.includes(v)):null;
   if(saved&&role!=='viewer'&&!saved.includes('forms'))saved.push('forms');
   if(saved&&saved.includes('dashboard')&&!saved.includes('repairtrack'))saved.push('repairtrack');
+  if(saved&&saved.includes('parts')&&!saved.includes('ledger'))saved.push('ledger'); // new page: whoever sees parts prices sees item ledger entries
   return {role,menus:saved||p.menus,edit:RIGHTS[m.edit]?m.edit:p.edit,del:RIGHTS[m.del]?m.del:p.del,exp:'exp' in m?!!m.exp:p.exp};
 }
 function myPerm(){
@@ -6713,6 +6720,7 @@ function refresh(viewOnly){
   if(S.view==='warranty')renderWarranty();
   if(S.view==='laborrate'&&window.renderLaborRate)window.renderLaborRate();
   if(S.view==='partrev'&&window.renderPartRev)window.renderPartRev();
+  if(S.view==='ledger'&&window.renderLedger)window.renderLedger();
   if(S.view==='shift'&&window.renderShift)window.renderShift();
   if(S.view==='repairtrack'&&window.renderRepairTrack)window.renderRepairTrack();
   if(S.view==='intake'){renderSaved();try{renderDashboard()}catch(e){}}
@@ -7568,6 +7576,166 @@ function bind(root){
 }
 window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.returnValue=''}});
 
+})();
+</script>
+
+<script>
+/* Item Ledger Entries (Business Central): นำเข้า Excel แบบเพิ่มอย่างเดียว (ข้ามรายการที่มี Entry No. ซ้ำ),
+   ค้นหาการเคลื่อนไหว, ยอดคงเหลือตามคลัง · เก็บที่ ile/meta + ile/cNNNN (ก้อนละ 1,000 แถว) */
+(function(){
+  const F=['entryNo','postingDate','entryType','docType','docNo','itemNo','variant','desc','location','qty','remQty','uom','serial','lot','costAmt','salesAmt','open','extDoc','sourceNo'];
+  const AL={
+    entryNo:['entry no.','entry no','เลขที่รายการ','ลำดับรายการ','เลขที่ลำดับรายการ'],
+    postingDate:['posting date','วันที่ผ่านรายการ','วันที่บันทึกบัญชี','วันที่ลงบัญชี'],
+    entryType:['entry type','ประเภทรายการ'],
+    docType:['document type','ประเภทเอกสาร'],
+    docNo:['document no.','document no','เลขที่เอกสาร'],
+    itemNo:['item no.','item no','เลขที่สินค้า','รหัสสินค้า','เลขที่รายการสินค้า'],
+    variant:['variant code','รหัสตัวแปร'],
+    desc:['description','item description','คำอธิบาย','รายละเอียด','ชื่อสินค้า'],
+    location:['location code','รหัสคลังสินค้า','รหัสที่เก็บ','คลังสินค้า','location'],
+    qty:['quantity','จำนวน'],
+    remQty:['remaining quantity','จำนวนคงเหลือ'],
+    uom:['unit of measure code','หน่วยนับ'],
+    serial:['serial no.','serial no','เลขที่ซีเรียล','ซีเรียล'],
+    lot:['lot no.','lot no','เลขที่ล็อต'],
+    costAmt:['cost amount (actual)','มูลค่าต้นทุน (จริง)','ต้นทุน (จริง)'],
+    salesAmt:['sales amount (actual)','ยอดขาย (จริง)','มูลค่าขาย (จริง)'],
+    open:['open','เปิด'],
+    extDoc:['external document no.','เลขที่เอกสารภายนอก'],
+    sourceNo:['source no.','source no','เลขที่แหล่งที่มา']
+  };
+  const CH=1000;
+  let rows=null,meta=null,loading=false,ui={tab:'mv',q:'',type:'',loc:'',from:'',to:'',bq:'',bloc:'',nz:true};
+  const norm=h=>String(h==null?'':h).trim().toLowerCase().replace(/\s+/g,' ');
+  const num=v=>{if(typeof v==='number')return v;const n=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0};
+  const fmt=n=>(Math.round(n*100)/100).toLocaleString('th-TH',{maximumFractionDigits:2});
+  const pad=n=>String(n).padStart(2,'0');
+  function dIso(v){
+    if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+pad(v.getMonth()+1)+'-'+pad(v.getDate());
+    if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
+    const t=String(v==null?'':v).trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
+    m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;if(y>2400)y-=543;return y+'-'+pad(m[2])+'-'+pad(m[1])}
+    return t;
+  }
+  const thD=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?m[3]+'/'+m[2]+'/'+(+m[1]+543):(d||'')};
+  const keyOf=r=>r.entryNo?'E'+r.entryNo:'H'+[r.postingDate,r.docNo,r.itemNo,r.location,r.qty,r.serial,r.lot,r.entryType].join('|');
+  const toObj=a=>{const o={};F.forEach((k,i)=>{if(a[i]!==''&&a[i]!=null)o[k]=a[i]});return o};
+  const toArr=o=>F.map(k=>o[k]==null?'':o[k]);
+
+  async function load(force){
+    if(loading||(rows&&!force)||typeof S==='undefined'||!S.db)return;loading=true;
+    try{
+      const m=await S.db.doc('ile/meta').get();meta=m.exists?m.data():{chunks:0,count:0,files:[]};
+      const out=[];
+      for(let i=0;i<(meta.chunks||0);i++){const c=await S.db.doc('ile/c'+String(i).padStart(4,'0')).get();if(c.exists)(c.data().rows||[]).forEach(a=>out.push(toObj(a)))}
+      rows=out;
+    }catch(e){rows=rows||[];toast&&toast('โหลด Item Ledger ไม่สำเร็จ: '+(e&&e.message||e))}
+    loading=false;render();
+  }
+
+  async function readFile(file){
+    if(!window.XLSX)throw new Error('ยังโหลดตัวอ่าน Excel ไม่เสร็จ ลองใหม่อีกครั้ง');
+    const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});
+    for(const sn of wb.SheetNames){
+      const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+      for(let h=0;h<Math.min(15,A.length);h++){
+        const hd=A[h].map(norm),col={};
+        F.forEach(k=>{const i=hd.findIndex(x=>AL[k].includes(x));if(i>=0)col[k]=i});
+        if(col.itemNo==null||col.qty==null)continue;
+        const out=[];
+        for(let r=h+1;r<A.length;r++){const R=A[r];if(!R||!R.length)continue;const o={};
+          F.forEach(k=>{if(col[k]==null)return;let v=R[col[k]];if(k==='postingDate')v=dIso(v);else if(['qty','remQty','costAmt','salesAmt'].includes(k))v=num(v);else v=String(v==null?'':v).trim();if(v!==''&&v!==0||['qty','remQty'].includes(k))o[k]=v});
+          if(!o.itemNo)continue;if(o.entryNo)o.entryNo=String(o.entryNo).replace(/\.0+$/,'');out.push(o)}
+        return {sheet:sn,rows:out,found:Object.keys(col)};
+      }
+    }
+    throw new Error('ไม่พบหัวคอลัมน์ Item No. และ Quantity ในไฟล์ (ต้องเป็นไฟล์ Item Ledger Entries ที่ Export จาก Business Central)');
+  }
+
+  async function importFile(file){
+    const say=t=>{ui.msg=t;const m=document.getElementById('il-msg');if(m)m.textContent=t};
+    try{
+      say('กำลังอ่านไฟล์…');const R=await readFile(file);
+      if(!rows)await load(true);
+      const have=new Set(rows.map(keyOf)),add=[];let dup=0;
+      R.rows.forEach(o=>{const k=keyOf(o);if(have.has(k)){dup++;return}have.add(k);add.push(o)});
+      if(!add.length){say('ไม่มีรายการใหม่ (ซ้ำกับที่มีอยู่แล้ว '+dup.toLocaleString()+' รายการ)');return}
+      if(!confirm('เพิ่มรายการใหม่ '+add.length.toLocaleString()+' รายการ (ข้ามรายการซ้ำ '+dup.toLocaleString()+') จากชีต '+R.sheet+' ?\nรายการเดิมจะไม่ถูกแก้ไขหรือลบ'))return;
+      let chunks=meta.chunks||0,last=null;
+      if(chunks){const c=await S.db.doc('ile/c'+String(chunks-1).padStart(4,'0')).get();last=c.exists?(c.data().rows||[]):[]}
+      let i=0,written=0;
+      if(last&&last.length<CH){const take=add.slice(0,CH-last.length);await S.db.doc('ile/c'+String(chunks-1).padStart(4,'0')).set({rows:last.concat(take.map(toArr)),n:last.length+take.length});i=take.length;written+=take.length;say('บันทึกแล้ว '+written.toLocaleString()+' / '+add.length.toLocaleString())}
+      while(i<add.length){const part=add.slice(i,i+CH);await S.db.doc('ile/c'+String(chunks).padStart(4,'0')).set({rows:part.map(toArr),n:part.length});chunks++;i+=part.length;written+=part.length;say('บันทึกแล้ว '+written.toLocaleString()+' / '+add.length.toLocaleString())}
+      const files=(meta.files||[]).concat([{name:file.name,at:new Date().toISOString(),by:S.uid||'',added:add.length,skipped:dup}]).slice(-50);
+      meta={chunks,count:(meta.count||0)+add.length,files,cols:R.found,updatedAt:new Date().toISOString()};
+      await S.db.doc('ile/meta').set(meta);
+      rows=rows.concat(add);say('นำเข้าแล้ว '+add.length.toLocaleString()+' รายการ · ข้ามรายการซ้ำ '+dup.toLocaleString());render();
+    }catch(e){say('นำเข้าไม่สำเร็จ: '+(e&&e.message||e))}
+  }
+
+  function filtered(){
+    const q=ui.q.trim().toLowerCase();
+    return rows.filter(r=>(!ui.type||r.entryType===ui.type)&&(!ui.loc||r.location===ui.loc)&&(!ui.from||(r.postingDate||'')>=ui.from)&&(!ui.to||(r.postingDate||'')<=ui.to)&&
+      (!q||[r.itemNo,r.desc,r.docNo,r.serial,r.lot,r.extDoc,r.sourceNo,r.entryNo].join(' ').toLowerCase().includes(q)))
+      .sort((a,b)=>(b.postingDate||'').localeCompare(a.postingDate||'')||(+b.entryNo||0)-(+a.entryNo||0));
+  }
+  function balances(){
+    const q=ui.bq.trim().toLowerCase(),G=new Map();
+    rows.forEach(r=>{if(ui.bloc&&r.location!==ui.bloc)return;const k=r.itemNo+'\u0001'+(r.location||'');let g=G.get(k);if(!g){g={item:r.itemNo,loc:r.location||'',desc:r.desc||'',qty:0,rem:0,last:''};G.set(k,g)}
+      g.qty+=num(r.qty);if(r.open===true||/^(yes|true|ใช่|1)$/i.test(String(r.open||'')))g.rem+=num(r.remQty);if((r.postingDate||'')>g.last){g.last=r.postingDate;if(r.desc)g.desc=r.desc}});
+    return [...G.values()].filter(g=>(!q||(g.item+' '+g.desc).toLowerCase().includes(q))&&(!ui.nz||Math.abs(g.qty)>1e-9)).sort((a,b)=>a.item.localeCompare(b.item)||a.loc.localeCompare(b.loc));
+  }
+  function csv(name,head,list){
+    const c=v=>{const t=String(v==null?'':v);return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+    const blob=new Blob(['\ufeff'+[head.map(c).join(',')].concat(list.map(r=>r.map(c).join(','))).join('\n')],{type:'text/csv'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  }
+
+  function render(){
+    const root=document.getElementById('il-root');if(!root)return;
+    if(!rows){root.innerHTML='<p class="meta">กำลังโหลด…</p>';load();return}
+    const canImp=!!(S.isAdmin||S.canWrite);
+    const types=[...new Set(rows.map(r=>r.entryType).filter(Boolean))].sort(),locs=[...new Set(rows.map(r=>r.location).filter(Boolean))].sort();
+    const opt=(arr,v,all)=>'<option value="">'+all+'</option>'+arr.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('');
+    const lastF=(meta&&meta.files||[]).slice(-1)[0];
+    let h='<div class="panel" style="margin-bottom:12px"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">'+
+      '<b>'+rows.length.toLocaleString()+' รายการ</b><span class="meta">'+(lastF?'นำเข้าล่าสุด '+esc(lastF.name)+' · '+thD(String(lastF.at).slice(0,10))+' (+'+(lastF.added||0).toLocaleString()+')':'ยังไม่มีข้อมูล')+'</span>'+
+      (canImp?'<label style="margin-left:auto;display:flex;gap:6px;align-items:center"><span class="meta">นำเข้า Excel (.xlsx/.csv)</span><input type="file" id="il-file" accept=".xlsx,.xls,.csv"></label>':'')+
+      '</div><div id="il-msg" class="meta" style="margin-top:6px">'+(ui.msg?esc(ui.msg)+' · ':'')+(canImp?'เพิ่มอย่างเดียว · รายการที่มี Entry No. ซ้ำจะถูกข้าม ไม่แก้ไขหรือลบของเดิม':'')+'</div></div>'+
+      '<div class="seg" role="tablist" style="display:flex;gap:6px;margin-bottom:10px"><button type="button" data-iltab="mv" aria-pressed="'+(ui.tab==='mv')+'">ค้นหาการเคลื่อนไหว</button><button type="button" data-iltab="bal" aria-pressed="'+(ui.tab==='bal')+'">ยอดคงเหลือตามคลัง</button></div>';
+    if(!rows.length){root.innerHTML=h+'<p class="meta">ยังไม่มีข้อมูล '+(canImp?'เลือกไฟล์ Item Ledger Entries ที่ Export จาก Business Central ด้านบนเพื่อเริ่มต้น':'ให้ผู้ดูแลนำเข้าไฟล์ก่อน')+'</p>';bind();return}
+    const TD='style="padding:6px 8px;border-bottom:1px solid var(--line)"';
+    if(ui.tab==='mv'){
+      const L=filtered(),show=L.slice(0,500);
+      h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:8px">'+
+        '<input id="il-q" placeholder="รหัสสินค้า / ชื่อ / เลขเอกสาร / Serial / Lot" value="'+esc(ui.q)+'" style="grid-column:span 2">'+
+        '<select id="il-type">'+opt(types,ui.type,'ทุกประเภทรายการ')+'</select><select id="il-loc">'+opt(locs,ui.loc,'ทุกคลัง')+'</select>'+
+        '<label class="meta" style="display:flex;flex-direction:column">ตั้งแต่<input type="date" id="il-from" value="'+esc(ui.from)+'"></label><label class="meta" style="display:flex;flex-direction:column">ถึง<input type="date" id="il-to" value="'+esc(ui.to)+'"></label></div>'+
+        '<div class="meta" style="margin-bottom:6px">พบ '+L.length.toLocaleString()+' รายการ'+(L.length>500?' (แสดง 500 รายการล่าสุด)':'')+' · รวมจำนวน '+fmt(L.reduce((s,r)=>s+num(r.qty),0))+' <button type="button" id="il-csv1" style="font-size:.8rem">ส่งออก CSV</button></div>'+
+        '<div style="overflow-x:auto"><table style="width:100%;min-width:1000px;border-collapse:collapse;font-size:.86rem"><thead><tr>'+
+        ['วันที่','ประเภท','เอกสาร','รหัสสินค้า','รายละเอียด','คลัง','จำนวน','คงเหลือ','Serial / Lot','Entry No.'].map(x=>'<th '+TD+' align="left">'+x+'</th>').join('')+'</tr></thead><tbody>'+
+        show.map(r=>'<tr><td '+TD+'>'+esc(thD(r.postingDate))+'</td><td '+TD+'>'+esc(r.entryType||'')+'</td><td '+TD+'>'+esc([r.docType,r.docNo].filter(Boolean).join(' '))+'</td><td '+TD+'><b>'+esc(r.itemNo)+'</b></td><td '+TD+'>'+esc(r.desc||'')+'</td><td '+TD+'>'+esc(r.location||'')+'</td><td '+TD+' align="right" style="color:'+(num(r.qty)<0?'#b42318':'inherit')+'">'+fmt(num(r.qty))+'</td><td '+TD+' align="right">'+(r.remQty!=null?fmt(num(r.remQty)):'')+'</td><td '+TD+'>'+esc([r.serial,r.lot].filter(Boolean).join(' / '))+'</td><td '+TD+'>'+esc(r.entryNo||'')+'</td></tr>').join('')+'</tbody></table></div>';
+    }else{
+      const B=balances();
+      h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:8px"><input id="il-bq" placeholder="รหัสสินค้า / ชื่อสินค้า" value="'+esc(ui.bq)+'" style="grid-column:span 2"><select id="il-bloc">'+opt(locs,ui.bloc,'ทุกคลัง')+'</select><label class="meta" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="il-nz"'+(ui.nz?' checked':'')+'>ซ่อนยอดเป็น 0</label></div>'+
+        '<div class="meta" style="margin-bottom:6px">'+B.length.toLocaleString()+' รายการ (สินค้า × คลัง) · ยอดคงเหลือ = ผลรวมจำนวนเข้า-ออกของทุกรายการที่นำเข้า จะตรงกับ Business Central เมื่อนำเข้าประวัติครบทั้งหมด <button type="button" id="il-csv2" style="font-size:.8rem">ส่งออก CSV</button></div>'+
+        '<div style="overflow-x:auto"><table style="width:100%;min-width:760px;border-collapse:collapse;font-size:.86rem"><thead><tr>'+
+        ['รหัสสินค้า','รายละเอียด','คลัง','ยอดคงเหลือ','เคลื่อนไหวล่าสุด'].map(x=>'<th '+TD+' align="left">'+x+'</th>').join('')+'</tr></thead><tbody>'+
+        B.slice(0,1000).map(g=>'<tr><td '+TD+'><b>'+esc(g.item)+'</b></td><td '+TD+'>'+esc(g.desc)+'</td><td '+TD+'>'+esc(g.loc)+'</td><td '+TD+' align="right" style="font-weight:600;color:'+(g.qty<0?'#b42318':'inherit')+'">'+fmt(g.qty)+'</td><td '+TD+'>'+esc(thD(g.last))+'</td></tr>').join('')+'</tbody></table></div>'+(B.length>1000?'<p class="meta">แสดง 1,000 รายการแรก ใช้ช่องค้นหาเพื่อกรอง</p>':'');
+    }
+    root.innerHTML=h;bind();
+  }
+  function bind(){
+    const root=document.getElementById('il-root');if(!root)return;
+    const f=document.getElementById('il-file');if(f)f.onchange=()=>{const x=f.files[0];if(x)importFile(x);f.value=''};
+    root.querySelectorAll('[data-iltab]').forEach(b=>b.onclick=()=>{ui.tab=b.dataset.iltab;render()});
+    const on=(id,k,ev)=>{const e=document.getElementById(id);if(!e)return;e.addEventListener(ev||'change',()=>{ui[k]=e.type==='checkbox'?e.checked:e.value;clearTimeout(window.__ilT);window.__ilT=setTimeout(()=>{const pos=e.selectionStart;render();const n=document.getElementById(id);if(n&&n.focus&&e.type!=='checkbox'&&e.tagName==='INPUT'){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},ev==='input'?250:0)})};
+    on('il-q','q','input');on('il-type','type');on('il-loc','loc');on('il-from','from');on('il-to','to');on('il-bq','bq','input');on('il-bloc','bloc');on('il-nz','nz');
+    const c1=document.getElementById('il-csv1');if(c1)c1.onclick=()=>csv('item-ledger.csv',['Posting Date','Entry Type','Document Type','Document No.','Item No.','Description','Location Code','Quantity','Remaining Quantity','Serial No.','Lot No.','Entry No.'],filtered().map(r=>[r.postingDate,r.entryType,r.docType,r.docNo,r.itemNo,r.desc,r.location,r.qty,r.remQty,r.serial,r.lot,r.entryNo]));
+    const c2=document.getElementById('il-csv2');if(c2)c2.onclick=()=>csv('item-balance-by-location.csv',['Item No.','Description','Location Code','Balance','Last Posting Date'],balances().map(g=>[g.item,g.desc,g.loc,g.qty,g.last]));
+  }
+  window.renderLedger=render;
 })();
 </script>
 </body></html>
