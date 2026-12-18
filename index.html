@@ -409,7 +409,6 @@ progress{width:100%;accent-color:var(--accent)}
     <nav class="tabs" id="tabs" aria-label="เมนู">
       <a href="#dashboard" data-v="dashboard">ภาพรวมงานบริการลูกค้า</a>
       <a href="#notices" data-v="notices">ประกาศและการแจ้งเตือน <span id="nt-badge" class="pill incomplete" hidden></span></a>
-      <a href="#shift" data-v="shift">ตารางปฏิบัติงาน</a>
       <a href="#intake" data-v="intake">บันทึกรับเรื่องลูกค้า</a>
       <a href="#notes" data-v="notes">บันทึกส่วนตัว</a>
       <a href="#dto" data-v="dto">งานเช่าซื้อ GRAB (DTO)</a>
@@ -479,7 +478,7 @@ progress{width:100%;accent-color:var(--accent)}
     // Grouped top menu. Links keep their data-v/href; only their place on screen changes.
     (function(){
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
-      const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices','shift','chat']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','extfollow','dto','notes']],
+      const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices','chat']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','extfollow','dto','notes']],
         ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','partrev','onsite']],['prod','📦','สินค้าและอะไหล่',['product','parts','laborrate']],
         ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','problems','teamdata','links','manual']],
         ['rep','📈','รายงาน',['repairtrack','kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
@@ -1527,7 +1526,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','shift','repairtrack','partrev','product','intake','notes','dto','forms','search','warranty','laborrate','parts','dealer','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','repairtrack','partrev','product','intake','notes','dto','forms','search','warranty','laborrate','parts','dealer','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1583,14 +1582,13 @@ const RIGHTS={any:'ทุกเคส',own:'เฉพาะเคสที่ต
 const PRESET={
   admin:{menus:MENU_ALL,edit:'any',del:'any',exp:true},
   callcenter:{menus:MENU_ALL.filter(v=>v!=='import'&&v!=='export'),edit:'any',del:'own',exp:false},
-  viewer:{menus:['dashboard','shift','search','warranty','laborrate','partrev','parts','dealer','links','assistant','repair','kb'],edit:'none',del:'none',exp:false}};
+  viewer:{menus:['dashboard','search','warranty','laborrate','partrev','parts','dealer','links','assistant','repair','kb'],edit:'none',del:'none',exp:false}};
 function memberPerm(id){
   const m=S.members[id]||{},role=PRESET[m.role]?m.role:'callcenter',p=PRESET[role];
   const saved=Array.isArray(m.menus)?m.menus.filter(v=>MENU_ALL.includes(v)):null;
   if(saved&&role!=='viewer'&&!saved.includes('forms'))saved.push('forms');
   if(saved&&saved.includes('dashboard')&&!saved.includes('repairtrack'))saved.push('repairtrack');
   if(saved&&saved.includes('parts')&&!saved.includes('partrev'))saved.push('partrev');
-  if(saved&&!saved.includes('shift'))saved.push('shift'); // new page: everyone sees the team schedule
   if(saved&&saved.includes('warranty')&&!saved.includes('laborrate'))saved.push('laborrate'); // new page: whoever sees the warranty calculator sees labor rates
   return {role,menus:saved||p.menus,edit:RIGHTS[m.edit]?m.edit:p.edit,del:RIGHTS[m.del]?m.del:p.del,exp:'exp' in m?!!m.exp:p.exp};
 }
@@ -7573,7 +7571,7 @@ function bind(root){
       const ks=L.map(t=>t.k);if(new Set(ks).size!==ks.length){toast('ตัวย่อกะซ้ำกัน');return}if(!L.length){toast('ต้องมีอย่างน้อย 1 กะ');return}saveTypes(L)}}
 }
 window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.returnValue=''}});
-setTimeout(()=>{try{if(location.hash==='#shift'&&typeof go==='function')go('shift')}catch(e){}},80);
+
 })();
 </script>
 </body></html>
