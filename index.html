@@ -8095,7 +8095,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     shown=true;const o=document.createElement('div');o.id='upd-pop';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
     o.style.cssText='position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px';
     o.innerHTML='<div style="background:var(--surface,#fff);color:var(--ink,#1c232b);border-radius:16px;max-width:600px;width:100%;max-height:86vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.35)">'+
-      '<h3 style="margin:0 0 4px">สวัสดีค่ะ'+(who(S.uid)?' คุณ'+esc(who(S.uid)):'')+' 👋</h3><p style="margin:0 0 4px;font-size:16px">วันนี้มี<b>เมนูใหม่</b>ในแอป ไปลองดูกันนะคะ 🆕</p><p class="meta" style="margin:0 0 10px">กด "ไปดู" เพื่อเปิดเมนูนั้น ดูเสร็จแล้วกด "รับทราบ" ด้านล่าง</p>'+
+      '<h3 style="margin:0 0 4px">สวัสดีค่ะ'+(who(S.uid)?' '+esc(who(S.uid)):'')+' 👋</h3><p style="margin:0 0 4px;font-size:16px">วันนี้มี<b>เมนูใหม่</b>ในแอป ไปลองดูกันนะคะ 🆕</p><p class="meta" style="margin:0 0 10px">กด "ไปดู" เพื่อเปิดเมนูนั้น ดูเสร็จแล้วกด "รับทราบ" ด้านล่าง</p>'+
       todo.map(u=>'<div style="padding:10px 12px;margin:8px 0;border-radius:12px;background:#f2f8f4;border-left:5px solid var(--tone,#0f9145)"><b>'+esc(u.title||'อัปเดต')+'</b> <span class="meta">'+esc(thd(u.at))+(u.byName?' · '+esc(u.byName):'')+'</span>'+
         '<ul style="margin:6px 0 0;padding-left:18px;line-height:1.7">'+(u.items||[]).map(it=>'<li>'+esc(it.text)+(it.view?' <button type="button" class="link" data-updgo="'+esc(it.view)+'" style="font-size:13px">ไปดู ›</button>':'')+'</li>').join('')+'</ul></div>').join('')+
       '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="upd-later">ดูภายหลัง</button><button type="button" class="primary" id="upd-ok">✅ รับทราบ</button></div></div>';
@@ -8119,6 +8119,17 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
       const id='u'+Date.now().toString(36);try{await S.db.doc('updates/'+id).set({title:box.querySelector('#upd-title').value.trim()||'อัปเดตแอป',items,at:new Date().toISOString(),by:S.uid,byName:who(S.uid)});toast('ส่งแจ้งอัปเดตแล้ว ทุกคนจะเห็นตอนเปิดแอป');await loadAll();renderAdmin()}catch(e){toast('ส่งไม่สำเร็จ: '+(e&&e.message||e))}};
   }
   setInterval(check,4000);
+  // แจ้งผู้ดูแลเมื่อมีคนกดรับทราบ (เด้งมุมจอ + เก็บว่าแจ้งแล้ว)
+  let ackBusy=false;
+  setInterval(async()=>{if(ackBusy||typeof S==='undefined'||!S.isAdmin||!S.db||!S.uid)return;ackBusy=true;
+    try{const L=(await S.db.collection('updack').get()).docs.map(d=>({id:d.id,...d.data()}));const key='em-updack-seen-'+S.uid;let seen=null;try{seen=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+      if(seen===null){seen=L.map(x=>x.id)}else{const fresh=L.filter(x=>!seen.includes(x.id)&&x.uid!==S.uid);
+        if(fresh.length){const names=[...new Set(fresh.map(x=>x.name||who(x.uid)))];
+          const t=document.createElement('div');t.style.cssText='position:fixed;right:18px;top:80px;z-index:10002;max-width:360px;background:#0f9145;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer';
+          t.innerHTML='<b>✅ รับทราบอัปเดตแล้ว</b><div style="margin-top:4px">'+esc(names.join(', '))+'</div><div style="font-size:12px;opacity:.85;margin-top:4px">กดเพื่อดูรายชื่อทั้งหมด · ประกาศและการแจ้งเตือน</div>';
+          t.onclick=()=>{t.remove();go('notices');setTimeout(()=>{const d=document.querySelector('#upd-admin details');if(d){d.open=true;d.scrollIntoView({block:'start'})}},400)};document.body.appendChild(t);setTimeout(()=>t.remove(),20000);
+          seen=seen.concat(fresh.map(x=>x.id));A=L;renderAdmin()}}
+      try{localStorage.setItem(key,JSON.stringify(seen))}catch(e){}}catch(e){}ackBusy=false},60000);
   window.renderUpdAdmin=async()=>{if(!U&&S.db){try{await loadAll()}catch(e){}}renderAdmin()};
 })();
 </script>
