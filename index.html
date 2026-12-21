@@ -414,6 +414,7 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#intake" data-v="intake">บันทึกรับเรื่องลูกค้า</a>
       <a href="#notes" data-v="notes">บันทึกส่วนตัว</a>
       <a href="#dto" data-v="dto">งานเช่าซื้อ GRAB (DTO)</a>
+      <a href="#complaint" data-v="complaint">ข้อร้องเรียน</a>
       <a href="#forms" data-v="forms">แบบฟอร์มนัดหมาย</a>
       <a href="#search" data-v="search">ค้นหาประวัติลูกค้า</a>
       <a href="#warranty" data-v="warranty">ตรวจสอบเงื่อนไขการรับประกัน</a>
@@ -479,7 +480,7 @@ progress{width:100%;accent-color:var(--accent)}
     // Grouped top menu. Links keep their data-v/href; only their place on screen changes.
     (function(){
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
-      const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices','chat']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','extfollow','dto','notes']],
+      const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices','chat']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','extfollow','dto','complaint','notes']],
         ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite']],['prod','📦','สินค้าและอะไหล่',['product','parts','ledger']],
         ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','problems','teamdata','links','manual']],
         ['rep','📈','รายงาน',['repairtrack','kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
@@ -806,6 +807,11 @@ a{transition:color .12s}
   </section>
 
   <!-- NOTES -->
+  <section id="v-complaint" hidden>
+    <h2>ข้อร้องเรียน</h2>
+    <p class="sub">บันทึกข้อร้องเรียนของลูกค้าผ่านแบบฟอร์ม Google Form · <a href="https://docs.google.com/forms/d/e/1FAIpQLSfzPOt1_nwJeTqPymRzK7zF_kXoSab8STixqK48j8jpIBMy_Q/viewform" target="_blank" rel="noopener">เปิดแบบฟอร์มในแท็บใหม่ ↗</a></p>
+    <div id="cp-wrap" style="border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)"><p class="meta" style="padding:14px">กำลังโหลดแบบฟอร์ม…</p></div>
+  </section>
   <section id="v-notes" hidden>
     <h2>บันทึกส่วนตัว</h2>
     <p class="sub">โน้ตของคุณคนเดียว เก็บในเครื่อง/เบราว์เซอร์ที่ใช้อยู่ (ไม่ซิงค์ข้ามเครื่อง) ระบบลงเวลาที่บันทึกให้อัตโนมัติ ไม่ต้องใส่หัวข้อก็บันทึกได้ ตั้งเวลาเตือนได้ (ไม่บังคับ) ระบบจะแจ้งเตือนเมื่อเปิดแอปอยู่และถึงเวลา</p>
@@ -1534,7 +1540,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','repairtrack','product','intake','notes','dto','forms','search','warranty','parts','ledger','dealer','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','repairtrack','product','intake','notes','dto','complaint','forms','search','warranty','parts','ledger','dealer','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1596,7 +1602,8 @@ function memberPerm(id){
   const saved=Array.isArray(m.menus)?m.menus.filter(v=>MENU_ALL.includes(v)):null;
   if(saved&&role!=='viewer'&&!saved.includes('forms'))saved.push('forms');
   if(saved&&saved.includes('dashboard')&&!saved.includes('repairtrack'))saved.push('repairtrack');
-  if(saved&&saved.includes('parts')&&!saved.includes('ledger'))saved.push('ledger'); // new page: whoever sees parts prices sees item ledger entries
+  if(saved&&saved.includes('parts')&&!saved.includes('ledger'))saved.push('ledger');
+  if(saved&&saved.includes('intake')&&!saved.includes('complaint'))saved.push('complaint'); // new page: whoever records customer cases can file complaints // new page: whoever sees parts prices sees item ledger entries
   return {role,menus:saved||p.menus,edit:RIGHTS[m.edit]?m.edit:p.edit,del:RIGHTS[m.del]?m.del:p.del,exp:'exp' in m?!!m.exp:p.exp};
 }
 function myPerm(){
@@ -6771,6 +6778,7 @@ function refresh(viewOnly){
   if(S.view==='laborrate'&&window.renderLaborRate)window.renderLaborRate();
   if(S.view==='partrev'&&window.renderPartRev)window.renderPartRev();
   if(S.view==='ledger'&&window.renderLedger)window.renderLedger();
+  if(S.view==='complaint'){const w=document.getElementById('cp-wrap');if(w&&!w.querySelector('iframe'))w.innerHTML='<iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfzPOt1_nwJeTqPymRzK7zF_kXoSab8STixqK48j8jpIBMy_Q/viewform?embedded=true" title="แบบฟอร์มข้อร้องเรียน" style="display:block;width:100%;height:1400px;border:0" loading="lazy">กำลังโหลด…</iframe>'}
   if(S.view==='shift'&&window.renderShift)window.renderShift();
   if(S.view==='repairtrack'&&window.renderRepairTrack)window.renderRepairTrack();
   if(S.view==='intake'){renderSaved();try{renderDashboard()}catch(e){}}
