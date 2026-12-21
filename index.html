@@ -7311,7 +7311,7 @@ function openDock(){const p=panel();if(!p)return;home=home||document.getElementB
   const L=document.getElementById('ch-list');setTimeout(()=>{if(L)L.scrollTop=L.scrollHeight;const i=document.getElementById('ch-in');if(i)i.focus()},150)}
 function closeDock(){const p=document.querySelector('#ch-dock .bd > .panel');if(p&&home){const h=home.querySelector('h2,.sub');home.appendChild(p)}window.__chDock=false;if(dock)dock.hidden=true}
 setInterval(()=>{try{
-  const ok=typeof S!=='undefined'&&S.uid&&!!document.getElementById('v-chat')&&!!document.querySelector('#tabs a[data-v="chat"]'); // เมนูห้องสนทนาทีมถูกซ่อนแล้ว = ไม่แสดงปุ่มแชทลอยif(!ok){if(fab)fab.hidden=true;return}
+  const ok=typeof S!=='undefined'&&S.uid&&!!document.getElementById('v-chat')&&!!document.querySelector('#tabs a[data-v="chat"]');if(!ok){if(fab)fab.hidden=true;return} // ซ่อนเมนูห้องสนทนาทีมแล้ว = ไม่แสดงปุ่มแชทลอย
   build();const onPage=S.view==='chat';if(onPage&&window.__chDock)closeDock();
   fab.hidden=onPage;
   const a=document.querySelector('#tabs a[data-v="chat"]'),n=a&&a.dataset.badge?a.dataset.badge:'';const b=fab.querySelector('.n');
