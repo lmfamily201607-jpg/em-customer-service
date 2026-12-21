@@ -167,7 +167,8 @@
       const { data } = await sb.from('profiles').select('id,name,email').in('id', ids);
       const o = {}; (data || []).forEach((r) => { o[r.id] = { name: r.name || r.email }; }); return o;
     },
-    async approve(id) { const { error } = await sb.rpc('set_level', { uid: id, lvl: 'interact' }); if (error) throw errOf(error); }
+    async approve(id) { const { error } = await sb.rpc('set_level', { uid: id, lvl: 'interact' }); if (error) throw errOf(error); },
+    async revoke(id) { const { error } = await sb.rpc('set_level', { uid: id, lvl: 'none' }); if (error) throw errOf(error); } // ปิดสิทธิ์เข้าแอป (ใช้ตอนลบผู้ใช้)
   };
 
   const downloads = {
