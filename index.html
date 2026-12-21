@@ -432,7 +432,6 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#kb" data-v="kb">คลังข้อมูลอ้างอิง</a>
       <a href="#videos" data-v="videos">วิดีโอแนะนำ</a>
       <a href="#replyguide" data-v="replyguide">แนวทางการตอบคำถามลูกค้า</a>
-      <a href="#problems" data-v="problems">ปัญหาและแนวทางแก้ไข</a>
       <a href="#manual" data-v="manual">คู่มือการใช้งาน</a>
       <a href="#import" data-v="import">นำเข้าข้อมูล</a>
       <a href="#kpi" data-v="kpi" hidden>KPI รายบุคคล</a>
@@ -480,7 +479,7 @@ progress{width:100%;accent-color:var(--accent)}
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
       const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','dto','complaint']],
         ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite','srlabor']],['prod','📦','สินค้าและอะไหล่',['product','parts','ledger']],
-        ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','videos','problems','teamdata','links','manual']],
+        ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','videos','teamdata','links','manual']],
         ['rep','📈','รายงาน',['kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
       // any menu not in the plan above is kept in its own group so nothing is lost
@@ -1548,7 +1547,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','teamdata','onsite','repair','advice','followup','export','kb','videos','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','teamdata','onsite','repair','advice','followup','export','kb','videos','replyguide','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -2680,7 +2679,7 @@ $('#lk-form').addEventListener('submit',e=>{
 
 /* ---------- team reference topics ---------- */
 function renderTopics(){
-  const T=S.topics.filter(x=>x.id!=='ggrabdto');
+  const T=S.topics.filter(x=>x.id!=='ggrabdto'&&!(window.topicMoved&&topicMoved(x))); // ตารางที่ย้ายไปแสดงในเมนูอื่นแล้ว ไม่แสดงซ้ำที่นี่
   if(!T.find(t=>t.id===S.topic))S.topic=T[0]?.id||null;
   const t=T.find(x=>x.id===S.topic);
   // side list grouped by source file (a select on phones)
@@ -6794,6 +6793,7 @@ function refresh(viewOnly){
   if(S.view==='teamdata')renderTopics();if(S.view==='onsite')renderOnsite();if(S.view==='kpirep')renderKrep();if(S.view==='kpidash')renderKd();
   if(S.view==='export'){renderExport();renderRemovals()}
   if(S.view==='kb')renderKB();
+  if(window.renderTopicHome)window.renderTopicHome(S.view);
   if(S.view==='replyguide'&&window.renderAsQA)window.renderAsQA();
   if(S.view==='videos'&&window.renderVideos)window.renderVideos();
   if(S.view==='import')renderImport();
@@ -7954,6 +7954,58 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const nb=document.getElementById('qa-new');if(nb)nb.onclick=()=>{if(typeof kbEdit==='function'){go('kb');kbEdit(null);const r=document.getElementById('kb-ref');if(r&&!r.value)r.value='Q&A'}};
   }
   window.renderAsQA=render;
+})();
+</script>
+<script>
+/* กระจายข้อมูลทีม: แสดงตารางในเมนูที่เกี่ยวข้อง (ข้อมูลยังอยู่ที่ topics เหมือนเดิม ผู้ช่วยค้นได้ตามปกติ) */
+(function(){
+  const nt=s=>String(s||'').replace(/\s+/g,' ').trim();
+  const HOME={
+    product:{t:'ข้อมูลทีม: สเปกรุ่นรถ แบตเตอรี่ ที่ชาร์จ',ph:'ค้นหารุ่น เช่น NATION, LEGEND, 48V',l:['รูปจักรยานไฟฟ้า','รูปมอไซค์','SKU แบต','สรุปข้อมูลที่ชาร์จ']},
+    warranty:{t:'ค้นหาเลขตัวถัง (VIN) → รุ่นรถ / วันที่ขาย',ph:'พิมพ์เลข VIN หรือเลขมอเตอร์',l:['Description Serial','VIN - รถกรณีลูกค้าไม่ถ่ายเลขตัว','VehicleSales'],open:true},
+    parts:{t:'ข้อมูลทีม: อะไหล่ใช้ร่วมกัน',ph:'ค้นหาอะไหล่ หรือรุ่น',l:['Remember (อะไหล่ใช้ร่วมกัน)']},
+    onsite:{t:'ข้อมูลทีม: อัตรางาน Onsite และค่าขนส่ง',ph:'ค้นหาประเภทงาน หรือพื้นที่',l:['ตารางเช็ก ONSITE','ค่าขนส่ง']},
+    dealer:{t:'ข้อมูลทีม: จุดชาร์จ EM Changer',ph:'ค้นหาสถานที่',l:['EM Changer']},
+    complaint:{t:'ข้อมูลทีม: ประวัติเคสร้องเรียน (Complaint Case)',ph:'ค้นหาชื่อลูกค้า เลขทิกเก็ต ประเภท',l:['Complaint Case']},
+    repair:{t:'ข้อมูลทีม: ประเภทข้อบกพร่องและผลการแก้ไข',ph:'ค้นหาอาการ หรือผลการแก้ไข',l:['ประเภทข้อบกพร่องและผลการแก้ไข']},
+    manual:{t:'ข้อมูลทีม: ขั้นตอนการทำงาน CS (Workflow)',ph:'ค้นหาขั้นตอน',l:['CS Workflow','Remember']},
+    kpidash:{t:'ข้อมูลทีม: รายงานและบันทึกเดิม',ph:'ค้นหาเลขเคส ชื่อ สาขา',l:['เปิดเคส','Export','ZAPPI REPORT','สรุปรายงาน (Summary)']}
+  };
+  const MOVED=new Set();Object.values(HOME).forEach(h=>h.l.forEach(x=>MOVED.add(nt(x))));
+  window.topicMoved=t=>MOVED.has(nt(t&&t.title));
+  const UI={};
+  const tops=h=>h.l.map(n=>(S.topics||[]).find(t=>nt(t.title)===nt(n))).filter(Boolean);
+  const isUrl=v=>/^https?:\/\/\S+$/.test(String(v).trim());
+  const cell=v=>{const t=String(v==null?'':v);return isUrl(t)?'<a href="'+esc(t.trim())+'" target="_blank" rel="noopener">ลิงก์</a>':esc(t)};
+  function table(t,rows,max){
+    const cols=(t.cols||[]).map((c,i)=>nt(c)||'');const keep=cols.map((c,i)=>c||rows.some(r=>String(r[i]==null?'':r[i]).trim()));
+    const TD='style="padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:pre-wrap"';
+    return '<div style="overflow:auto;max-height:480px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead style="position:sticky;top:0;background:var(--surface)"><tr>'+cols.map((c,i)=>keep[i]?'<th '+TD+' align="left">'+esc(c)+'</th>':'').join('')+'</tr></thead><tbody>'+
+      rows.slice(0,max).map(r=>'<tr>'+cols.map((c,i)=>keep[i]?'<td '+TD+'>'+cell(r[i])+'</td>':'').join('')+'</tr>').join('')+'</tbody></table></div>'+(rows.length>max?'<div class="meta" style="margin-top:4px">แสดง '+max+' จาก '+rows.length.toLocaleString()+' แถว พิมพ์ค้นหาเพื่อหาแถวที่ต้องการ</div>':'');
+  }
+  function body(v){
+    const h=HOME[v],u=UI[v],T=tops(h),box=document.getElementById('th-'+v+'-b');if(!box)return;
+    const w=u.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if(w.length){let out='';T.forEach(t=>{const m=t.rows.filter(r=>{const s=r.join(' ').toLowerCase();return w.every(x=>s.includes(x))});if(m.length)out+='<h4 style="margin:10px 0 4px">'+esc(nt(t.title))+' <span class="meta">พบ '+m.length+'</span></h4>'+table(t,m,50)});box.innerHTML=out||'<p class="meta">ไม่พบข้อมูลที่ตรงกับ "'+esc(u.q)+'"</p>';return}
+    const t=T.find(x=>x.id===u.tab)||T[0];box.innerHTML=t?table(t,t.rows,200):'';
+  }
+  window.renderTopicHome=function(v){
+    const h=HOME[v];if(!h||typeof S==='undefined')return;const sec=document.getElementById('v-'+v);if(!sec)return;
+    const T=tops(h);if(!T.length)return;
+    const sig=T.map(t=>t.id+':'+t.rows.length).join('|');let el=document.getElementById('th-'+v);
+    if(el&&el.dataset.sig===sig)return;
+    UI[v]=UI[v]||{q:'',tab:T[0].id};if(!T.find(t=>t.id===UI[v].tab))UI[v].tab=T[0].id;
+    const wasOpen=el?el.open:!!h.open;
+    if(!el){el=document.createElement('details');el.id='th-'+v;el.className='panel';el.style.marginTop='16px';sec.appendChild(el)}
+    el.dataset.sig=sig;el.open=wasOpen;
+    el.innerHTML='<summary style="cursor:pointer;font-weight:700">📋 '+esc(h.t)+' <span class="meta" style="font-weight:400">('+T.map(t=>esc(nt(t.title))+' '+t.rows.length.toLocaleString()).join(' · ')+')</span></summary>'+
+      '<div style="margin-top:10px"><input type="search" id="th-'+v+'-q" placeholder="'+esc(h.ph)+'" value="'+esc(UI[v].q)+'" style="width:100%;margin-bottom:8px">'+
+      (T.length>1?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+T.map(t=>'<button type="button" data-thtab="'+esc(t.id)+'" aria-pressed="'+(t.id===UI[v].tab)+'" style="font-size:13px;padding:4px 11px">'+esc(nt(t.title))+'</button>').join('')+'</div>':'')+
+      '<div id="th-'+v+'-b"></div><p class="meta" style="margin:6px 0 0">ที่มา: เมนูข้อมูลทีม ('+esc([...new Set(T.map(t=>t.file).filter(Boolean))].join(', '))+')</p></div>';
+    const qi=el.querySelector('#th-'+v+'-q');qi.oninput=()=>{UI[v].q=qi.value;clearTimeout(window['__thT'+v]);window['__thT'+v]=setTimeout(()=>body(v),200)};
+    el.querySelectorAll('[data-thtab]').forEach(b=>b.onclick=()=>{UI[v].tab=b.dataset.thtab;UI[v].q='';qi.value='';el.querySelectorAll('[data-thtab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));body(v)});
+    body(v);
+  };
 })();
 </script>
 </body></html>
