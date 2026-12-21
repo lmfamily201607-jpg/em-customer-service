@@ -7813,7 +7813,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   const num=v=>{if(typeof v==='number')return v;const n=parseFloat(T(v).replace(/,/g,''));return isFinite(n)?n:null};
   const kR=r=>[r.cat,r.item,r.price,r.note||''].join('|'),kN=r=>[r.item,r.price,r.note||''].join('|');
   async function load(force){
-    if(loading||(D&&!force)||typeof S==='undefined'||!S.db)return;loading=true;
+    if(loading||(D&&!force)||typeof S==='undefined'||!S.db||!S.uid)return;loading=true; // รอล็อกอินก่อน ไม่งั้นได้ข้อมูลว่าง
     try{const d=await S.db.doc('srlabor/data').get();D=d.exists?d.data():{};}catch(e){D=D||{};toast&&toast('โหลดค่าแรง Showroom ไม่สำเร็จ: '+(e&&e.message||e))}
     D.rows=D.rows||[];D.notes=D.notes||[];D.files=D.files||[];D.cats=D.cats||[];loading=false;render();
   }
@@ -7892,7 +7892,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const q=document.getElementById('sr-q');if(q)q.oninput=()=>{ui.q=q.value;clearTimeout(window.__srT);window.__srT=setTimeout(()=>{render();const e=document.getElementById('sr-q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)};
     const c=document.getElementById('sr-csv');if(c)c.onclick=exportCsv;
   }
-  window.renderSrLabor=render;
+  window.renderSrLabor=()=>{if(!loading)D=null;render()}; // เปิดเมนูทุกครั้งโหลดข้อมูลล่าสุด
 })();
 </script>
 </body></html>
