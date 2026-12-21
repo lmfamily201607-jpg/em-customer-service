@@ -430,6 +430,7 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#advice" data-v="advice">แนวทางแก้ไขอาการเสียเบื้องต้น</a>
       <a href="#export" data-v="export">ส่งออกข้อมูล</a>
       <a href="#kb" data-v="kb">คลังข้อมูลอ้างอิง</a>
+      <a href="#videos" data-v="videos">วิดีโอแนะนำ</a>
       <a href="#replyguide" data-v="replyguide">แนวทางการตอบคำถามลูกค้า</a>
       <a href="#problems" data-v="problems">ปัญหาและแนวทางแก้ไข</a>
       <a href="#manual" data-v="manual">คู่มือการใช้งาน</a>
@@ -479,7 +480,7 @@ progress{width:100%;accent-color:var(--accent)}
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
       const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','dto','complaint']],
         ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite','srlabor']],['prod','📦','สินค้าและอะไหล่',['product','parts','ledger']],
-        ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','problems','teamdata','links','manual']],
+        ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','videos','problems','teamdata','links','manual']],
         ['rep','📈','รายงาน',['kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
       // any menu not in the plan above is kept in its own group so nothing is lost
@@ -1067,6 +1068,11 @@ a{transition:color .12s}
   </section>
 
   <!-- Knowledge base -->
+  <section id="v-videos" hidden>
+    <h2>วิดีโอแนะนำ</h2>
+    <p class="sub">วิดีโอแนะนำสินค้า การใช้งาน และการดูแลรถ · กดคัดลอกลิงก์เพื่อส่งให้ลูกค้าได้ทันที</p>
+    <div id="vd-root"><p class="meta">กำลังโหลด…</p></div>
+  </section>
   <section id="v-kb" hidden>
     <h2>คลังข้อมูลอ้างอิง</h2>
     <p class="sub" id="kb-sub"></p>
@@ -1542,7 +1548,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','teamdata','onsite','repair','advice','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','teamdata','onsite','repair','advice','followup','export','kb','videos','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1598,12 +1604,13 @@ const RIGHTS={any:'ทุกเคส',own:'เฉพาะเคสที่ต
 const PRESET={
   admin:{menus:MENU_ALL,edit:'any',del:'any',exp:true},
   callcenter:{menus:MENU_ALL.filter(v=>v!=='import'&&v!=='export'),edit:'any',del:'own',exp:false},
-  viewer:{menus:['dashboard','search','warranty','parts','ledger','srlabor','dealer','links','assistant','repair','kb'],edit:'none',del:'none',exp:false}};
+  viewer:{menus:['dashboard','search','warranty','parts','ledger','srlabor','dealer','links','assistant','repair','kb','videos'],edit:'none',del:'none',exp:false}};
 function memberPerm(id){
   const m=S.members[id]||{},role=PRESET[m.role]?m.role:'callcenter',p=PRESET[role];
   const saved=Array.isArray(m.menus)?m.menus.filter(v=>MENU_ALL.includes(v)):null;
   if(saved&&role!=='viewer'&&!saved.includes('forms'))saved.push('forms');
   if(saved&&saved.includes('intake')&&!saved.includes('complaint'))saved.push('complaint'); // new page: whoever records customer cases can file complaints
+  if(saved&&saved.includes('kb')&&!saved.includes('videos'))saved.push('videos');
   if(saved&&saved.includes('repair')&&!saved.includes('srlabor'))saved.push('srlabor'); // new page: showroom labor rates for whoever sees repair work
   if(saved&&saved.includes('parts')&&!saved.includes('ledger'))saved.push('ledger'); // new page: whoever sees parts prices sees item ledger entries
   return {role,menus:saved||p.menus,edit:RIGHTS[m.edit]?m.edit:p.edit,del:RIGHTS[m.del]?m.del:p.del,exp:'exp' in m?!!m.exp:p.exp};
@@ -3068,11 +3075,12 @@ $('#x-xlsx').onclick=()=>{
 
 /* ---------- knowledge base ---------- */
 function renderKB(){
-  $('#kb-count').textContent=`(${S.kb.length})`;
+  $('#kb-count').textContent=`(${S.kb.filter(k=>!(window.isVidKb&&isVidKb(k))).length})`;
   $('#kb-form').hidden=!S.isAdmin;
   $('#kb-sub').textContent='ข้อมูลที่ EM MOTOR อนุมัติให้ผู้ช่วยใช้ตอบคำถาม รวมคำถาม-คำตอบมาตรฐานที่นำเข้าจากชีต Q&A '+(S.isAdmin?'คุณเป็นผู้ดูแลระบบ จึงเพิ่มและแก้ไขได้':'เฉพาะผู้ดูแลระบบเพิ่มหรือแก้ไขได้');
   const q=$('#kb-q').value.trim().toLowerCase();
-  const list=q?S.kb.filter(k=>(k.title+' '+k.content+' '+(k.cat||'')).toLowerCase().includes(q)):S.kb;
+  const KBL=S.kb.filter(k=>!(window.isVidKb&&isVidKb(k))); // วิดีโอแยกไปเมนูวิดีโอแนะนำ
+  const list=q?KBL.filter(k=>(k.title+' '+k.content+' '+(k.cat||'')).toLowerCase().includes(q)):KBL;
   $('#kb-list').innerHTML=list.length?list.map(k=>`<div class="kb-item"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">${k.cat?`<span class="tag">${esc(k.cat)}</span>`:''}<b>${esc(k.title)}</b>
     ${S.isAdmin?`<button class="link" data-kb="${esc(k.id)}">แก้ไข</button>`:''}</div><div class="meta">${esc(k.ref||'ไม่ระบุแหล่งที่มา')}</div><p>${esc(k.content)}</p></div>`).join('')
     :`<div class="empty">${S.kb.length?'ไม่พบรายการที่ตรงกับคำค้น':`ยังไม่มีข้อมูลอ้างอิง ${S.isAdmin?'นำเข้าชีต Q&A ในเมนูนำเข้าข้อมูล หรือเพิ่มเองด้วยฟอร์มด้านข้าง':'ให้ผู้ดูแลระบบนำเข้าหรือเพิ่มเอกสารที่อนุมัติแล้ว'}`}</div>`;
@@ -6790,6 +6798,7 @@ function refresh(viewOnly){
   if(S.view==='teamdata')renderTopics();if(S.view==='onsite')renderOnsite();if(S.view==='kpirep')renderKrep();if(S.view==='kpidash')renderKd();
   if(S.view==='export'){renderExport();renderRemovals()}
   if(S.view==='kb')renderKB();
+  if(S.view==='videos'&&window.renderVideos)window.renderVideos();
   if(S.view==='import')renderImport();
   if(S.view==='forms')renderForms();
   if(S.view==='kpi')renderKpi();
@@ -7888,6 +7897,37 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const c=document.getElementById('sr-csv');if(c)c.onclick=exportCsv;
   }
   window.renderSrLabor=()=>{if(!loading)D=null;render()}; // เปิดเมนูทุกครั้งโหลดข้อมูลล่าสุด
+})();
+</script>
+<script>
+/* วิดีโอแนะนำ: แสดงรายการในคลังข้อมูลอ้างอิงที่เป็นลิงก์ YouTube (ข้อมูลยังอยู่ที่ kb เหมือนเดิม ผู้ช่วยตอบคำถามยังใช้ได้) */
+(function(){
+  const yid=u=>{const m=String(u||'').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:''};
+  window.isVidKb=k=>{const c=String(k&&k.content||'');return /youtu\.?be/i.test(c)&&c.replace(/https?:\/\/\S+/g,'').trim().length<40};
+  let ui={q:'',cat:''};
+  function render(){
+    const root=document.getElementById('vd-root');if(!root||typeof S==='undefined')return;
+    const all=(S.kb||[]).filter(isVidKb).map(k=>({k,url:(String(k.content).match(/https?:\/\/\S+/)||[''])[0]}));
+    const cats=[...new Set(all.map(v=>v.k.cat||'อื่น ๆ'))];if(ui.cat&&!cats.includes(ui.cat))ui.cat='';
+    const q=ui.q.trim().toLowerCase();
+    const L=all.filter(v=>(!ui.cat||(v.k.cat||'อื่น ๆ')===ui.cat)&&(!q||(v.k.title+' '+(v.k.cat||'')).toLowerCase().includes(q)));
+    let h='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+['',...cats].map(c=>'<button type="button" data-vdcat="'+esc(c)+'" aria-pressed="'+(ui.cat===c)+'">'+(c?esc(c)+' ('+all.filter(v=>(v.k.cat||'อื่น ๆ')===c).length+')':'ทั้งหมด ('+all.length+')')+'</button>').join('')+'</div>'+
+      '<input id="vd-q" type="search" placeholder="ค้นหาวิดีโอ เช่น ECO X2, ล้างรถ, รถดับ" value="'+esc(ui.q)+'" style="width:100%;margin-bottom:10px">';
+    if(S.isAdmin)h+='<details style="margin-bottom:12px"><summary class="link" style="cursor:pointer">+ เพิ่มวิดีโอ</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:8px"><input id="vd-t" placeholder="ชื่อวิดีโอ เช่น ECO X2 แนะนำการใช้งาน"><input id="vd-c" list="vd-cats" placeholder="หมวด เช่น รถจักรยาน"><datalist id="vd-cats">'+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</datalist><input id="vd-u" placeholder="ลิงก์ YouTube"><button type="button" class="primary" id="vd-add">บันทึก</button></div></details>';
+    h+=!L.length?'<p class="meta">'+(all.length?'ไม่พบวิดีโอที่ตรงกับคำค้น':'ยังไม่มีวิดีโอ')+'</p>':'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">'+L.map(v=>{const id=yid(v.url);return '<div class="panel" style="padding:0;overflow:hidden;display:flex;flex-direction:column">'+
+      '<a href="'+esc(v.url)+'" target="_blank" rel="noopener" style="display:block;position:relative;aspect-ratio:16/9;background:#111">'+(id?'<img src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block">':'')+'<span style="position:absolute;inset:0;display:grid;place-items:center;font-size:34px;color:#fff;text-shadow:0 2px 8px #0008">▶</span></a>'+
+      '<div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1"><span class="tag" style="align-self:flex-start">'+esc(v.k.cat||'อื่น ๆ')+'</span><b>'+esc(v.k.title)+'</b>'+
+      '<div style="display:flex;gap:10px;margin-top:auto;flex-wrap:wrap"><a href="'+esc(v.url)+'" target="_blank" rel="noopener">เปิดดู</a><button type="button" class="link" data-copy="'+esc(v.url)+'">คัดลอกลิงก์</button>'+(S.isAdmin?'<button type="button" class="link" data-vded="'+esc(v.k.id)+'">แก้ไข</button>':'')+'</div></div></div>'}).join('')+'</div>';
+    root.innerHTML=h;
+    root.querySelectorAll('[data-vdcat]').forEach(b=>b.onclick=()=>{ui.cat=b.dataset.vdcat;render()});
+    const qi=document.getElementById('vd-q');qi.oninput=()=>{ui.q=qi.value;clearTimeout(window.__vdT);window.__vdT=setTimeout(()=>{render();const e=document.getElementById('vd-q');e.focus();e.setSelectionRange(e.value.length,e.value.length)},250)};
+    root.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast('คัดลอกลิงก์แล้ว')}catch(e){prompt('คัดลอกลิงก์นี้',b.dataset.copy)}});
+    root.querySelectorAll('[data-vded]').forEach(b=>b.onclick=()=>{const k=S.kb.find(x=>x.id===b.dataset.vded);if(k&&typeof kbEdit==='function'){go('kb');kbEdit(k)}});
+    const ad=document.getElementById('vd-add');if(ad)ad.onclick=async()=>{const t=document.getElementById('vd-t').value.trim(),c=document.getElementById('vd-c').value.trim(),u=document.getElementById('vd-u').value.trim();
+      if(!t||!yid(u)){toast('ใส่ชื่อวิดีโอ และลิงก์ YouTube ให้ถูกต้อง');return}
+      try{const now=new Date().toISOString();await S.db.collection('kb').add({title:t,content:u,cat:c,ref:'เพิ่มจากเมนูวิดีโอแนะนำ',source:'qa',createdAt:now,updatedAt:now,updatedBy:S.uid});toast('เพิ่มวิดีโอแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ: '+(e&&e.message||e))}};
+  }
+  window.renderVideos=render;
 })();
 </script>
 </body></html>
