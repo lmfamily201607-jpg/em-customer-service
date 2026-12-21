@@ -412,7 +412,6 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#dashboard" data-v="dashboard">ภาพรวมงานบริการลูกค้า</a>
       <a href="#notices" data-v="notices">ประกาศและการแจ้งเตือน <span id="nt-badge" class="pill incomplete" hidden></span></a>
       <a href="#intake" data-v="intake">บันทึกรับเรื่องลูกค้า</a>
-      <a href="#notes" data-v="notes">บันทึกส่วนตัว</a>
       <a href="#dto" data-v="dto">งานเช่าซื้อ GRAB (DTO)</a>
       <a href="#complaint" data-v="complaint">ข้อร้องเรียน</a>
       <a href="#forms" data-v="forms">แบบฟอร์มนัดหมาย</a>
@@ -429,7 +428,6 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#srlabor" data-v="srlabor">ค่าแรง Showroom</a>
       <a href="#repair" data-v="repair">วิเคราะห์อาการเสีย</a>
       <a href="#advice" data-v="advice">แนวทางแก้ไขอาการเสียเบื้องต้น</a>
-      <a href="#chat" data-v="chat">ห้องสนทนาทีม</a>
       <a href="#export" data-v="export">ส่งออกข้อมูล</a>
       <a href="#kb" data-v="kb">คลังข้อมูลอ้างอิง</a>
       <a href="#replyguide" data-v="replyguide">แนวทางการตอบคำถามลูกค้า</a>
@@ -480,7 +478,7 @@ progress{width:100%;accent-color:var(--accent)}
     // Grouped top menu. Links keep their data-v/href; only their place on screen changes.
     (function(){
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
-      const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices','chat']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','dto','complaint','notes']],
+      const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','dto','complaint']],
         ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite','srlabor']],['prod','📦','สินค้าและอะไหล่',['product','parts','ledger']],
         ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','problems','teamdata','links','manual']],
         ['rep','📈','รายงาน',['repairtrack','kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
@@ -1545,7 +1543,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','repairtrack','product','intake','notes','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','repairtrack','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','teamdata','onsite','repair','advice','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1615,7 +1613,7 @@ function memberPerm(id){
 function myPerm(){
   if(S.isAdmin)return {role:'admin',menus:[...MENU_ALL,'kpi','users'],edit:'any',del:'any',exp:true};
   const p=memberPerm(S.uid);
-  p.menus=p.menus.filter(v=>!ADMIN_ONLY.includes(v));if(!p.menus.length)p.menus=['dashboard'];if(!p.menus.includes('notices'))p.menus.push('notices');if(!p.menus.includes('product'))p.menus.push('product');if(!p.menus.includes('dto'))p.menus.push('dto');if(!p.menus.includes('notes'))p.menus.push('notes');if(p.menus.includes('assistant')&&!p.menus.includes('teamdata'))p.menus.push('teamdata');if(p.menus.includes('parts')&&!p.menus.includes('onsite'))p.menus.push('onsite');if(p.menus.includes('repair')&&!p.menus.includes('advice'))p.menus.push('advice');if(!p.menus.includes('chat'))p.menus.push('chat');if(!p.menus.includes('followup'))p.menus.push('followup');
+  p.menus=p.menus.filter(v=>!ADMIN_ONLY.includes(v));if(!p.menus.length)p.menus=['dashboard'];if(!p.menus.includes('notices'))p.menus.push('notices');if(!p.menus.includes('product'))p.menus.push('product');if(!p.menus.includes('dto'))p.menus.push('dto');if(p.menus.includes('assistant')&&!p.menus.includes('teamdata'))p.menus.push('teamdata');if(p.menus.includes('parts')&&!p.menus.includes('onsite'))p.menus.push('onsite');if(p.menus.includes('repair')&&!p.menus.includes('advice'))p.menus.push('advice');if(!p.menus.includes('followup'))p.menus.push('followup');
   if(p.exp&&!p.menus.includes('export'))p.menus.push('export');
   if(!S.canWrite){p.edit='none';p.del='none'}
   return p;
@@ -7313,7 +7311,7 @@ function openDock(){const p=panel();if(!p)return;home=home||document.getElementB
   const L=document.getElementById('ch-list');setTimeout(()=>{if(L)L.scrollTop=L.scrollHeight;const i=document.getElementById('ch-in');if(i)i.focus()},150)}
 function closeDock(){const p=document.querySelector('#ch-dock .bd > .panel');if(p&&home){const h=home.querySelector('h2,.sub');home.appendChild(p)}window.__chDock=false;if(dock)dock.hidden=true}
 setInterval(()=>{try{
-  const ok=typeof S!=='undefined'&&S.uid&&!!document.getElementById('v-chat');if(!ok){if(fab)fab.hidden=true;return}
+  const ok=typeof S!=='undefined'&&S.uid&&!!document.getElementById('v-chat')&&!!document.querySelector('#tabs a[data-v="chat"]'); // เมนูห้องสนทนาทีมถูกซ่อนแล้ว = ไม่แสดงปุ่มแชทลอยif(!ok){if(fab)fab.hidden=true;return}
   build();const onPage=S.view==='chat';if(onPage&&window.__chDock)closeDock();
   fab.hidden=onPage;
   const a=document.querySelector('#tabs a[data-v="chat"]'),n=a&&a.dataset.badge?a.dataset.badge:'';const b=fab.querySelector('.n');
