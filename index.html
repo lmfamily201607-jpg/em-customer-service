@@ -669,6 +669,7 @@ a{transition:color .12s}
   <section id="v-notices" hidden>
     <h2>ประกาศและการแจ้งเตือน</h2>
     <p class="sub">ประกาศที่ลงที่นี่จะขึ้นเป็นแถบแดงบนสุดของทุกหน้า และเตือนตอนเลือกรุ่นหรืออะไหล่ที่อยู่ในประกาศ ผู้ดูแลและ Call Center ลงประกาศและปิดประกาศได้</p>
+    <div id="upd-admin"></div>
     <div class="panel" id="nt-form" style="margin-bottom:14px">
       <div class="u-grid">
         <div class="f"><label for="nt-type">ประเภท</label><select id="nt-type"><option value="stop">งดขาย / สินค้าหมด</option><option value="warn">สต๊อกไม่ตรง ตรวจก่อนขาย</option><option value="info">แจ้งทั่วไป</option></select></div>
@@ -6814,6 +6815,7 @@ function refresh(viewOnly){
   if(S.view==='teamdata')renderTopics();if(S.view==='onsite')renderOnsite();if(S.view==='kpirep')renderKrep();if(S.view==='kpidash')renderKd();
   if(S.view==='export'){renderExport();renderRemovals()}
   if(S.view==='kb')renderKB();
+  if(S.view==='notices'&&window.renderUpdAdmin&&!document.querySelector('#upd-admin details'))window.renderUpdAdmin();
   if(S.view==='advice'&&window.renderAdvQA)window.renderAdvQA();
   if(window.renderTopicHome)window.renderTopicHome(S.view);
   if(S.view==='replyguide'&&window.renderAsQA)window.renderAsQA();
@@ -8072,6 +8074,50 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   }
   document.addEventListener('input',e=>{if(e.target&&e.target.id==='a-q'){clearTimeout(window.__advT);window.__advT=setTimeout(render,200)}});
   window.renderAdvQA=render;
+})();
+</script>
+<script>
+/* แจ้งอัปเดตเมนูใหม่: เด้งหน้าแรกให้ทุกคนกดดูและกดรับทราบ (เก็บที่ updates/<id> และ updack/<id>_<uid>) */
+(function(){
+  let U=null,A=null,checking=false,lastCheck=0,shown=false;
+  const vname=v=>{const a=document.querySelector('#tabs a[data-v="'+v+'"]');return a?a.textContent.trim():v};
+  const who=uid=>{const m=(S.members||{})[uid]||{};return m.nick||m.name||m.email||'ผู้ใช้'};
+  async function loadAll(){U=(await S.db.collection('updates').get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));A=(await S.db.collection('updack').get()).docs.map(d=>d.data())}
+  const acked=id=>(A||[]).some(x=>x.upd===id&&x.uid===S.uid);
+  async function check(){
+    if(checking||shown||typeof S==='undefined'||!S.uid||!S.db||document.getElementById('upd-pop'))return;
+    if(Date.now()-lastCheck<5*60000&&U)return;checking=true;lastCheck=Date.now();
+    try{await loadAll();const todo=U.filter(u=>!acked(u.id)).slice(0,5);if(todo.length)pop(todo);renderAdmin()}catch(e){}checking=false;
+  }
+  function pop(todo){
+    shown=true;const o=document.createElement('div');o.id='upd-pop';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+    o.style.cssText='position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML='<div style="background:var(--surface,#fff);color:var(--ink,#1c232b);border-radius:16px;max-width:600px;width:100%;max-height:86vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.35)">'+
+      '<h3 style="margin:0 0 4px">สวัสดีค่ะ คุณ'+esc(who(S.uid))+' 👋</h3><p style="margin:0 0 4px;font-size:16px">วันนี้มี<b>เมนูใหม่</b>ในแอป ไปลองดูกันนะคะ 🆕</p><p class="meta" style="margin:0 0 10px">กด "ไปดู" เพื่อเปิดเมนูนั้น ดูเสร็จแล้วกด "รับทราบ" ด้านล่าง</p>'+
+      todo.map(u=>'<div style="padding:10px 12px;margin:8px 0;border-radius:12px;background:#f2f8f4;border-left:5px solid var(--tone,#0f9145)"><b>'+esc(u.title||'อัปเดต')+'</b> <span class="meta">'+esc(String(u.at||'').slice(0,10))+(u.byName?' · '+esc(u.byName):'')+'</span>'+
+        '<ul style="margin:6px 0 0;padding-left:18px;line-height:1.7">'+(u.items||[]).map(it=>'<li>'+esc(it.text)+(it.view?' <button type="button" class="link" data-updgo="'+esc(it.view)+'" style="font-size:13px">ไปดู ›</button>':'')+'</li>').join('')+'</ul></div>').join('')+
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="upd-later">ดูภายหลัง</button><button type="button" class="primary" id="upd-ok">✅ รับทราบ</button></div></div>';
+    document.body.appendChild(o);
+    o.querySelectorAll('[data-updgo]').forEach(b=>b.onclick=()=>{o.style.display='none';go(b.dataset.updgo);const f=document.createElement('button');f.type='button';f.id='upd-back';f.className='primary';f.textContent='✅ กลับไปกดรับทราบอัปเดต';f.style.cssText='position:fixed;right:18px;bottom:90px;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.25)';f.onclick=()=>{f.remove();o.style.display='flex'};document.getElementById('upd-back')?.remove();document.body.appendChild(f)});
+    o.querySelector('#upd-later').onclick=()=>{o.remove();document.getElementById('upd-back')?.remove()};
+    o.querySelector('#upd-ok').onclick=async()=>{const now=new Date().toISOString();try{for(const u of todo)await S.db.doc('updack/'+u.id+'_'+S.uid).set({upd:u.id,uid:S.uid,name:who(S.uid),at:now});toast('รับทราบแล้ว ขอบคุณค่ะ')}catch(e){toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง')}o.remove();document.getElementById('upd-back')?.remove();await loadAll();renderAdmin()};
+  }
+  function renderAdmin(){
+    const box=document.getElementById('upd-admin');if(!box||!S.isAdmin){if(box)box.innerHTML='';return}
+    const views=[...document.querySelectorAll('#tabs a[data-v]')].map(a=>[a.dataset.v,a.textContent.trim()]);
+    box.innerHTML='<details class="panel" style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:700">🆕 แจ้งอัปเดตเมนูใหม่ (เด้งหน้าแรกให้ทุกคนกดรับทราบ)</summary><div style="margin-top:10px;display:grid;gap:8px">'+
+      '<input id="upd-title" placeholder="หัวข้อ เช่น อัปเดตแอป 22 ธ.ค." value="อัปเดตแอป '+new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short'})+'">'+
+      '<div id="upd-rows">'+[0,1,2].map(i=>'<div style="display:flex;gap:6px;margin-bottom:6px"><input data-updt placeholder="สิ่งที่เปลี่ยน เช่น เพิ่มเมนูวิดีโอแนะนำ" style="flex:2"><select data-updv style="flex:1"><option value="">(ไม่ลิงก์เมนู)</option>'+views.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(n)+'</option>').join('')+'</select></div>').join('')+'</div>'+
+      '<div style="display:flex;gap:8px"><button type="button" id="upd-addrow">+ เพิ่มบรรทัด</button><button type="button" class="primary" id="upd-post">ส่งแจ้งทุกคน</button></div>'+
+      '<div>'+((U||[]).slice(0,10).map(u=>{const ak=(A||[]).filter(x=>x.upd===u.id);return '<div style="border-top:1px solid var(--line);padding:8px 0"><b>'+esc(u.title)+'</b> <span class="meta">'+esc(String(u.at).slice(0,16).replace('T',' '))+'</span><div class="meta">รับทราบแล้ว '+ak.length+' คน: '+esc(ak.map(x=>x.name||who(x.uid)).join(', ')||'-')+'</div></div>'}).join('')||'<p class="meta">ยังไม่มีการแจ้งอัปเดต</p>')+'</div></div></details>';
+    const rows=box.querySelector('#upd-rows'),tpl=rows.firstElementChild;
+    box.querySelector('#upd-addrow').onclick=()=>{const c=tpl.cloneNode(true);c.querySelector('input').value='';rows.appendChild(c)};
+    box.querySelector('#upd-post').onclick=async()=>{const items=[...rows.children].map(r=>({text:r.querySelector('[data-updt]').value.trim(),view:r.querySelector('[data-updv]').value})).filter(x=>x.text);
+      if(!items.length){toast('ใส่สิ่งที่เปลี่ยนอย่างน้อย 1 บรรทัด');return}
+      const id='u'+Date.now().toString(36);try{await S.db.doc('updates/'+id).set({title:box.querySelector('#upd-title').value.trim()||'อัปเดตแอป',items,at:new Date().toISOString(),by:S.uid,byName:who(S.uid)});toast('ส่งแจ้งอัปเดตแล้ว ทุกคนจะเห็นตอนเปิดแอป');await loadAll();renderAdmin()}catch(e){toast('ส่งไม่สำเร็จ: '+(e&&e.message||e))}};
+  }
+  setInterval(check,4000);
+  window.renderUpdAdmin=async()=>{if(!U&&S.db){try{await loadAll()}catch(e){}}renderAdmin()};
 })();
 </script>
 </body></html>
