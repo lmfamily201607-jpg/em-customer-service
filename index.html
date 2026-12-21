@@ -423,7 +423,6 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#dealer" data-v="dealer">ข้อมูลตัวแทนจำหน่าย</a>
       <a href="#links" data-v="links">ลิงก์ระบบงาน</a>
       <a href="#assistant" data-v="assistant">ผู้ช่วยตอบคำถาม</a>
-      <a href="#teamdata" data-v="teamdata">ข้อมูลทีม</a>
       <a href="#onsite" data-v="onsite">ชุดอะไหล่ช่างบริการนอกสถานที่</a>
       <a href="#srlabor" data-v="srlabor">ค่าแรง Showroom</a>
       <a href="#repair" data-v="repair">วิเคราะห์อาการเสีย</a>
@@ -479,7 +478,7 @@ progress{width:100%;accent-color:var(--accent)}
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
       const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','dto','complaint']],
         ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite','srlabor']],['prod','📦','สินค้าและอะไหล่',['product','parts','ledger']],
-        ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','videos','teamdata','links','manual']],
+        ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','videos','links','manual']],
         ['rep','📈','รายงาน',['kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
       // any menu not in the plan above is kept in its own group so nothing is lost
@@ -1549,7 +1548,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','teamdata','onsite','repair','advice','followup','export','kb','videos','replyguide','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','onsite','repair','advice','followup','export','kb','videos','replyguide','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1619,7 +1618,7 @@ function memberPerm(id){
 function myPerm(){
   if(S.isAdmin)return {role:'admin',menus:[...MENU_ALL,'kpi','users'],edit:'any',del:'any',exp:true};
   const p=memberPerm(S.uid);
-  p.menus=p.menus.filter(v=>!ADMIN_ONLY.includes(v));if(!p.menus.length)p.menus=['dashboard'];if(!p.menus.includes('notices'))p.menus.push('notices');if(!p.menus.includes('product'))p.menus.push('product');if(!p.menus.includes('dto'))p.menus.push('dto');if(p.menus.includes('assistant')&&!p.menus.includes('teamdata'))p.menus.push('teamdata');if(p.menus.includes('parts')&&!p.menus.includes('onsite'))p.menus.push('onsite');if(p.menus.includes('repair')&&!p.menus.includes('advice'))p.menus.push('advice');if(!p.menus.includes('followup'))p.menus.push('followup');
+  p.menus=p.menus.filter(v=>!ADMIN_ONLY.includes(v));if(!p.menus.length)p.menus=['dashboard'];if(!p.menus.includes('notices'))p.menus.push('notices');if(!p.menus.includes('product'))p.menus.push('product');if(!p.menus.includes('dto'))p.menus.push('dto');if(p.menus.includes('parts')&&!p.menus.includes('onsite'))p.menus.push('onsite');if(p.menus.includes('repair')&&!p.menus.includes('advice'))p.menus.push('advice');if(!p.menus.includes('followup'))p.menus.push('followup');
   if(p.exp&&!p.menus.includes('export'))p.menus.push('export');
   if(!S.canWrite){p.edit='none';p.del='none'}
   return p;
@@ -8011,6 +8010,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     complaint:{t:'ข้อมูลทีม: ประวัติเคสร้องเรียน (Complaint Case)',ph:'ค้นหาชื่อลูกค้า เลขทิกเก็ต ประเภท',l:['Complaint Case']},
     repair:{t:'ข้อมูลทีม: ประเภทข้อบกพร่องและผลการแก้ไข',ph:'ค้นหาอาการ หรือผลการแก้ไข',l:['ประเภทข้อบกพร่องและผลการแก้ไข']},
     manual:{t:'ข้อมูลทีม: ขั้นตอนการทำงาน CS (Workflow)',ph:'ค้นหาขั้นตอน',l:['CS Workflow','Remember']},
+    dto:{t:'VIP บัตรนางฟ้า (EM Rider)',ph:'ค้นหาชื่อ หรือทะเบียนรถ',l:['VIP บัตรนางฟ้า'],open:true},
     kpidash:{t:'ข้อมูลทีม: รายงานและบันทึกเดิม',ph:'ค้นหาเลขเคส ชื่อ สาขา',l:['เปิดเคส','Export','ZAPPI REPORT','สรุปรายงาน (Summary)']}
   };
   const MOVED=new Set();Object.values(HOME).forEach(h=>h.l.forEach(x=>MOVED.add(nt(x))));
