@@ -743,7 +743,7 @@ a{transition:color .12s}
         <h3 style="margin-top:18px">ค่าใช้จ่าย</h3>
         <div class="wc-fields">
           <div class="f full"><label for="wc-job">งานที่ต้องทำ <span class="meta">(เลือกให้ตามชิ้นส่วนที่มีปัญหา)</span></label><select id="wc-job"></select><div id="wc-where" class="meta"></div></div>
-          <div class="f"><label for="wc-chan">สถานที่รับบริการ</label><select id="wc-chan"><option value="onsite">ช่าง Onsite บ้านลูกค้า (จากรามอินทรา กม.6)</option></select></div>
+          <div class="f"><label for="wc-chan">สถานที่รับบริการ</label><select id="wc-chan"><option value="onsite">1. Onsite — ช่างเข้าบ้านลูกค้า (จากรามอินทรา กม.6)</option><option value="showroom">2. Showroom walk in — ลูกค้านำรถเข้าร้าน</option></select></div>
                     <div class="f"><label for="wc-dist">ระยะทาง (กม.)</label><input id="wc-dist" inputmode="decimal" placeholder="เช่น 32"><span class="meta" id="wc-dist-hint"></span></div>
           <div class="f"><label for="wc-hours">เวลาซ่อม (นาที)</label><input id="wc-hours" inputmode="decimal" placeholder="เช่น 30"></div>
           <div class="f"><label for="wc-part">ค่าอะไหล่ (บาท)</label><input id="wc-part" inputmode="decimal" placeholder="0"><span class="meta" id="wc-part-hint"></span><button type="button" class="link" id="wc-pp" style="align-self:flex-start;font-size:13px">ดูราคาอะไหล่ของรุ่นนี้ ›</button></div>
@@ -2205,6 +2205,7 @@ function wcSet(cls,buy){
 // Travel and labour per the After-sale Service cost table (policy V2). Over 50 km: 500 base + 3 baht per km beyond 50.
 function wcTravel(chan,dist,covered,days){
   if(chan==='none')return {fee:0,why:''};
+  if(chan==='showroom')return {fee:0,why:'Showroom walk in: ลูกค้านำรถเข้าร้าน ไม่มีค่าเดินทาง'};
   if(chan==='hp_branch'||chan==='sc_branch')return {fee:0,why:'ช่าง EM เข้าสาขาไปซ่อม ไม่คิดค่าเดินทาง'};
   if(dist==null)return {fee:0,why:'กรอกระยะทางเพื่อคำนวณค่าเดินทาง'};
   const over=Math.max(0,Math.ceil(dist)-50)*3;
@@ -2294,7 +2295,9 @@ function renderWarranty(){wcDateHints();
   const days=buy?Math.floor((new Date(on+'T12:00:00')-new Date(buy+'T12:00:00'))/864e5):null;
   // Onsite by district: technician, zone and the team's zone travel rate (MASTER ZONE) take precedence over the distance formula
   let tr=wcTravel(chan,dist,covered,days);
-  const lb=wcLabor(chan,hours,covered);
+  let lb=wcLabor(chan,hours,covered);
+  if(chan==='showroom'&&!covered){const m=window.srLaborFind&&window.srLaborFind([$('#wc-job').value,item].join(' '),['moto','grab'].includes(cls));
+    lb=m?{fee:typeof m.price==='number'?m.price:0,why:'ค่าแรง Showroom: '+m.item+' '+(typeof m.price==='number'?m.price.toLocaleString()+' บาท':m.price)}:{fee:0,why:'ดูค่าแรงในเมนู ค่าแรง Showroom'};}
   $('#wc-dist-hint').textContent=tr.why;
   // where the job can be done
   const moto=['moto','grab'].includes(cls),wh=wcWhere($('#wc-job').value,moto);
@@ -4869,7 +4872,7 @@ document.addEventListener('click',async e=>{
  }
 },true);
 })();
-setInterval(()=>{const s=document.getElementById('wc-chan');if(s&&s.value!=='onsite'){s.value='onsite';s.dispatchEvent(new Event('change',{bubbles:true}))}},600);
+setInterval(()=>{const s=document.getElementById('wc-chan');if(s&&!['onsite','showroom'].includes(s.value)){s.value='onsite';s.dispatchEvent(new Event('change',{bubbles:true}))}},600); // มี 2 ทาง: Onsite / Showroom walk in
 (function(){let last=0,busy=false;setInterval(async()=>{if(busy||!S.user||Date.now()-last<60000)return;busy=true;last=Date.now();try{const n=await loadNames();if(n>0){try{renderSaved()}catch(e){}try{if(S.view==='dashboard')renderDashboard()}catch(e){}}}catch(e){}busy=false},3000)})();
 (function(){
 const PFX='audit/_chat/msg/';
@@ -7820,7 +7823,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   async function load(force){
     if(loading||(D&&!force)||typeof S==='undefined'||!S.db||!S.uid)return;loading=true; // รอล็อกอินก่อน ไม่งั้นได้ข้อมูลว่าง
     try{const d=await S.db.doc('srlabor/data').get();D=d.exists?d.data():{};}catch(e){D=D||{};toast&&toast('โหลดค่าแรง Showroom ไม่สำเร็จ: '+(e&&e.message||e))}
-    D.rows=D.rows||[];D.notes=D.notes||[];D.files=D.files||[];D.cats=D.cats||[];loading=false;render();
+    D.rows=D.rows||[];D.notes=D.notes||[];D.files=D.files||[];D.cats=D.cats||[];loading=false;render();if(S.view==='warranty'&&typeof renderWarranty==='function')renderWarranty();
   }
   function parse(wb){
     const rows=[],notes=[],cats=[];
@@ -7896,7 +7899,12 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const c=document.getElementById('sr-csv');if(c)c.onclick=exportCsv;
     document.querySelectorAll('[data-srcp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.srcp);toast('คัดลอกแล้ว')}catch(e){prompt('คัดลอกข้อความนี้',b.dataset.srcp)}});
   }
-  window.renderSrLabor=()=>{if(!loading)D=null;render()}; // เปิดเมนูทุกครั้งโหลดข้อมูลล่าสุด
+  window.renderSrLabor=()=>{if(!loading)D=null;render()};
+  window.srLaborFind=(text,moto)=>{ // ใช้ในหน้าตรวจสอบเงื่อนไขการรับประกัน เมื่อเลือก Showroom walk in
+    if(!D){load();return null}const t=String(text||'').toLowerCase().replace(/\s+/g,'');if(!t)return null;
+    const rows=D.rows.filter(r=>moto?/มอเตอร์ไซค์|มอไซค์/.test(r.cat):/จักรยาน/.test(r.cat));
+    let best=null;rows.forEach(r=>{const k=String(r.item).toLowerCase().replace(/\s+/g,'').replace(/\(.*?\)/g,'');if(k.length>=3&&(t.includes(k)||k.includes(t))&&(!best||k.length>best.k))best={...r,k:k.length}});
+    return best}; // เปิดเมนูทุกครั้งโหลดข้อมูลล่าสุด
 })();
 </script>
 <script>
