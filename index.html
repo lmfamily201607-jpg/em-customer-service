@@ -7873,22 +7873,20 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const root=document.getElementById('sr-root');if(!root)return;
     if(!D){root.innerHTML='<p class="meta">กำลังโหลด…</p>';load();return}
     const canImp=!!(S.isAdmin||S.canWrite),cats=D.cats.length?D.cats:[...new Set(D.rows.map(r=>r.cat))];
-    if(ui.cat&&!cats.includes(ui.cat))ui.cat='';
-    const last=D.files.slice(-1)[0],TD='style="padding:7px 10px;border-bottom:1px solid var(--line)"';
-    let h='<div class="panel" style="margin-bottom:12px"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><b>'+D.rows.length+' รายการ</b><span class="meta">'+(last?'นำเข้าล่าสุด '+esc(last.name)+' · '+esc(String(last.at).slice(0,10)):'ยังไม่มีข้อมูล')+'</span>'+
-      (canImp?'<label style="margin-left:auto;display:flex;gap:6px;align-items:center"><span class="meta">นำเข้า Excel</span><input type="file" id="sr-file" accept=".xlsx,.xls"></label>':'')+
-      '</div><div id="sr-msg" class="meta" style="margin-top:6px">'+(ui.msg?esc(ui.msg)+' · ':'')+(canImp?'เพิ่มอย่างเดียว ข้อมูลเดิมไม่ถูกแก้หรือลบ · 1 ชีต = 1 ประเภทรถ (หัวคอลัมน์: ลำดับ, รายการซ่อม / อะไหล่, ค่าแรง (บาท), หมายเหตุ)':'')+'</div></div>';
-    if(!D.rows.length&&!D.notes.length){root.innerHTML=h+'<p class="meta">ยังไม่มีข้อมูล'+(canImp?' เลือกไฟล์ตารางค่าแรง Showroom ด้านบน':' ให้ผู้ดูแลนำเข้าไฟล์ตารางค่าแรง')+'</p>';bind();return}
+    if(!ui.cat||!cats.includes(ui.cat))ui.cat=cats[0]||''; // เปิดมาเห็นประเภทรถแรกเลย ไม่ต้องกดเลือก
+    const last=D.files.slice(-1)[0];
+    let h='';
+    if(!D.rows.length&&!D.notes.length){root.innerHTML=(canImp?'<div class="panel"><b>ยังไม่มีข้อมูล</b> · นำเข้าไฟล์ Excel ตารางค่าแรง <input type="file" id="sr-file" accept=".xlsx,.xls"><div id="sr-msg" class="meta">'+esc(ui.msg||'')+'</div></div>':'<p class="meta">ยังไม่มีข้อมูล ให้ผู้ดูแลนำเข้าไฟล์ตารางค่าแรง</p>');bind();return}
+    const ico=c=>/จักรยาน/.test(c)?'🚲':/มอเตอร์ไซค์|มอไซค์/.test(c)?'🛵':/สามล้อ/.test(c)?'🛺':'🔧';
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px">'+cats.map(c=>{const on=ui.cat===c,n=D.rows.filter(r=>r.cat===c).length;
+      return '<button type="button" data-srcat="'+esc(c)+'" aria-pressed="'+on+'" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;text-align:left;border:2px solid '+(on?'var(--tone,#0f9145)':'var(--line)')+';background:'+(on?'var(--tone-soft,#e1f3e7)':'var(--surface,#fff)')+';cursor:pointer"><span style="font-size:28px">'+ico(c)+'</span><span><b style="font-size:16px;display:block">'+esc(c)+'</b><span class="meta">'+n+' รายการ</span></span></button>'}).join('')+'</div>';
+    h+='<input id="sr-q" type="search" placeholder="🔎 พิมพ์ชื่องานซ่อม เช่น ผ้าเบรก, ยาง, ไฟหน้า" value="'+esc(ui.q)+'" style="width:100%;font-size:16px;padding:10px 14px;margin-bottom:10px">';
     const L=filtered();
-    h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px" role="tablist">'+['',...cats].map(c=>'<button type="button" data-srcat="'+esc(c)+'" aria-pressed="'+(ui.cat===c)+'">'+(c?esc(c)+' ('+D.rows.filter(r=>r.cat===c).length+')':'ทั้งหมด')+'</button>').join('')+'</div>'+
-      '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input id="sr-q" type="search" placeholder="ค้นหารายการซ่อม เช่น ผ้าเบรก, ยาง, ปั๊ม" value="'+esc(ui.q)+'" style="flex:1"><button type="button" id="sr-csv">ส่งออก CSV</button></div>'+
-      '<div class="meta" style="margin-bottom:6px">พบ '+L.length+' รายการ</div>'+
-      '<div style="overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)"><table style="width:100%;min-width:560px;border-collapse:collapse;font-size:14px"><thead><tr>'+
-      (ui.cat?[]:['ประเภทรถ']).concat(['ลำดับ','รายการซ่อม / อะไหล่','ค่าแรง (บาท)','หมายเหตุ']).map(x=>'<th '+TD+' align="'+(x.startsWith('ค่าแรง')?'right':'left')+'">'+x+'</th>').join('')+'</tr></thead><tbody>'+
-      (L.length?L.map(r=>'<tr>'+(ui.cat?'':'<td '+TD+'><span class="meta">'+esc(r.cat)+'</span></td>')+'<td '+TD+'>'+esc(r.no||'')+'</td><td '+TD+'>'+esc(r.item)+'</td><td '+TD+' align="right"><b>'+esc(typeof r.price==='number'?r.price.toLocaleString('th-TH'):r.price)+'</b></td><td '+TD+'>'+esc(r.note||'')+'</td></tr>').join(''):'<tr><td '+TD+' colspan="5" class="meta">ไม่พบรายการ</td></tr>')+
-      '</tbody></table></div>';
-    if(D.notes.length)h+='<h3 style="margin:16px 0 6px">หมายเหตุเพิ่มเติม</h3><div style="overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr>'+['รายการ / เงื่อนไข','ราคา','หมายเหตุ'].map(x=>'<th '+TD+' align="left">'+x+'</th>').join('')+'</tr></thead><tbody>'+
-      D.notes.map(n=>'<tr><td '+TD+'>'+esc(n.item)+'</td><td '+TD+'><b>'+esc(n.price)+'</b></td><td '+TD+'>'+esc(n.note)+'</td></tr>').join('')+'</tbody></table></div>';
+    h+='<div style="border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff);overflow:hidden">'+(L.length?L.map((r,i)=>{const pr=typeof r.price==='number'?r.price.toLocaleString('th-TH')+' บาท':/^\d[\d,–-]*$/.test(String(r.price))?r.price+' บาท':r.price;
+      return '<div style="display:flex;align-items:center;gap:12px;padding:11px 16px;'+(i?'border-top:1px solid var(--line)':'')+'"><div style="flex:1;min-width:0"><div style="font-size:15px">'+esc(r.item)+'</div>'+(r.note?'<div class="meta" style="font-size:12.5px">'+esc(r.note)+'</div>':'')+'</div><b style="font-size:16px;white-space:nowrap;color:var(--tone,#0f9145)">'+esc(pr)+'</b><button type="button" class="link" data-srcp="'+esc('ค่าแรง'+r.item+' '+pr)+'" title="คัดลอกไปตอบลูกค้า" style="font-size:12.5px">คัดลอก</button></div>'}).join(''):'<p class="meta" style="padding:14px 16px;margin:0">ไม่พบรายการ ลองพิมพ์คำอื่น</p>')+'</div>';
+    if(D.notes.length)h+='<div style="margin-top:14px;padding:12px 16px;border-radius:14px;background:#fff8ec;border:1px solid #f1dfbf"><b>📌 เงื่อนไขเพิ่มเติม</b><ul style="margin:6px 0 0;padding-left:20px;line-height:1.7">'+D.notes.map(n=>'<li>'+esc(n.item)+(n.price&&n.price!=='—'?' — <b>'+esc(n.price)+'</b>':'')+'</li>').join('')+'</ul></div>';
+    h+='<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px" class="meta"><span>'+(last?'อัปเดตล่าสุด '+esc(String(last.at).slice(0,10))+' จาก '+esc(last.name):'')+'</span><button type="button" class="link" id="sr-csv" style="margin-left:auto">ส่งออก CSV</button>'+
+      (canImp?'<details style="width:100%"><summary class="link" style="cursor:pointer">นำเข้าไฟล์ Excel เพิ่ม (ผู้ดูแล)</summary><div style="margin-top:6px"><input type="file" id="sr-file" accept=".xlsx,.xls"><div id="sr-msg" style="margin-top:4px">'+esc(ui.msg||'เพิ่มอย่างเดียว ข้อมูลเดิมไม่ถูกแก้หรือลบ · 1 ชีต = 1 ประเภทรถ')+'</div></div></details>':'')+'</div>';
     root.innerHTML=h;bind();
   }
   function bind(){
@@ -7896,6 +7894,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     document.querySelectorAll('[data-srcat]').forEach(b=>b.onclick=()=>{ui.cat=b.dataset.srcat;render()});
     const q=document.getElementById('sr-q');if(q)q.oninput=()=>{ui.q=q.value;clearTimeout(window.__srT);window.__srT=setTimeout(()=>{render();const e=document.getElementById('sr-q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)};
     const c=document.getElementById('sr-csv');if(c)c.onclick=exportCsv;
+    document.querySelectorAll('[data-srcp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.srcp);toast('คัดลอกแล้ว')}catch(e){prompt('คัดลอกข้อความนี้',b.dataset.srcp)}});
   }
   window.renderSrLabor=()=>{if(!loading)D=null;render()}; // เปิดเมนูทุกครั้งโหลดข้อมูลล่าสุด
 })();
