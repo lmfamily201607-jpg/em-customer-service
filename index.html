@@ -427,6 +427,7 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#assistant" data-v="assistant">ผู้ช่วยตอบคำถาม</a>
       <a href="#teamdata" data-v="teamdata">ข้อมูลทีม</a>
       <a href="#onsite" data-v="onsite">ชุดอะไหล่ช่างบริการนอกสถานที่</a>
+      <a href="#srlabor" data-v="srlabor">ค่าแรง Showroom</a>
       <a href="#repair" data-v="repair">วิเคราะห์อาการเสีย</a>
       <a href="#advice" data-v="advice">แนวทางแก้ไขอาการเสียเบื้องต้น</a>
       <a href="#chat" data-v="chat">ห้องสนทนาทีม</a>
@@ -481,7 +482,7 @@ progress{width:100%;accent-color:var(--accent)}
     (function(){
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
       const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices','chat']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','extfollow','dto','complaint','notes']],
-        ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite']],['prod','📦','สินค้าและอะไหล่',['product','parts','ledger']],
+        ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite','srlabor']],['prod','📦','สินค้าและอะไหล่',['product','parts','ledger']],
         ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','problems','teamdata','links','manual']],
         ['rep','📈','รายงาน',['repairtrack','kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
@@ -785,6 +786,11 @@ a{transition:color .12s}
   </section>
 
   <!-- Parts price list -->
+  <section id="v-srlabor" hidden>
+    <h2>ค่าแรง Showroom</h2>
+    <p class="sub">อัตราค่าแรงซ่อมของ Showroom แยกตามประเภทรถ · นำเข้าจากไฟล์ Excel (1 ชีต = 1 ประเภทรถ)</p>
+    <div id="sr-root"><p class="meta">กำลังโหลด…</p></div>
+  </section>
   <section id="v-ledger" hidden>
     <h2>รายการเคลื่อนไหวสินค้า (Item Ledger)</h2>
     <p class="sub" id="il-sub">นำเข้าไฟล์ Item Ledger Entries จาก Business Central แล้วค้นหาการเคลื่อนไหวของอะไหล่/รถ และดูยอดคงเหลือตามคลัง</p>
@@ -1540,7 +1546,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','repairtrack','product','intake','notes','dto','complaint','forms','search','warranty','parts','ledger','dealer','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','repairtrack','product','intake','notes','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','extfollow','links','assistant','teamdata','onsite','repair','advice','chat','followup','export','kb','replyguide','problems','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1596,14 +1602,15 @@ const RIGHTS={any:'ทุกเคส',own:'เฉพาะเคสที่ต
 const PRESET={
   admin:{menus:MENU_ALL,edit:'any',del:'any',exp:true},
   callcenter:{menus:MENU_ALL.filter(v=>v!=='import'&&v!=='export'),edit:'any',del:'own',exp:false},
-  viewer:{menus:['dashboard','search','warranty','parts','ledger','dealer','links','assistant','repair','kb'],edit:'none',del:'none',exp:false}};
+  viewer:{menus:['dashboard','search','warranty','parts','ledger','srlabor','dealer','links','assistant','repair','kb'],edit:'none',del:'none',exp:false}};
 function memberPerm(id){
   const m=S.members[id]||{},role=PRESET[m.role]?m.role:'callcenter',p=PRESET[role];
   const saved=Array.isArray(m.menus)?m.menus.filter(v=>MENU_ALL.includes(v)):null;
   if(saved&&role!=='viewer'&&!saved.includes('forms'))saved.push('forms');
   if(saved&&saved.includes('dashboard')&&!saved.includes('repairtrack'))saved.push('repairtrack');
-  if(saved&&saved.includes('parts')&&!saved.includes('ledger'))saved.push('ledger');
-  if(saved&&saved.includes('intake')&&!saved.includes('complaint'))saved.push('complaint'); // new page: whoever records customer cases can file complaints // new page: whoever sees parts prices sees item ledger entries
+  if(saved&&saved.includes('intake')&&!saved.includes('complaint'))saved.push('complaint'); // new page: whoever records customer cases can file complaints
+  if(saved&&saved.includes('repair')&&!saved.includes('srlabor'))saved.push('srlabor'); // new page: showroom labor rates for whoever sees repair work
+  if(saved&&saved.includes('parts')&&!saved.includes('ledger'))saved.push('ledger'); // new page: whoever sees parts prices sees item ledger entries
   return {role,menus:saved||p.menus,edit:RIGHTS[m.edit]?m.edit:p.edit,del:RIGHTS[m.del]?m.del:p.del,exp:'exp' in m?!!m.exp:p.exp};
 }
 function myPerm(){
@@ -6778,6 +6785,7 @@ function refresh(viewOnly){
   if(S.view==='laborrate'&&window.renderLaborRate)window.renderLaborRate();
   if(S.view==='partrev'&&window.renderPartRev)window.renderPartRev();
   if(S.view==='ledger'&&window.renderLedger)window.renderLedger();
+  if(S.view==='srlabor'&&window.renderSrLabor)window.renderSrLabor();
   if(S.view==='complaint'){const w=document.getElementById('cp-wrap');if(w&&!w.querySelector('iframe'))w.innerHTML='<iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfzPOt1_nwJeTqPymRzK7zF_kXoSab8STixqK48j8jpIBMy_Q/viewform?embedded=true" title="แบบฟอร์มข้อร้องเรียน" style="display:block;width:100%;height:1400px;border:0" loading="lazy">กำลังโหลด…</iframe>'}
   if(S.view==='shift'&&window.renderShift)window.renderShift();
   if(S.view==='repairtrack'&&window.renderRepairTrack)window.renderRepairTrack();
@@ -7794,6 +7802,97 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const c2=document.getElementById('il-csv2');if(c2)c2.onclick=()=>csv('item-balance-by-location.csv',['Item No.','Description','Location Code','Balance','Last Posting Date'],balances().map(g=>[g.item,g.desc,g.loc,g.qty,g.last]));
   }
   window.renderLedger=render;
+})();
+</script>
+<script>
+/* ค่าแรง Showroom: นำเข้า Excel แบบเพิ่มอย่างเดียว (ข้อมูลเดิมไม่ถูกแก้/ลบ) · เก็บที่ srlabor/data
+   ชีตที่มีหัว "รายการ" + "ค่าแรง" = ตารางค่าแรง (ชื่อชีต = ประเภทรถ) · ชีตที่มีหัว "รายการ" + "ราคา" = หมายเหตุ/เงื่อนไข */
+(function(){
+  let D=null,loading=false,ui={cat:'',q:'',msg:''};
+  const T=v=>String(v==null?'':v).trim();
+  const num=v=>{if(typeof v==='number')return v;const n=parseFloat(T(v).replace(/,/g,''));return isFinite(n)?n:null};
+  const kR=r=>[r.cat,r.item,r.price,r.note||''].join('|'),kN=r=>[r.item,r.price,r.note||''].join('|');
+  async function load(force){
+    if(loading||(D&&!force)||typeof S==='undefined'||!S.db)return;loading=true;
+    try{const d=await S.db.doc('srlabor/data').get();D=d.exists?d.data():{};}catch(e){D=D||{};toast&&toast('โหลดค่าแรง Showroom ไม่สำเร็จ: '+(e&&e.message||e))}
+    D.rows=D.rows||[];D.notes=D.notes||[];D.files=D.files||[];D.cats=D.cats||[];loading=false;render();
+  }
+  function parse(wb){
+    const rows=[],notes=[],cats=[];
+    for(const sn of wb.SheetNames){
+      const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+      for(let h=0;h<Math.min(10,A.length);h++){
+        const hd=A[h].map(x=>T(x));const ci=hd.findIndex(x=>/รายการ/.test(x)),cl=hd.findIndex(x=>/ค่าแรง/.test(x)),cp=hd.findIndex(x=>/ราคา/.test(x)),cn=hd.findIndex(x=>/หมายเหตุ/.test(x)),co=hd.findIndex(x=>/ลำดับ|^no\.?$/i.test(x));
+        if(ci<0||(cl<0&&cp<0))continue;
+        if(cl>=0){const cat=T(sn);if(!cats.includes(cat))cats.push(cat);
+          for(let r=h+1;r<A.length;r++){const R=A[r]||[],item=T(R[ci]);if(!item)continue;const pr=num(R[cl]);
+            rows.push({cat,no:co>=0?T(R[co]):'',item,price:pr==null?T(R[cl]):pr,note:cn>=0?T(R[cn]):''})}}
+        else for(let r=h+1;r<A.length;r++){const R=A[r]||[],item=T(R[ci]);if(!item)continue;notes.push({item,price:T(R[cp]),note:cn>=0?T(R[cn]):''})}
+        break;
+      }
+    }
+    return {rows,notes,cats};
+  }
+  function addOnly(have,inc,key){ // เพิ่มเฉพาะที่ยังไม่มี (นับจำนวนซ้ำ: รายการชื่อเดียวกันในไฟล์ 2 แถว ก็เก็บ 2 แถว)
+    const c=new Map();have.forEach(r=>c.set(key(r),(c.get(key(r))||0)+1));const seen=new Map(),add=[];
+    inc.forEach(r=>{const k=key(r),n=(seen.get(k)||0)+1;seen.set(k,n);if(n>(c.get(k)||0))add.push(r)});return add;
+  }
+  async function importFile(f){
+    const say=t=>{ui.msg=t;const m=document.getElementById('sr-msg');if(m)m.textContent=t};
+    try{
+      if(!window.XLSX)throw new Error('ยังโหลดตัวอ่าน Excel ไม่เสร็จ ลองใหม่อีกครั้ง');
+      say('กำลังอ่านไฟล์…');await load();
+      const P=parse(XLSX.read(await f.arrayBuffer(),{type:'array'}));
+      if(!P.rows.length&&!P.notes.length)throw new Error('ไม่พบหัวคอลัมน์ "รายการ" และ "ค่าแรง" ในไฟล์');
+      const fresh=await S.db.doc('srlabor/data').get(),cur=fresh.exists?fresh.data():{};
+      const R=cur.rows||[],N=cur.notes||[],C=cur.cats||[];
+      const aR=addOnly(R,P.rows,kR),aN=addOnly(N,P.notes,kN);
+      P.cats.forEach(c=>{if(!C.includes(c))C.push(c)});
+      const files=(cur.files||[]).concat([{name:f.name,at:new Date().toISOString(),added:aR.length+aN.length,by:S.uid||''}]);
+      await S.db.doc('srlabor/data').set({rows:R.concat(aR),notes:N.concat(aN),cats:C,files,updatedAt:new Date().toISOString()});
+      D=null;ui.msg=`นำเข้า ${f.name}: เพิ่มค่าแรง ${aR.length} รายการ, หมายเหตุ ${aN.length} ข้อ · ข้ามรายการที่มีอยู่แล้ว ${P.rows.length-aR.length+P.notes.length-aN.length}`;await load(true);
+    }catch(e){say('นำเข้าไม่สำเร็จ: '+(e&&e.message||e))}
+  }
+  function filtered(){
+    const q=ui.q.trim().toLowerCase(),w=q.split(/\s+/).filter(Boolean);
+    return D.rows.filter(r=>(!ui.cat||r.cat===ui.cat)&&(!w.length||w.every(x=>[r.item,r.note,r.cat,r.price].join(' ').toLowerCase().includes(x))));
+  }
+  function exportCsv(){
+    const L=filtered(),q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+    const lines=[['ประเภทรถ','ลำดับ','รายการซ่อม / อะไหล่','ค่าแรง (บาท)','หมายเหตุ'].map(q).join(',')].concat(L.map(r=>[r.cat,r.no,r.item,r.price,r.note].map(q).join(',')));
+    if(D.notes.length){lines.push('');lines.push(['หมายเหตุเพิ่มเติม','ราคา','หมายเหตุ'].map(q).join(','));D.notes.forEach(n=>lines.push([n.item,n.price,n.note].map(q).join(',')))}
+    const b=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ค่าแรง-showroom.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  }
+  function render(){
+    const root=document.getElementById('sr-root');if(!root)return;
+    if(!D){root.innerHTML='<p class="meta">กำลังโหลด…</p>';load();return}
+    const canImp=!!(S.isAdmin||S.canWrite),cats=D.cats.length?D.cats:[...new Set(D.rows.map(r=>r.cat))];
+    if(ui.cat&&!cats.includes(ui.cat))ui.cat='';
+    const last=D.files.slice(-1)[0],TD='style="padding:7px 10px;border-bottom:1px solid var(--line)"';
+    let h='<div class="panel" style="margin-bottom:12px"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><b>'+D.rows.length+' รายการ</b><span class="meta">'+(last?'นำเข้าล่าสุด '+esc(last.name)+' · '+esc(String(last.at).slice(0,10)):'ยังไม่มีข้อมูล')+'</span>'+
+      (canImp?'<label style="margin-left:auto;display:flex;gap:6px;align-items:center"><span class="meta">นำเข้า Excel</span><input type="file" id="sr-file" accept=".xlsx,.xls"></label>':'')+
+      '</div><div id="sr-msg" class="meta" style="margin-top:6px">'+(ui.msg?esc(ui.msg)+' · ':'')+(canImp?'เพิ่มอย่างเดียว ข้อมูลเดิมไม่ถูกแก้หรือลบ · 1 ชีต = 1 ประเภทรถ (หัวคอลัมน์: ลำดับ, รายการซ่อม / อะไหล่, ค่าแรง (บาท), หมายเหตุ)':'')+'</div></div>';
+    if(!D.rows.length&&!D.notes.length){root.innerHTML=h+'<p class="meta">ยังไม่มีข้อมูล'+(canImp?' เลือกไฟล์ตารางค่าแรง Showroom ด้านบน':' ให้ผู้ดูแลนำเข้าไฟล์ตารางค่าแรง')+'</p>';bind();return}
+    const L=filtered();
+    h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px" role="tablist">'+['',...cats].map(c=>'<button type="button" data-srcat="'+esc(c)+'" aria-pressed="'+(ui.cat===c)+'">'+(c?esc(c)+' ('+D.rows.filter(r=>r.cat===c).length+')':'ทั้งหมด')+'</button>').join('')+'</div>'+
+      '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input id="sr-q" type="search" placeholder="ค้นหารายการซ่อม เช่น ผ้าเบรก, ยาง, ปั๊ม" value="'+esc(ui.q)+'" style="flex:1"><button type="button" id="sr-csv">ส่งออก CSV</button></div>'+
+      '<div class="meta" style="margin-bottom:6px">พบ '+L.length+' รายการ</div>'+
+      '<div style="overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)"><table style="width:100%;min-width:560px;border-collapse:collapse;font-size:14px"><thead><tr>'+
+      (ui.cat?[]:['ประเภทรถ']).concat(['ลำดับ','รายการซ่อม / อะไหล่','ค่าแรง (บาท)','หมายเหตุ']).map(x=>'<th '+TD+' align="'+(x.startsWith('ค่าแรง')?'right':'left')+'">'+x+'</th>').join('')+'</tr></thead><tbody>'+
+      (L.length?L.map(r=>'<tr>'+(ui.cat?'':'<td '+TD+'><span class="meta">'+esc(r.cat)+'</span></td>')+'<td '+TD+'>'+esc(r.no||'')+'</td><td '+TD+'>'+esc(r.item)+'</td><td '+TD+' align="right"><b>'+esc(typeof r.price==='number'?r.price.toLocaleString('th-TH'):r.price)+'</b></td><td '+TD+'>'+esc(r.note||'')+'</td></tr>').join(''):'<tr><td '+TD+' colspan="5" class="meta">ไม่พบรายการ</td></tr>')+
+      '</tbody></table></div>';
+    if(D.notes.length)h+='<h3 style="margin:16px 0 6px">หมายเหตุเพิ่มเติม</h3><div style="overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr>'+['รายการ / เงื่อนไข','ราคา','หมายเหตุ'].map(x=>'<th '+TD+' align="left">'+x+'</th>').join('')+'</tr></thead><tbody>'+
+      D.notes.map(n=>'<tr><td '+TD+'>'+esc(n.item)+'</td><td '+TD+'><b>'+esc(n.price)+'</b></td><td '+TD+'>'+esc(n.note)+'</td></tr>').join('')+'</tbody></table></div>';
+    root.innerHTML=h;bind();
+  }
+  function bind(){
+    const f=document.getElementById('sr-file');if(f)f.onchange=()=>{const x=f.files[0];if(x)importFile(x);f.value=''};
+    document.querySelectorAll('[data-srcat]').forEach(b=>b.onclick=()=>{ui.cat=b.dataset.srcat;render()});
+    const q=document.getElementById('sr-q');if(q)q.oninput=()=>{ui.q=q.value;clearTimeout(window.__srT);window.__srT=setTimeout(()=>{render();const e=document.getElementById('sr-q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)};
+    const c=document.getElementById('sr-csv');if(c)c.onclick=exportCsv;
+  }
+  window.renderSrLabor=render;
 })();
 </script>
 </body></html>
