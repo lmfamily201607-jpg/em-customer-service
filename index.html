@@ -2293,6 +2293,7 @@ function renderWarranty(){wcDateHints();
   if(bat&&!$('#wc-part').dataset.touched)$('#wc-part').value=bat.price||'';
   const chan=$('#wc-chan').value,dist=$('#wc-dist').value.trim()===''?null:num($('#wc-dist').value),hours=$('#wc-hours').value.trim()===''?null:num($('#wc-hours').value)/60;
   const days=buy?Math.floor((new Date(on+'T12:00:00')-new Date(buy+'T12:00:00'))/864e5):null;
+  {const sr=chan==='showroom',f=$('#wc-dist')?.closest('.f'),mp=document.getElementById('wc-map'),mb=mp&&mp.closest('div[style*="grid-column"]');if(f)f.hidden=sr;if(mb)mb.hidden=sr;} // Showroom walk in: ไม่ต้องกรอกระยะทาง/แผนที่
   // Onsite by district: technician, zone and the team's zone travel rate (MASTER ZONE) take precedence over the distance formula
   let tr=wcTravel(chan,dist,covered,days);
   let lb=wcLabor(chan,hours,covered);
@@ -4601,7 +4602,7 @@ function hav(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]
 function inject(){const d=document.getElementById('wc-dist');if(!d||document.getElementById('wc-map'))return;
  const box=document.createElement('div');box.style.cssText='grid-column:1/-1;margin:6px 0';
  box.innerHTML='<label for="wc-map">วางลิงก์ Google Maps ของลูกค้า (วัดจาก EM Motor รามอินทรา 2)</label><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="wc-map" placeholder="วางลิงก์แมพยาว หรือพิกัด เช่น 13.75,100.50" style="flex:1;min-width:220px"><button type="button" id="wc-mapgo">คำนวณระยะ</button></div><p class="meta" id="wc-mapmsg" style="margin:4px 0 0">ลิงก์สั้น (maps.app.goo.gl, share.google) ใช้ไม่ได้ ให้เปิดลิงก์ก่อน แล้วคัดลอกลิงก์ยาวจากแถบที่อยู่ หรือคลิกขวาที่หมุดบนแมพแล้วกดตัวเลขพิกัดเพื่อคัดลอก</p>';
- const p=d.closest('div');(p&&p.parentNode?p.parentNode:d.parentNode).insertBefore(box,p&&p.parentNode?p.nextSibling:d.nextSibling)}
+ const p=d.closest('div');(p&&p.parentNode?p.parentNode:d.parentNode).insertBefore(box,p&&p.parentNode?p.nextSibling:d.nextSibling);const ch=document.getElementById('wc-chan');if(ch&&ch.value==='showroom')box.hidden=true}
 document.addEventListener('click',async e=>{if(!e.target||e.target.id!=='wc-mapgo')return;const msg=document.getElementById('wc-mapmsg'),v=document.getElementById('wc-map').value;
  if(/goo\.gl|maps\.app|share\.google/i.test(v)&&!parse(v)){msg.textContent='นี่เป็นลิงก์สั้น แอพอ่านพิกัดไม่ได้ เปิดลิงก์ในเบราว์เซอร์ แล้วคัดลอกลิงก์ยาวจากแถบที่อยู่มาวาง';return}
  const c=parse(v);if(!c){msg.textContent='ไม่พบพิกัดในลิงก์ ลองวางลิงก์ที่มี @ตัวเลข,ตัวเลข หรือพิมพ์พิกัดตรง ๆ';return}
