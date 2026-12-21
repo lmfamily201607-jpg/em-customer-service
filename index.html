@@ -8081,11 +8081,13 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
 (function(){
   let U=null,A=null,checking=false,lastCheck=0,shown=false;
   const vname=v=>{const a=document.querySelector('#tabs a[data-v="'+v+'"]');return a?a.textContent.trim():v};
-  const who=uid=>{const m=(S.members||{})[uid]||{};return m.nick||m.name||m.email||'ผู้ใช้'};
+  const who=uid=>{try{if(typeof personName==='function'){const n=personName(uid);if(n&&!/^(ผู้ใช้|คุณ|เจ้าหน้าที่|-)$/.test(n))return n}}catch(e){}const m=(S.members||{})[uid]||{};return m.nick||m.name||''};
+  const thd=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'})};
   async function loadAll(){U=(await S.db.collection('updates').get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));A=(await S.db.collection('updack').get()).docs.map(d=>d.data())}
   const acked=id=>(A||[]).some(x=>x.upd===id&&x.uid===S.uid);
   async function check(){
     if(checking||shown||typeof S==='undefined'||!S.uid||!S.db||document.getElementById('upd-pop'))return;
+    if(!(S.names||{})[S.uid]&&performance.now()<25000)return; // รอชื่อผู้ใช้โหลดก่อน จะได้ทักชื่อถูก
     if(Date.now()-lastCheck<5*60000&&U)return;checking=true;lastCheck=Date.now();
     try{await loadAll();const todo=U.filter(u=>!acked(u.id)).slice(0,5);if(todo.length)pop(todo);renderAdmin()}catch(e){}checking=false;
   }
@@ -8093,8 +8095,8 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     shown=true;const o=document.createElement('div');o.id='upd-pop';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
     o.style.cssText='position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px';
     o.innerHTML='<div style="background:var(--surface,#fff);color:var(--ink,#1c232b);border-radius:16px;max-width:600px;width:100%;max-height:86vh;overflow:auto;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.35)">'+
-      '<h3 style="margin:0 0 4px">สวัสดีค่ะ คุณ'+esc(who(S.uid))+' 👋</h3><p style="margin:0 0 4px;font-size:16px">วันนี้มี<b>เมนูใหม่</b>ในแอป ไปลองดูกันนะคะ 🆕</p><p class="meta" style="margin:0 0 10px">กด "ไปดู" เพื่อเปิดเมนูนั้น ดูเสร็จแล้วกด "รับทราบ" ด้านล่าง</p>'+
-      todo.map(u=>'<div style="padding:10px 12px;margin:8px 0;border-radius:12px;background:#f2f8f4;border-left:5px solid var(--tone,#0f9145)"><b>'+esc(u.title||'อัปเดต')+'</b> <span class="meta">'+esc(String(u.at||'').slice(0,10))+(u.byName?' · '+esc(u.byName):'')+'</span>'+
+      '<h3 style="margin:0 0 4px">สวัสดีค่ะ'+(who(S.uid)?' คุณ'+esc(who(S.uid)):'')+' 👋</h3><p style="margin:0 0 4px;font-size:16px">วันนี้มี<b>เมนูใหม่</b>ในแอป ไปลองดูกันนะคะ 🆕</p><p class="meta" style="margin:0 0 10px">กด "ไปดู" เพื่อเปิดเมนูนั้น ดูเสร็จแล้วกด "รับทราบ" ด้านล่าง</p>'+
+      todo.map(u=>'<div style="padding:10px 12px;margin:8px 0;border-radius:12px;background:#f2f8f4;border-left:5px solid var(--tone,#0f9145)"><b>'+esc(u.title||'อัปเดต')+'</b> <span class="meta">'+esc(thd(u.at))+(u.byName?' · '+esc(u.byName):'')+'</span>'+
         '<ul style="margin:6px 0 0;padding-left:18px;line-height:1.7">'+(u.items||[]).map(it=>'<li>'+esc(it.text)+(it.view?' <button type="button" class="link" data-updgo="'+esc(it.view)+'" style="font-size:13px">ไปดู ›</button>':'')+'</li>').join('')+'</ul></div>').join('')+
       '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" id="upd-later">ดูภายหลัง</button><button type="button" class="primary" id="upd-ok">✅ รับทราบ</button></div></div>';
     document.body.appendChild(o);
