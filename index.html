@@ -7650,7 +7650,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
 /* Item Ledger Entries (Business Central): นำเข้า Excel แบบเพิ่มอย่างเดียว (ข้ามรายการที่มี Entry No. ซ้ำ),
    ค้นหาการเคลื่อนไหว, ยอดคงเหลือตามคลัง · เก็บที่ ile/meta + ile/cNNNN (ก้อนละ 1,000 แถว) */
 (function(){
-  const F=['entryNo','postingDate','entryType','docType','docNo','itemNo','variant','desc','location','qty','remQty','uom','serial','lot','costAmt','salesAmt','open','extDoc','sourceNo'];
+  const F=['entryNo','postingDate','entryType','docType','docNo','itemNo','variant','desc','location','qty','remQty','uom','serial','lot','costAmt','salesAmt','open','extDoc','sourceNo','remark','itemCat','svcGroup']; // 3 ช่องท้ายเพิ่ม 22/12 (ต่อท้าย ข้อมูลเดิมไม่เลื่อน)
   const AL={
     entryNo:['entry no.','entry no','เลขที่รายการ','ลำดับรายการ','เลขที่ลำดับรายการ'],
     postingDate:['posting date','วันที่ผ่านรายการ','วันที่บันทึกบัญชี','วันที่ลงบัญชี'],
@@ -7660,6 +7660,9 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     itemNo:['item no.','item no','เลขที่สินค้า','รหัสสินค้า','เลขที่รายการสินค้า'],
     variant:['variant code','รหัสตัวแปร'],
     desc:['description','item description','คำอธิบาย','รายละเอียด','ชื่อสินค้า'],
+    remark:['remark','หมายเหตุ'],
+    itemCat:['item category code','รหัสประเภทสินค้า','หมวดสินค้า'],
+    svcGroup:['service item group code','รหัสกลุ่มสินค้าบริการ'],
     location:['location code','รหัสคลังสินค้า','รหัสที่เก็บ','คลังสินค้า','location'],
     qty:['quantity','จำนวน'],
     remQty:['remaining quantity','จำนวนคงเหลือ'],
@@ -7686,7 +7689,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     return t;
   }
   const thD=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?m[3]+'/'+m[2]+'/'+(+m[1]+543):(d||'')};
-  const keyOf=r=>r.entryNo?'E'+r.entryNo:'H'+[r.postingDate,r.docNo,r.itemNo,r.location,r.qty,r.serial,r.lot,r.entryType].join('|');
+  const keyOf=r=>r.entryNo?'E'+r.entryNo:'H'+[r.postingDate,r.docNo,r.itemNo,r.location,r.qty,r.serial,r.lot,r.entryType,r.docType,r.remark].join('|');
   const toObj=a=>{const o={};F.forEach((k,i)=>{if(a[i]!==''&&a[i]!=null)o[k]=a[i]});return o};
   const toArr=o=>F.map(k=>o[k]==null?'':o[k]);
 
@@ -7709,7 +7712,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
       for(let h=0;h<Math.min(15,A.length);h++){
         const hd=A[h].map(norm),col={};
         F.forEach(k=>{const i=hd.findIndex(x=>AL[k].includes(x));if(i>=0)col[k]=i});
-        if(col.itemNo==null||col.qty==null)continue;
+        if(col.itemNo==null||(col.qty==null&&col.serial==null&&col.docNo==null))continue;
         const out=[];
         for(let r=h+1;r<A.length;r++){const R=A[r];if(!R||!R.length)continue;const o={};
           F.forEach(k=>{if(col[k]==null)return;let v=R[col[k]];if(k==='postingDate')v=dIso(v);else if(['qty','remQty','costAmt','salesAmt'].includes(k))v=num(v);else v=String(v==null?'':v).trim();if(v!==''&&v!==0||['qty','remQty'].includes(k))o[k]=v});
@@ -7717,7 +7720,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
         return {sheet:sn,rows:out,found:Object.keys(col)};
       }
     }
-    throw new Error('ไม่พบหัวคอลัมน์ Item No. และ Quantity ในไฟล์ (ต้องเป็นไฟล์ Item Ledger Entries ที่ Export จาก Business Central)');
+    throw new Error('ไม่พบหัวคอลัมน์ Item No. (และ Quantity / Serial No. / Document No.) ในไฟล์ (ต้องเป็นไฟล์ Item Ledger Entries ที่ Export จาก Business Central)');
   }
 
   async function importFile(file){
@@ -7726,7 +7729,8 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
       say('กำลังอ่านไฟล์…');const R=await readFile(file);
       if(!rows)await load(true);
       const have=new Set(rows.map(keyOf)),add=[];let dup=0;
-      R.rows.forEach(o=>{const k=keyOf(o);if(have.has(k)){dup++;return}have.add(k);add.push(o)});
+      const hc=new Map();rows.forEach(o=>{const k=keyOf(o);hc.set(k,(hc.get(k)||0)+1)});const seen=new Map(); // นับซ้ำ: แถวเหมือนกันในไฟล์เดียว 2 แถว ก็เก็บ 2 แถว
+      R.rows.forEach(o=>{const k=keyOf(o),n=(seen.get(k)||0)+1;seen.set(k,n);if(n<=(hc.get(k)||0)){dup++;return}add.push(o)});
       if(!add.length){say('ไม่มีรายการใหม่ (ซ้ำกับที่มีอยู่แล้ว '+dup.toLocaleString()+' รายการ)');return}
       if(!confirm('เพิ่มรายการใหม่ '+add.length.toLocaleString()+' รายการ (ข้ามรายการซ้ำ '+dup.toLocaleString()+') จากชีต '+R.sheet+' ?\nรายการเดิมจะไม่ถูกแก้ไขหรือลบ'))return;
       let chunks=meta.chunks||0,last=null;
@@ -7744,7 +7748,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   function filtered(){
     const q=ui.q.trim().toLowerCase();
     return rows.filter(r=>(!ui.type||r.entryType===ui.type)&&(!ui.loc||r.location===ui.loc)&&(!ui.from||(r.postingDate||'')>=ui.from)&&(!ui.to||(r.postingDate||'')<=ui.to)&&
-      (!q||[r.itemNo,r.desc,r.docNo,r.serial,r.lot,r.extDoc,r.sourceNo,r.entryNo].join(' ').toLowerCase().includes(q)))
+      (!q||q.split(/\s+/).every(w=>[r.itemNo,r.desc,r.docNo,r.docType,r.serial,r.lot,r.extDoc,r.sourceNo,r.entryNo,r.remark,r.itemCat].join(' ').toLowerCase().includes(w))))
       .sort((a,b)=>(b.postingDate||'').localeCompare(a.postingDate||'')||(+b.entryNo||0)-(+a.entryNo||0));
   }
   function balances(){
@@ -7776,13 +7780,13 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     if(ui.tab==='mv'){
       const L=filtered(),show=L.slice(0,500);
       h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:8px">'+
-        '<input id="il-q" placeholder="รหัสสินค้า / ชื่อ / เลขเอกสาร / Serial / Lot" value="'+esc(ui.q)+'" style="grid-column:span 2">'+
+        '<input id="il-q" placeholder="เลขตัวถัง (Serial) / รหัสสินค้า / ชื่อ / เลขเอกสาร / หมายเหตุ" value="'+esc(ui.q)+'" style="grid-column:span 2">'+
         '<select id="il-type">'+opt(types,ui.type,'ทุกประเภทรายการ')+'</select><select id="il-loc">'+opt(locs,ui.loc,'ทุกคลัง')+'</select>'+
         '<label class="meta" style="display:flex;flex-direction:column">ตั้งแต่<input type="date" id="il-from" value="'+esc(ui.from)+'"></label><label class="meta" style="display:flex;flex-direction:column">ถึง<input type="date" id="il-to" value="'+esc(ui.to)+'"></label></div>'+
         '<div class="meta" style="margin-bottom:6px">พบ '+L.length.toLocaleString()+' รายการ'+(L.length>500?' (แสดง 500 รายการล่าสุด)':'')+' · รวมจำนวน '+fmt(L.reduce((s,r)=>s+num(r.qty),0))+' <button type="button" id="il-csv1" style="font-size:.8rem">ส่งออก CSV</button></div>'+
         '<div style="overflow-x:auto"><table style="width:100%;min-width:1000px;border-collapse:collapse;font-size:.86rem"><thead><tr>'+
-        ['วันที่','ประเภท','เอกสาร','รหัสสินค้า','รายละเอียด','คลัง','จำนวน','คงเหลือ','Serial / Lot','Entry No.'].map(x=>'<th '+TD+' align="left">'+x+'</th>').join('')+'</tr></thead><tbody>'+
-        show.map(r=>'<tr><td '+TD+'>'+esc(thD(r.postingDate))+'</td><td '+TD+'>'+esc(r.entryType||'')+'</td><td '+TD+'>'+esc([r.docType,r.docNo].filter(Boolean).join(' '))+'</td><td '+TD+'><b>'+esc(r.itemNo)+'</b></td><td '+TD+'>'+esc(r.desc||'')+'</td><td '+TD+'>'+esc(r.location||'')+'</td><td '+TD+' align="right" style="color:'+(num(r.qty)<0?'#b42318':'inherit')+'">'+fmt(num(r.qty))+'</td><td '+TD+' align="right">'+(r.remQty!=null?fmt(num(r.remQty)):'')+'</td><td '+TD+'>'+esc([r.serial,r.lot].filter(Boolean).join(' / '))+'</td><td '+TD+'>'+esc(r.entryNo||'')+'</td></tr>').join('')+'</tbody></table></div>';
+        ['วันที่','ประเภท','เอกสาร','รหัสสินค้า','รายละเอียด','คลัง','จำนวน','คงเหลือ','Serial / Lot','หมายเหตุ (Remark)','หมวด'].map(x=>'<th '+TD+' align="left">'+x+'</th>').join('')+'</tr></thead><tbody>'+
+        show.map(r=>'<tr><td '+TD+'>'+esc(thD(r.postingDate))+'</td><td '+TD+'>'+esc(r.entryType||'')+'</td><td '+TD+'>'+esc([r.docType,r.docNo].filter(Boolean).join(' '))+'</td><td '+TD+'><b>'+esc(r.itemNo)+'</b></td><td '+TD+'>'+esc(r.desc||'')+'</td><td '+TD+'>'+esc(r.location||'')+'</td><td '+TD+' align="right" style="color:'+(num(r.qty)<0?'#b42318':'inherit')+'">'+(r.qty!=null&&r.qty!==''?fmt(num(r.qty)):'')+'</td><td '+TD+' align="right">'+(r.remQty!=null?fmt(num(r.remQty)):'')+'</td><td '+TD+'>'+esc([r.serial,r.lot].filter(Boolean).join(' / '))+'</td><td '+TD+'>'+esc(r.remark||'')+'</td><td '+TD+'>'+esc(r.itemCat||'')+'</td></tr>').join('')+'</tbody></table></div>';
     }else{
       const B=balances();
       h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:8px"><input id="il-bq" placeholder="รหัสสินค้า / ชื่อสินค้า" value="'+esc(ui.bq)+'" style="grid-column:span 2"><select id="il-bloc">'+opt(locs,ui.bloc,'ทุกคลัง')+'</select><label class="meta" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="il-nz"'+(ui.nz?' checked':'')+'>ซ่อนยอดเป็น 0</label></div>'+
@@ -8008,4 +8012,11 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   };
 })();
 </script>
+<style id="sb-fit">
+/* เมนูด้านซ้าย: ให้ชื่อเมนูยาวแสดงครบ (ขึ้นบรรทัดใหม่แทนการตัด) และกว้างขึ้นเล็กน้อย 22/12 */
+@media (min-width:901px){:root{--sb-w:272px}}
+#tabs.em-grouped .emg-panel{padding:2px 0 6px 10px!important;margin-left:14px!important}
+#tabs.em-grouped .emg-panel .emg-item{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35;min-height:38px;padding:8px 10px!important;font-size:14.5px}
+#tabs .emg-btn{white-space:normal;line-height:1.3}
+</style>
 </body></html>
