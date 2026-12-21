@@ -958,8 +958,6 @@ a{transition:color .12s}
       </div>
     </div>
 
-    <div id="as-qa" class="panel" style="margin-top:16px"></div>
-
     <!-- Mode 2: browse the team reference tables the assistant searches -->
     <div id="as-data" class="tp-layout" hidden>
       <aside class="tp-side">
@@ -6800,7 +6798,7 @@ function refresh(viewOnly){
   if(S.view==='teamdata')renderTopics();if(S.view==='onsite')renderOnsite();if(S.view==='kpirep')renderKrep();if(S.view==='kpidash')renderKd();
   if(S.view==='export'){renderExport();renderRemovals()}
   if(S.view==='kb')renderKB();
-  if(S.view==='assistant'&&window.renderAsQA)window.renderAsQA();
+  if(S.view==='replyguide'&&window.renderAsQA)window.renderAsQA();
   if(S.view==='videos'&&window.renderVideos)window.renderVideos();
   if(S.view==='import')renderImport();
   if(S.view==='forms')renderForms();
@@ -7939,14 +7937,15 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   window.isQaKb=k=>!!k&&(k.source==='qa'||k.ref==='Q&A'||/^qa-/.test(k.id||''))&&!(window.isVidKb&&isVidKb(k));
   let ui={q:'',cat:'',open:false};
   function render(){
-    const root=document.getElementById('as-qa');if(!root||typeof S==='undefined')return;
+    let root=document.getElementById('as-qa');const sec=document.getElementById('v-replyguide');if(!root&&sec){root=document.createElement('div');root.id='as-qa';root.className='panel';root.style.marginTop='16px';sec.appendChild(root)} // อยู่ในแท็บ คำถาม-คำตอบสำเร็จรูป ของหน้าผู้ช่วยตอบคำถาม
+    if(!root||typeof S==='undefined')return;
     const all=(S.kb||[]).filter(isQaKb);
     const cnt={};all.forEach(k=>{const c=k.cat||'อื่น ๆ';cnt[c]=(cnt[c]||0)+1});
     const cats=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b,'th'));if(ui.cat&&!cnt[ui.cat])ui.cat='';
     const w=ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const L=all.filter(k=>(!ui.cat||(k.cat||'อื่น ๆ')===ui.cat)&&(!w.length||w.every(x=>(k.title+' '+k.content+' '+(k.cat||'')).toLowerCase().includes(x))));
     const show=(ui.q||ui.cat||ui.open)?L:L.slice(0,0);
-    let h='<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><h3 style="margin:0">คำถาม-คำตอบ (Q&amp;A)</h3><span class="meta">'+all.length+' ข้อ · เลือกหมวดหรือพิมพ์ค้นหา แล้วกดคัดลอกคำตอบไปใช้</span>'+(S.isAdmin?'<button type="button" class="link" id="qa-new" style="margin-left:auto">+ เพิ่มคำถาม</button>':'')+'</div>'+
+    let h='<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><h3 style="margin:0">คำถาม-คำตอบจากชีต Q&amp;A</h3><span class="meta">'+all.length+' ข้อ · เลือกหมวดหรือพิมพ์ค้นหา แล้วกดคัดลอกคำตอบไปใช้</span>'+(S.isAdmin?'<button type="button" class="link" id="qa-new" style="margin-left:auto">+ เพิ่มคำถาม</button>':'')+'</div>'+
       '<input id="qa-q" type="search" placeholder="ค้นหาคำถาม เช่น ยางแบน, เคลมแบต, รีโมท" value="'+esc(ui.q)+'" style="width:100%;margin-bottom:8px">'+
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">'+['',...cats].map(c=>'<button type="button" data-qacat="'+esc(c)+'" aria-pressed="'+(c?ui.cat===c:(!ui.cat&&ui.open))+'" style="font-size:13px;padding:4px 10px">'+(c?esc(c)+' '+cnt[c]:'ทั้งหมด '+all.length)+'</button>').join('')+'</div>';
     if(show.length)h+='<div style="display:flex;flex-direction:column;gap:8px">'+show.map(k=>'<div style="border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface)"><div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span class="tag">'+esc(k.cat||'อื่น ๆ')+'</span><b>'+esc(k.title)+'</b></div><p style="margin:6px 0;white-space:pre-wrap">'+esc(k.content)+'</p><div style="display:flex;gap:12px"><button type="button" class="link" data-qacopy="'+esc(k.id)+'">คัดลอกคำตอบ</button>'+(S.isAdmin?'<button type="button" class="link" data-qaed="'+esc(k.id)+'">แก้ไข</button>':'')+'</div></div>').join('')+'</div>';
