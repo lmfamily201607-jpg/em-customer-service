@@ -2630,7 +2630,7 @@ function dealerMsgs(d){
 function dealerBlock(d){ // รูปแบบข้อความตามที่ทีมกำหนด 21/12
   const pv=(window.__dlProv&&window.__dlProv(d))||d.prov||'';
   const map=/^https?:\/\//.test(d.maps||'')?d.maps:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([d.name,d.addr||d.area||pv].filter(Boolean).join(' '));
-  return ['📍 '+d.name+(pv?' ('+pv+')':''),'☎️ '+(d.phone||'-'),'🕘 เวลาทำการ '+(d.hours||'โทรสอบถามร้าน'),'🗺️ '+map].join('\n');
+  return ['📍 '+d.name+(pv?' ('+pv+')':''),...(d.addr?[String(d.addr).trim()]:[]),'☎️ '+(d.phone||'-'),'🕘 เวลาทำการ '+(d.hours||'โทรสอบถามร้าน'),'🗺️ '+map].join('\n');
 }
 function dealerMsg(d){return dealerMsgs([d])}
 function dealerSend(d){
