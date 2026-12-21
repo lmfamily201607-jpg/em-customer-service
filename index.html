@@ -8138,4 +8138,26 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   window.renderUpdAdmin=async()=>{if(!U&&S.db){try{await loadAll()}catch(e){}}renderAdmin()};
 })();
 </script>
+<style id="dark-fix">
+/* โหมดมืด: แก้ส่วนที่ยังเป็นพื้นขาว/ตัวอักษรกลืนพื้น 22/12 */
+:root[data-theme="dark"] #u-list,:root[data-theme="dark"] .rg-card,:root[data-theme="dark"] .pd-card,:root[data-theme="dark"] .wc-out,:root[data-theme="dark"] .ra-card,:root[data-theme="dark"] .wtab,:root[data-theme="dark"] .panel,:root[data-theme="dark"] details.panel,:root[data-theme="dark"] .rg-form,:root[data-theme="dark"] .kb-item{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
+:root[data-theme="dark"] .wtab *{color:var(--ink)}
+:root[data-theme="dark"] #gq,:root[data-theme="dark"] #nc-btn,:root[data-theme="dark"] #lg-pw,:root[data-theme="dark"] #lg-logout,:root[data-theme="dark"] #menu-hide-btn{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
+:root[data-theme="dark"] td,:root[data-theme="dark"] th,:root[data-theme="dark"] thead{background-color:transparent!important;color:var(--ink)!important;border-color:var(--line)!important}
+:root[data-theme="dark"] [style*="background:#fff"],:root[data-theme="dark"] [style*="background: #fff"],:root[data-theme="dark"] [style*="background:white"],:root[data-theme="dark"] [style*="background:#ffffff"]{background:var(--surface)!important;color:var(--ink)!important}
+:root[data-theme="dark"] [style*="background:#fff8ec"],:root[data-theme="dark"] [style*="background:#fff8ef"],:root[data-theme="dark"] [style*="background:#f2f8f4"],:root[data-theme="dark"] [style*="background:#f4f8f6"],:root[data-theme="dark"] [style*="background:#eef2f7"],:root[data-theme="dark"] [style*="background:#e3f4ea"],:root[data-theme="dark"] [style*="background:#dbeafe"]{background:var(--sunk)!important;color:var(--ink)!important;border-color:var(--line)!important}
+:root[data-theme="dark"] .rg-cat,:root[data-theme="dark"] .tag,:root[data-theme="dark"] .u-st,:root[data-theme="dark"] span.pill,:root[data-theme="dark"] .req{background:var(--sunk)!important;color:var(--ink)!important;border-color:var(--line)!important}
+:root[data-theme="dark"] .u-st.on{color:#7fe0a8!important}
+:root[data-theme="dark"] .rg-q,:root[data-theme="dark"] .rg-a,:root[data-theme="dark"] .pd-name,:root[data-theme="dark"] .u-c1,:root[data-theme="dark"] .u-c2,:root[data-theme="dark"] .u-legend,:root[data-theme="dark"] .ra-row,:root[data-theme="dark"] b.t,:root[data-theme="dark"] li,:root[data-theme="dark"] summary,:root[data-theme="dark"] .pd-card b,:root[data-theme="dark"] #u-list b,:root[data-theme="dark"] #u-list span{color:var(--ink)!important}
+:root[data-theme="dark"] .meta,:root[data-theme="dark"] span.meta{color:var(--muted)!important}
+:root[data-theme="dark"] button.link,:root[data-theme="dark"] .link,:root[data-theme="dark"] #u-list button.link,:root[data-theme="dark"] .rg-card .lk{background:none!important;color:#7fe0a8!important;border-color:transparent!important;box-shadow:none!important}
+:root[data-theme="dark"] button.link.u-blue,:root[data-theme="dark"] .u-blue{color:#8cc4ff!important}
+:root[data-theme="dark"] button.primary,:root[data-theme="dark"] .primary{color:#fff!important}
+:root[data-theme="dark"] button.pd-del{color:#ff9c95!important}
+:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{background:var(--sunk)!important;color:var(--ink)!important;border-color:var(--line)!important}
+:root[data-theme="dark"] button[data-srcat]{color:var(--ink)!important}
+:root[data-theme="dark"] button[data-srcat][aria-pressed="false"]{background:var(--surface)!important}
+:root[data-theme="dark"] button[data-srcat][aria-pressed="true"]{background:#16402c!important}
+:root[data-theme="dark"] #sr-root b[style*="color:var(--tone"]{color:#7fe0a8!important}
+</style>
 </body></html>
