@@ -2297,8 +2297,19 @@ function renderWarranty(){wcDateHints();
   // Onsite by district: technician, zone and the team's zone travel rate (MASTER ZONE) take precedence over the distance formula
   let tr=wcTravel(chan,dist,covered,days);
   let lb=wcLabor(chan,hours,covered);
-  if(chan==='showroom'&&!covered){const m=window.srLaborFind&&window.srLaborFind([$('#wc-job').value,item].join(' '),['moto','grab'].includes(cls));
-    lb=m?{fee:typeof m.price==='number'?m.price:0,why:'ค่าแรง Showroom: '+m.item+' '+(typeof m.price==='number'?m.price.toLocaleString()+' บาท':m.price)}:{fee:0,why:'ดูค่าแรงในเมนู ค่าแรง Showroom'};}
+  { // Showroom walk in: เลือกงานซ่อมจากตารางค่าแรง Showroom ตามประเภทรถ แทนการกรอกเวลาซ่อม
+    const sr=chan==='showroom',mt=['moto','grab'].includes(cls),jf=$('#wc-job').closest('.f'),hf=$('#wc-hours')?.closest('.f');
+    let sf=document.getElementById('wc-srjob-f');
+    if(!sf&&jf){sf=document.createElement('div');sf.id='wc-srjob-f';sf.className='f full';sf.innerHTML='<label for="wc-srjob">งานซ่อม (ค่าแรง Showroom) <span class="meta">เลือกให้ตามชิ้นส่วนที่มีปัญหา เปลี่ยนได้</span></label><select id="wc-srjob"></select><span class="meta" id="wc-srjob-h"></span>';jf.after(sf);
+      sf.querySelector('select').addEventListener('change',e=>{e.target.dataset.touched='1';renderWarranty()})}
+    if(jf)jf.hidden=sr;if(hf)hf.hidden=sr;if(sf)sf.hidden=!sr;
+    if(sr&&sf){const sel=sf.querySelector('select'),R=(window.srLaborRows&&window.srLaborRows(mt))||[],sig=(mt?'m':'b')+R.length;
+      if(sel.dataset.sig!==sig){const cur=sel.value;sel.innerHTML='<option value="">— เลือกงานซ่อม —</option>'+R.map((r,i)=>'<option value="'+i+'">'+esc(r.item)+' — '+esc(typeof r.price==='number'?r.price.toLocaleString()+' บาท':r.price)+'</option>').join('');sel.dataset.sig=sig;sel.value=cur&&R[+cur]?cur:''}
+      if(!sel.dataset.touched){const m=item&&window.srLaborFind&&window.srLaborFind(item,mt);const i=m?R.findIndex(r=>r.item===m.item&&r.price===m.price):-1;sel.value=i>=0?String(i):''}
+      const r=R[+sel.value];
+      document.getElementById('wc-srjob-h').textContent=(mt?'ตารางมอเตอร์ไซค์ไฟฟ้า':'ตารางจักรยานไฟฟ้า')+(R.length?'':' · ยังไม่มีข้อมูลในเมนูค่าแรง Showroom');
+      if(!covered)lb=r&&sel.value!==''?{fee:typeof r.price==='number'?r.price:0,why:'ค่าแรง Showroom: '+r.item}:{fee:0,why:'เลือกงานซ่อมเพื่อคิดค่าแรง Showroom'};}
+  }
   $('#wc-dist-hint').textContent=tr.why;
   // where the job can be done
   const moto=['moto','grab'].includes(cls),wh=wcWhere($('#wc-job').value,moto);
@@ -2338,7 +2349,7 @@ function renderWarranty(){wcDateHints();
     <td class="num">${r.exp?r.exp.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'}):'-'}</td><td>${r.state==='na'?'<span class="meta">-</span>':`<span class="pill ${r.state==='ok'?'done':'incomplete'}">${r.state==='ok'?'ในประกัน':!r.dateOk?'หมดเวลา':'เกินระยะทาง'}</span>`}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">ไม่มีข้อมูลเงื่อนไขสำหรับประเภทนี้</td></tr>'}</tbody>`;
 }
 $('#wc-model').addEventListener('change',()=>{$('#wc-part').dataset.touched='';renderWarranty()});
-['wc-buy','wc-on','wc-item','wc-chan','wc-job'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(id==='wc-item'){$('#wc-part').dataset.touched='';$('#wc-job').dataset.touched=''}if(id==='wc-job')$('#wc-job').dataset.touched='1';renderWarranty()}));
+['wc-buy','wc-on','wc-item','wc-chan','wc-job'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(id==='wc-item'){$('#wc-part').dataset.touched='';$('#wc-job').dataset.touched='';const sj=document.getElementById('wc-srjob');if(sj)sj.dataset.touched=''}if(id==='wc-job')$('#wc-job').dataset.touched='1';renderWarranty()}));
 ['wc-km','wc-labor','wc-dist','wc-hours'].forEach(id=>$('#'+id).addEventListener('input',renderWarranty));
 $('#wc-part').addEventListener('input',()=>{$('#wc-part').dataset.touched='1';renderWarranty()});
 $('#wc-maint').addEventListener('change',renderWarranty);
@@ -7901,6 +7912,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     document.querySelectorAll('[data-srcp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.srcp);toast('คัดลอกแล้ว')}catch(e){prompt('คัดลอกข้อความนี้',b.dataset.srcp)}});
   }
   window.renderSrLabor=()=>{if(!loading)D=null;render()};
+  window.srLaborRows=moto=>{if(!D){load();return null}return D.rows.filter(r=>moto?/มอเตอร์ไซค์|มอไซค์/.test(r.cat):/จักรยาน/.test(r.cat))};
   window.srLaborFind=(text,moto)=>{ // ใช้ในหน้าตรวจสอบเงื่อนไขการรับประกัน เมื่อเลือก Showroom walk in
     if(!D){load();return null}const t=String(text||'').toLowerCase().replace(/\s+/g,'');if(!t)return null;
     const rows=D.rows.filter(r=>moto?/มอเตอร์ไซค์|มอไซค์/.test(r.cat):/จักรยาน/.test(r.cat));
