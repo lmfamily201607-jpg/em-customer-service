@@ -877,9 +877,9 @@ a{transition:color .12s}
   <section id="v-dealer" hidden>
     <h2>ข้อมูลตัวแทนจำหน่าย</h2>
     <p class="sub" id="dl-sub">ค้นหาร้านตัวแทนตามชื่อร้าน จังหวัด/พื้นที่ หรือเบอร์โทร เพื่อแนะนำลูกค้าไปร้านใกล้บ้าน</p>
-    <div class="f" style="margin-bottom:10px"><label for="dl-near">📍 ลูกค้าอยู่ที่ไหน — พิมพ์เขต/อำเภอ จังหวัด หรือรหัสไปรษณีย์ แล้วร้านที่ใกล้ที่สุดจะขึ้นก่อน</label><input id="dl-near" type="search" placeholder="เช่น บางนา, เมืองเชียงใหม่, 10260" autocomplete="off"></div>
+    <div class="f" style="margin-bottom:10px"><label for="dl-near">🔎 ค้นหาร้าน / ลูกค้าอยู่ที่ไหน — พิมพ์ชื่อร้าน เบอร์โทร เขต/อำเภอ จังหวัด หรือรหัสไปรษณีย์ ร้านที่ตรง/ใกล้ที่สุดขึ้นก่อน</label><input id="dl-near" type="search" placeholder="เช่น บางนา · เชียงใหม่ · 10260 · ชื่อร้าน · เบอร์โทร" autocomplete="off"></div>
     <div class="rsearch">
-      <div class="f"><label for="dl-q">ค้นด้วยคำใดก็ได้ — ชื่อร้าน เขต จังหวัด เบอร์ Facebook ไฟแนนท์ Grab สถานีชาร์จ ผู้ประสานงาน หรือรหัสไปรษณีย์ (หลายคำ = ร้านที่ตรงมากสุดขึ้นก่อน)</label><input id="dl-q" type="search" placeholder="เช่น บางซื่อ · ชุมพร grab · 10800 · ไฟแนนท์ เชียงใหม่" autocomplete="off"></div>
+      <div class="f" hidden><label for="dl-q">ค้นด้วยคำใดก็ได้ — ชื่อร้าน เขต จังหวัด เบอร์ Facebook ไฟแนนท์ Grab สถานีชาร์จ ผู้ประสานงาน หรือรหัสไปรษณีย์ (หลายคำ = ร้านที่ตรงมากสุดขึ้นก่อน)</label><input id="dl-q" type="search" placeholder="เช่น บางซื่อ · ชุมพร grab · 10800 · ไฟแนนท์ เชียงใหม่" autocomplete="off"></div>
       <div class="f"><label for="dl-region">ภาค</label><select id="dl-region"></select></div>
       <div class="f"><label for="dl-prov">จังหวัด</label><select id="dl-prov"></select></div>
       <div class="f"><label>บริการ</label><div style="display:flex;gap:12px;flex-wrap:wrap;padding-top:8px">
@@ -2553,13 +2553,13 @@ function renderDealers(){
   let near=false;if(zi&&!list.length&&zi.metro){list=L.filter(d=>base(d)&&d.region==='กรุงเทพฯ และปริมณฑล');near=true}
   const nq=($('#dl-near').value||'').trim();let nearNote='';const NS=new Map();
   if(nq){
-    const nz=/^\d{5}$/.test(nq)?zipInfo(nq):null,tx=d=>[d.addr,d.area,pn(d),d.name].join(' ').toLowerCase();
+    const nz=/^\d{5}$/.test(nq)?zipInfo(nq):null,tx=d=>(dtxt(d)+' '+pn(d)).toLowerCase();
     const zipOf=d=>{const m=String(d.addr||'').match(/(^|\D)(\d{5})(\D|$)/);return m?+m[2]:null};
     const ws=nz?nz.dists.map(x=>x.toLowerCase()).filter(x=>x.length>=2):nq.toLowerCase().replace(/^(เขต|อำเภอ|อ\.|จ\.|จังหวัด)/,'').split(/[\s,]+/).filter(w=>w.length>=2);
     const cp=new Set((nz?nz.provs:[]).map(pn));
     L.forEach(d=>{const p=pn(d);if(p&&ws.some(w=>w.includes(p.toLowerCase())||p.toLowerCase().includes(w)))cp.add(p)});
     if(!nz)ws.forEach(w=>{if(D2P[w])cp.add(D2P[w]);const P=PROVS.find(P=>P.length>=3&&(w.includes(P.toLowerCase())||P.toLowerCase()===w));if(P)cp.add(P)});
-    const lvl3=d=>ws.some(w=>tx(d).includes(w))&&(!cp.size||!pn(d)||cp.has(pn(d))||!nz);
+    const lvl3=d=>ws.some(w=>tx(d).includes(w)||(digits(w).length>=4&&digits(tx(d)).includes(digits(w))))&&(!cp.size||!pn(d)||cp.has(pn(d))||!nz);
     L.forEach(d=>{if(lvl3(d)&&pn(d))cp.add(pn(d))});
     const cr=new Set(L.filter(d=>cp.has(pn(d))).map(d=>d.region).filter(Boolean));if(nz&&nz.metro)cr.add('กรุงเทพฯ และปริมณฑล');
     const cz=nz?+nq:null;
