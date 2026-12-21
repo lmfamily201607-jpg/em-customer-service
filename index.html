@@ -2547,7 +2547,7 @@ function renderDealers(){
   if(!window.__D2P){const m={},ps=new Set();Object.values(ZIPMAP).forEach(v=>v.split(';').forEach(x=>{const [pv,a]=x.split(':');const P=pn0(pv);ps.add(P);(a||'').split(',').forEach(dd=>{dd=dd.trim();if(dd&&!m[dd])m[dd]=P})}));window.__D2P=m;window.__PROVS=[...ps].sort((a,b)=>b.length-a.length)}
   const D2P=window.__D2P,PROVS=window.__PROVS;
   const provOf=d=>{if(d.prov)return pn0(d.prov);const a=String(d.area||'').replace(/^(เขต|อำเภอ|อ\.)/,'').trim();if(a&&D2P[a])return D2P[a];const t=[d.addr,d.area,d.name].join(' ');return PROVS.find(P=>P.length>=3&&t.includes(P))||''};
-  const pn=x=>typeof x==='object'&&x?provOf(x):pn0(x);
+  const pn=x=>typeof x==='object'&&x?provOf(x):pn0(x);window.__dlProv=provOf;
   const psel=$('#dl-prov'),pcur=psel.value;
   const pv=[...new Set(L.filter(d=>!rsel.value||d.region===rsel.value).map(d=>pn(d)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th'));
   psel.innerHTML='<option value="">ทุกจังหวัด</option>'+pv.map(x=>`<option${x===pcur?' selected':''}>${esc(x)}</option>`).join('');
@@ -2624,26 +2624,15 @@ function dealerBar(){
   if(n){$('#dl-sendsel').onclick=()=>dealerSend(S.dealers.filter(d=>S.dpick.has(d.code+'|'+d.name)));$('#dl-clearsel').onclick=()=>{S.dpick.clear();renderDealers()}}
 }
 function dealerMsgs(d){
-  const a=Array.isArray(d)?d:[d];if(a.length===1)return dealerMsg(a[0]);
-  const out=['ร้านตัวแทนจำหน่าย EM MOTOR ใกล้คุณ ('+a.length+' ร้าน)',''];
-  a.forEach((x,i)=>{out.push((i+1)+'. '+dealerMsg(x).split('\n').slice(2,-2).join('\n'));out.push('')});
-  out.push('ขอบคุณที่ใช้บริการ EM MOTOR ค่ะ');return out.join('\n');
+  const a=Array.isArray(d)?d:[d];
+  return ['ร้านตัวแทนจำหน่ายที่ใกล้คุณลูกค้า คือ',a.map(dealerBlock).join('\n\n'),'แนะนำโทรนัดล่วงหน้าก่อนเข้าร้านนะคะ 💚'].join('\n');
 }
-function dealerMsg(d){
-  const L=['ร้านตัวแทนจำหน่าย EM MOTOR ใกล้คุณ','','ร้าน: '+d.name+(d.code?' ('+d.code+')':'')];
-  const area=[d.area,d.region].filter(Boolean).join(' · ');if(area)L.push('พื้นที่: '+area);
-  if(d.phone)L.push('โทร: '+d.phone);
-  if(d.fb)L.push('Facebook: '+d.fb);
-  if(d.addr)L.push('ที่อยู่: '+d.addr);
-  if(d.hours)L.push('เวลาทำการ: '+d.hours);
-  const sv=[];if(offered(d.service))sv.push('ซ่อม: '+d.service);else sv.push('ไม่รับซ่อม');
-  if(offered(d.grab))sv.push('Service Grab');if(offered(d.charge))sv.push(d.charge);if(d.pay)sv.push(d.pay);
-  L.push('บริการ: '+sv.join(', '));
-  if(d.note)L.push('หมายเหตุ: '+d.note);
-  if(/^https?:\/\//.test(d.maps))L.push('แผนที่: '+d.maps);
-  L.push('','ขอบคุณที่ใช้บริการ EM MOTOR ค่ะ');
-  return L.join('\n');
+function dealerBlock(d){ // รูปแบบข้อความตามที่ทีมกำหนด 21/12
+  const pv=(window.__dlProv&&window.__dlProv(d))||d.prov||'';
+  const map=/^https?:\/\//.test(d.maps||'')?d.maps:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([d.name,d.addr||d.area||pv].filter(Boolean).join(' '));
+  return ['📍 '+d.name+(pv?' ('+pv+')':''),'☎️ '+(d.phone||'-'),'🕘 เวลาทำการ '+(d.hours||'โทรสอบถามร้าน'),'🗺️ '+map].join('\n');
 }
+function dealerMsg(d){return dealerMsgs([d])}
 function dealerSend(d){
   const root=$('#modal-root');
   root.innerHTML=`<div style="position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px"><div class="panel" style="background:var(--bg,#fff);max-width:520px;width:100%;max-height:90vh;overflow:auto">
