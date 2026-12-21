@@ -2520,7 +2520,10 @@ $('#os-imp-btn').onclick=()=>$('#os-imp-file').click();
 $('#os-imp-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const msg=$('#os-msg');msg.textContent='กำลังนำเข้า…';
   try{const n=await onsetImport(f);msg.textContent='นำเข้าแล้ว '+n+' รายการ';toast('นำเข้า SET ช่าง onsite แล้ว '+n+' รายการ')}catch(err){msg.textContent='นำเข้าไม่สำเร็จ: '+(err&&err.message||err);}};
 function renderDealers(){
-  const AD=S.dealerAddr||{},dk=d=>String(d.code||d.name||'').replace(/[.#$\/\[\]]/g,'_');
+  const AD=S.dealerAddr||{},dk0=d=>String(d.code||d.name||'').replace(/[.#$\/\[\]]/g,'_');
+  const dkN={};S.dealers.forEach(d=>{const k=dk0(d);dkN[k]=(dkN[k]||0)+1});
+  /* ร้านที่ชื่อซ้ำกัน (หลายสาขาชื่อเดียว) ใช้คีย์ ชื่อ|เบอร์ เพื่อเก็บที่อยู่แยกแต่ละสาขา */
+  const dk=d=>{const k=dk0(d);return dkN[k]>1&&digits(d.phone)?k+'|'+digits(d.phone):k};
   const PH=S.dealerPhone||{};const L=S.dealers.map(d=>{let x=AD[dk(d)]!=null&&AD[dk(d)]!==''?{...d,addr:AD[dk(d)]}:d;if(PH[dk(d)]!=null&&PH[dk(d)]!=='')x={...x,phone:PH[dk(d)],phoneEdited:true};return x});
   const rsel=$('#dl-region'),cur=rsel.value;
   rsel.innerHTML='<option value="">ทุกภาค</option>'+[...new Set(L.map(d=>d.region).filter(Boolean))].map(r=>`<option${r===cur?' selected':''}>${esc(r)}</option>`).join('');
