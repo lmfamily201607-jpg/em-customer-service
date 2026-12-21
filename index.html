@@ -1049,6 +1049,7 @@ a{transition:color .12s}
     <h2>แนวทางแก้ไขอาการเสียเบื้องต้น</h2>
     <p class="sub">พิมพ์อาการหรือเลือกรุ่นรถ เพื่อดูสาเหตุที่พบบ่อย วิธีตรวจ และอะไหล่ที่ใช้ จากข้อมูล NCR ย้อนหลัง</p>
     <div class="panel"><div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:2;min-width:220px"><label for="a-q">ค้นหาอาการ</label><input id="a-q" type="search" placeholder="เช่น แบต คันเร่ง ที่ชาร์จ"></div><div style="flex:1;min-width:160px"><label for="a-m">รุ่นรถ</label><input id="a-m" list="a-ml" placeholder="ทุกรุ่น"><datalist id="a-ml"></datalist></div></div></div>
+    <div id="adv-qa" class="panel"></div>
     <div id="r-advice" class="panel"></div>
   </section>
 
@@ -4486,7 +4487,7 @@ const norm=s=>String(s||'').toLowerCase();
 function card(it){const adm=S.isAdmin;return '<div class="rg-card" data-id="'+esc(it.id)+'" data-text="'+esc(norm(it.q+' '+it.a+' '+it.cat))+'"><p class="rg-q">'+esc(it.q)+(it.cat?'<span class="rg-cat">'+esc(it.cat)+'</span>':'')+'</p><p class="rg-a" title="กดเพื่อดูข้อความเต็ม">'+esc(it.a)+'</p><div class="rg-bar"><button class="primary" data-rg="copy" data-id="'+esc(it.id)+'">คัดลอกคำตอบ</button>'+(adm?'<button class="lk" data-rg="edit" data-id="'+esc(it.id)+'">แก้ไข</button><button class="lk" data-rg="del" data-id="'+esc(it.id)+'" style="color:var(--bad,#b42318)">ลบ</button>':'')+'</div></div>'}
 function form(){const it=RG.edit==='new'?{cat:'',q:'',a:''}:RG.items.find(x=>x.id===RG.edit)||{cat:'',q:'',a:''};const cats=[...new Set(RG.items.map(x=>x.cat).filter(Boolean))];
  return '<div class="rg-form"><b>'+(RG.edit==='new'?'เพิ่มคำถาม-คำตอบ':'แก้ไขคำถาม-คำตอบ')+'</b><input id="rg-cat" list="rg-cats" placeholder="หมวดหมู่ เช่น แจ้งซ่อม, อะไหล่, แบตเตอรี่" value="'+esc(it.cat||'')+'"><datalist id="rg-cats">'+cats.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist><input id="rg-q" placeholder="คำถามของลูกค้า" value="'+esc(it.q||'')+'"><textarea id="rg-a" placeholder="คำตอบที่ใช้ตอบลูกค้า">'+esc(it.a||'')+'</textarea><div class="rg-bar"><button class="primary" data-rg="save">บันทึก</button><button data-rg="cancel">ยกเลิก</button></div></div>'}
-async function reload(){try{const s=await S.db.collection('replyguide').get();RG.items=s.docs.map(d=>({id:d.id,...d.data()}));RG.err=''}catch(e){RG.err='โหลดข้อมูลไม่สำเร็จ: '+errText(e)}render()}
+async function reload(){try{const s=await S.db.collection('replyguide').get();RG.items=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!(window.isSymRg&&isSymRg(x))); /* อาการเสียแสดงที่หน้าแนวทางแก้ไขอาการเสียเบื้องต้น */RG.err=''}catch(e){RG.err='โหลดข้อมูลไม่สำเร็จ: '+errText(e)}render()}
 function render(){const box=document.getElementById('rg-body');if(!box)return;
  const cats=[...new Set(RG.items.map(x=>x.cat).filter(Boolean))].sort();
  const G0=['Service Center','Facebook','Dealer','ทั่วไป'],GR=G0.concat([...new Set(RG.items.map(x=>rgGrp(x.cat)))].filter(g=>!G0.includes(g))).filter(g=>RG.items.some(x=>rgGrp(x.cat)===g));
@@ -6808,6 +6809,7 @@ function refresh(viewOnly){
   if(S.view==='teamdata')renderTopics();if(S.view==='onsite')renderOnsite();if(S.view==='kpirep')renderKrep();if(S.view==='kpidash')renderKd();
   if(S.view==='export'){renderExport();renderRemovals()}
   if(S.view==='kb')renderKB();
+  if(S.view==='advice'&&window.renderAdvQA)window.renderAdvQA();
   if(window.renderTopicHome)window.renderTopicHome(S.view);
   if(S.view==='replyguide'&&window.renderAsQA)window.renderAsQA();
   if(S.view==='videos'&&window.renderVideos)window.renderVideos();
@@ -7916,8 +7918,11 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   window.srLaborFind=(text,moto)=>{ // ใช้ในหน้าตรวจสอบเงื่อนไขการรับประกัน เมื่อเลือก Showroom walk in
     if(!D){load();return null}const t=String(text||'').toLowerCase().replace(/\s+/g,'');if(!t)return null;
     const rows=D.rows.filter(r=>moto?/มอเตอร์ไซค์|มอไซค์/.test(r.cat):/จักรยาน/.test(r.cat));
-    let best=null;rows.forEach(r=>{const k=String(r.item).toLowerCase().replace(/\s+/g,'').replace(/\(.*?\)/g,'');if(k.length>=3&&(t.includes(k)||k.includes(t))&&(!best||k.length>best.k))best={...r,k:k.length}});
-    return best}; // เปิดเมนูทุกครั้งโหลดข้อมูลล่าสุด
+    const K=r=>String(r.item).toLowerCase().replace(/\s+/g,'').replace(/\(.*?\)/g,'');
+    let best=rows.find(r=>K(r)===t); // ตรงทุกตัวก่อน
+    if(!best){let L=0;rows.forEach(r=>{const k=K(r);if(k.length>=3&&t.includes(k)&&k.length>L){L=k.length;best=r}})} // งานที่ระบุมีชื่อรายการอยู่ข้างใน เลือกชื่อที่ยาวสุด
+    if(!best){let L=1e9;rows.forEach(r=>{const k=K(r);if(t.length>=3&&k.includes(t)&&k.length<L){L=k.length;best=r}})} // ชื่อรายการมีคำที่พิมพ์ เลือกชื่อที่สั้นสุด
+    return best||null}; // เปิดเมนูทุกครั้งโหลดข้อมูลล่าสุด
 })();
 </script>
 <script>
@@ -7954,7 +7959,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
 <script>
 /* Q&A ในหน้าผู้ช่วยตอบคำถาม: แสดงรายการ kb ที่เป็นคำถาม-คำตอบ (source qa) · ข้อมูลยังอยู่ที่ kb ผู้ช่วยค้นได้เหมือนเดิม */
 (function(){
-  window.isQaKb=k=>!!k&&(k.source==='qa'||k.ref==='Q&A'||/^qa-/.test(k.id||''))&&!(window.isVidKb&&isVidKb(k));
+  window.isQaKb=k=>!!k&&(k.source==='qa'||k.ref==='Q&A'||/^qa-/.test(k.id||''))&&!(window.isVidKb&&isVidKb(k))&&!(window.isSymKb&&isSymKb(k)); // อาการเสียย้ายไปหน้าแนวทางแก้ไขอาการเสียเบื้องต้น
   let ui={q:'',cat:'',open:false};
   function render(){
     let root=document.getElementById('as-qa');const sec=document.getElementById('v-replyguide');if(!root&&sec){root=document.createElement('div');root.id='as-qa';root.className='panel';root.style.marginTop='16px';sec.appendChild(root)} // อยู่ในแท็บ คำถาม-คำตอบสำเร็จรูป ของหน้าผู้ช่วยตอบคำถาม
@@ -8039,4 +8044,29 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
 #tabs.em-grouped .emg-panel .emg-item{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35;min-height:38px;padding:8px 10px!important;font-size:14.5px}
 #tabs .emg-btn{white-space:normal;line-height:1.3}
 </style>
+<script>
+/* คำตอบเบื้องต้นตามอาการเสีย: ย้ายการแสดงจากผู้ช่วยตอบคำถามมาที่หน้าแนวทางแก้ไขอาการเสียเบื้องต้น (ข้อมูลยังอยู่ที่เดิม ผู้ช่วยค้นได้เหมือนเดิม) */
+(function(){
+  const SYM=['รับแจ้งซ่อม','อาการรถ','แบตเตอรี่','ชาร์จ','หน้าจอ','หน้าจอ/ECU','เบรก','ยาง','รีโมท','ไมล์','กุญแจ'];
+  window.isSymKb=k=>!!k&&(k.source==='qa'||/^qa-/.test(k.id||''))&&(SYM.includes(String(k.cat||'').trim())||/^\d+\.\d+$/.test(String(k.cat||''))||(!k.cat&&/อาการ/.test(k.title||'')));
+  window.isSymRg=x=>/อาการรถ/.test(String(x&&x.cat||''));
+  let RG=null,busy=false,ui={cat:''};
+  async function loadRg(){if(busy||RG)return;busy=true;try{RG=(await S.db.collection('replyguide').get()).docs.map(d=>({id:d.id,...d.data()})).filter(isSymRg)}catch(e){RG=[]}busy=false;render()}
+  function render(){
+    const root=document.getElementById('adv-qa');if(!root||typeof S==='undefined')return;if(!RG){loadRg()}
+    const items=[...(RG||[]).map(x=>({q:x.q,a:x.a,cat:'คำตอบสำเร็จรูป'})),...(S.kb||[]).filter(isSymKb).map(k=>({q:k.title,a:String(k.content||''),cat:/^\d+\.\d+$/.test(k.cat||'')?'อาการรถ':(k.cat||'อาการรถ')}))];
+    const qe=document.getElementById('a-q'),w=String(qe&&qe.value||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const cats=[...new Set(items.map(x=>x.cat))];if(ui.cat&&!cats.includes(ui.cat))ui.cat='';
+    const L=items.filter(x=>(!ui.cat||x.cat===ui.cat)&&(!w.length||w.every(t=>(x.q+' '+x.a+' '+x.cat).toLowerCase().includes(t))));
+    const show=(w.length||ui.cat)?L:[];
+    root.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline"><h3 style="margin:0">ตอบลูกค้าเบื้องต้นตามอาการ</h3><span class="meta">'+items.length+' ข้อ · ค้นจากช่อง "ค้นหาอาการ" ด้านบน หรือเลือกหมวด</span></div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">'+cats.map(c=>'<button type="button" data-advcat="'+esc(c)+'" aria-pressed="'+(ui.cat===c)+'" style="font-size:13px;padding:4px 11px">'+esc(c)+' '+items.filter(x=>x.cat===c).length+'</button>').join('')+'</div>'+
+      (show.length?'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:8px">'+show.map((x,i)=>{const t=x.a.split(/\s*สิ่งที่ต้องขอ\/ตรวจสอบ:/)[0].trim();return '<div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface,#fff);display:flex;flex-direction:column;gap:6px"><div><span class="tag" style="font-size:11px">'+esc(x.cat)+'</span> <b>'+esc(x.q)+'</b></div><div style="white-space:pre-wrap;font-size:14px">'+esc(t)+'</div><button type="button" class="link" data-advcp="'+esc(t)+'" style="align-self:flex-start">คัดลอกคำตอบ</button></div>'}).join('')+'</div>':(w.length||ui.cat?'<p class="meta">ไม่พบคำตอบสำหรับอาการนี้</p>':''));
+    root.querySelectorAll('[data-advcat]').forEach(b=>b.onclick=()=>{ui.cat=ui.cat===b.dataset.advcat?'':b.dataset.advcat;render()});
+    root.querySelectorAll('[data-advcp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.advcp);toast('คัดลอกแล้ว')}catch(e){prompt('คัดลอกข้อความนี้',b.dataset.advcp)}});
+  }
+  document.addEventListener('input',e=>{if(e.target&&e.target.id==='a-q'){clearTimeout(window.__advT);window.__advT=setTimeout(render,200)}});
+  window.renderAdvQA=render;
+})();
+</script>
 </body></html>
