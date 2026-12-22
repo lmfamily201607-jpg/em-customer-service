@@ -2528,6 +2528,9 @@ async function onsetImport(file){
     await S.db.doc('onset/'+id).set({part:p,rows:out.slice(i,i+120),...(p===1?{file:file.name,importedAt:now,count:out.length}:{})})}
   for(const id of old)if(!keep.has(id))await S.db.doc('onset/'+id).delete();
   return out.length}
+/* รูปรถของแต่ละรุ่นในชุดอะไหล่ onsite (ใช้รูปเดียวกับหน้าข้อมูลสินค้า) 22/12 */
+const OS_IMG={"NATION PLUS": ["ECO-NATION-PLUS"], "NATION 48V": ["EM-NATION"], "ECO NATION 36V": ["ECO-NATION"], "ECO ( 1) 48V": ["EM-ECO"], "ECO (2023) 48V": ["EM-ECO-2023"], "X1 , X2": ["ECO-X1", "ECO-X2"], "X3": ["ECO-X3"], "Jeny ตะกั่ว": ["ECO-JENNY"], "Jenny lithium": ["ECO-JENNY"], "Richy": ["EM-RICHY"], "ECO LOVE X (O)": ["ECO-LOVE-X"], "EM8 , EM9 (36V)": ["EM8-36V", "EM9-36V"], "EM7 48V)": ["EM7"], "EM5": ["EM5"], "EM8 48V": ["EM8"], "EM9 48V": ["EM9-48V"], "VC Plus": ["EM-VC-PLUS"], "LEGEND PRO": ["EM-LEGEND-PRO"], "LEGEND 10INCH": ["EM-LEGEND"], "Owen LR": ["EM-OWEN-LONG-RANGE"], "Owen ธรรมดา": ["EM-OWEN"], "MILANO": ["EM-MILANO"], "QAREZ": ["EM-QAREZ"], "ENZO": ["EM-ENZO"]};
+function osImgs(m){if(typeof ensurePimg==='function')ensurePimg();const P=S.pimg||{};const ks=OS_IMG[m]||(P[pdKey(m)]?[pdKey(m)]:[]);return ks.map(k=>P[k]&&P[k].img).filter(Boolean)}
 function renderOnsite(){
   const R=OS.rows;$('#os-imp').hidden=!S.isAdmin;
   $('#os-sub').textContent=OS.meta?'ชุดอะไหล่ที่ช่าง onsite เตรียมไป แยกตามรุ่นและอาการเสีย · '+R.length+' รายการ จากไฟล์ '+(OS.meta.file||'')+' นำเข้าเมื่อ '+fmt(OS.meta.importedAt):(S.isAdmin?'ยังไม่มีข้อมูล กดปุ่ม "นำเข้าไฟล์ SET" เพื่อนำเข้า':'ยังไม่มีข้อมูล ให้ผู้ดูแลระบบนำเข้าไฟล์');
@@ -2541,7 +2544,7 @@ function renderOnsite(){
   let L=[...sets.values()];
   if(q)L=L.filter(g=>(g.m+' '+g.s+' '+g.rows.map(r=>r[4]+' '+r[6]).join(' ')).toLowerCase().includes(q));
   $('#os-count').textContent=R.length?'พบ '+L.length+' ชุด':'';
-  $('#os-list').innerHTML=L.map((g,i)=>'<details class="panel" style="margin-bottom:8px"'+(L.length<=6?' open':'')+'><summary><b>'+esc(g.m)+'</b> · '+esc(g.s)+' <span class="meta">'+g.rows.length+' รายการ · '+esc(g.t)+'</span></summary>'
+  $('#os-list').innerHTML=L.map((g,i)=>'<details class="panel" style="margin-bottom:8px"'+(L.length<=6?' open':'')+'><summary style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+osImgs(g.m).map(u=>'<a href="'+esc(u)+'" data-zoom title="กดดูรูปใหญ่" style="display:inline-block;width:64px;height:48px;border-radius:8px;overflow:hidden;background:#fff;border:1px solid var(--line);flex:none"><img src="'+esc(u)+'" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain"></a>').join('')+'<span><b>'+esc(g.m)+'</b> · '+esc(g.s)+' <span class="meta">'+g.rows.length+' รายการ · '+esc(g.t)+'</span></span></summary>'
     +'<div class="tbl-wrap"><table><thead><tr><th>ชื่ออะไหล่</th><th>จำนวน</th><th>SKU</th><th>ราคา</th><th>ประเภท</th></tr></thead><tbody>'
     +g.rows.map(r=>'<tr><td>'+esc(r[4])+'</td><td>'+esc(r[5])+'</td><td class="mono">'+esc(r[6])+'</td><td>'+(r[7]!==''?Number(r[7]).toLocaleString('th-TH'):'')+'</td><td>'+esc(r[3])+'</td></tr>').join('')
     +'</tbody></table></div><button type="button" class="link" data-os-copy="'+i+'">คัดลอกรายการ</button></details>').join('')||'<div class="empty">'+(R.length?'ไม่พบชุดที่ตรงกับเงื่อนไข':'')+'</div>';
@@ -6561,7 +6564,7 @@ function pdBat(g){const set=new Set();g.v.forEach(v=>{const s=v.full,m=s.match(/
   const tech=/lithium|lithuim|ลิเธี/i.test(s)?'Lithium':/lead\s?acid|leadacid|ตะกั่ว/i.test(s)?'Lead Acid':'';
   const k=[m?m[1]+'V '+m[2]+'Ah':(vo?vo+'V':''),tech].filter(Boolean).join(' ');if(k)set.add(k)});return [...set].slice(0,4)}
 function ensurePimg(){if(S.pimgLoaded&&!Object.keys(S.pimg||{}).length&&Date.now()-(S.pimgAt||0)>15000)S.pimgLoaded=false; /* retry if the first load came back empty (e.g. before sign-in finished) */
-  if(S.pimgLoaded||!S.db)return;S.pimgLoaded=true;S.pimgAt=Date.now();S.pimg={};S.db.collection('pimg').onSnapshot(s=>{S.pimg={};s.docs.forEach(d=>{S.pimg[d.id]=d.data()});if(S.view==='product')renderProduct()},()=>{S.pimgLoaded=false})}
+  if(S.pimgLoaded||!S.db)return;S.pimgLoaded=true;S.pimgAt=Date.now();S.pimg={};S.db.collection('pimg').onSnapshot(s=>{S.pimg={};s.docs.forEach(d=>{S.pimg[d.id]=d.data()});if(S.view==='product')renderProduct();if(S.view==='onsite'&&typeof renderOnsite==='function')renderOnsite()},()=>{S.pimgLoaded=false})}
 function pdResize(file,max=640){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.82))};im.onerror=rej;im.src=fr.result};fr.onerror=rej;fr.readAsDataURL(file)})}
 document.addEventListener('change',async e=>{const f=e.target&&e.target.dataset&&e.target.dataset.up;if(!f)return;const file=e.target.files[0];if(!file)return;
   if(!S.isAdmin||!S.db){toast('เฉพาะผู้ดูแลระบบอัพโหลดรูปได้');return}
