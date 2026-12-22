@@ -435,6 +435,7 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#import" data-v="import">นำเข้าข้อมูล</a>
       <a href="#kpi" data-v="kpi" hidden>KPI รายบุคคล</a>
       
+      <a href="#fucase" data-v="fucase">รายงานติดตามเคส</a>
       <a href="#kpidash" data-v="kpidash">แดชบอร์ด KPI</a>
       <a href="#activity" data-v="activity">รายงานการใช้งานระบบ</a>
       <a href="#followup" data-v="followup" hidden>รายงานติดตามเคส</a>
@@ -479,7 +480,7 @@ progress{width:100%;accent-color:var(--accent)}
       const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','dto','complaint']],
         ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite','srlabor']],['prod','📦','สินค้าและอะไหล่',['product','parts','ledger']],
         ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','videos','links','manual']],
-        ['rep','📈','รายงาน',['kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
+        ['rep','📈','รายงาน',['fucase','kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
       // any menu not in the plan above is kept in its own group so nothing is lost
       const planned=new Set(GROUPS.flatMap(g=>g[3])),extra=links.filter(a=>!planned.has(a.dataset.v)).map(a=>a.dataset.v);
@@ -620,7 +621,7 @@ a{transition:color .12s}
     <div class="kband">
       <div class="kb"><span>เคสทั้งหมด</span><b id="k-total">0</b></div>
       <div class="kb"><span>จบ / ปิดเคส</span><b id="k-done">0</b></div>
-      <div class="kb"><span>ติดตามเคส</span><b id="k-follow">0</b></div>
+      <div class="kb" style="cursor:pointer" title="ดูรายงานติดตามเคส" onclick="go('fucase')"><span>ติดตามเคส ›</span><b id="k-follow">0</b></div>
       <div class="kb"><span>รอซ่อม / รอโอนเงิน</span><b id="k-wait">0</b></div>
       <div class="kb"><span>ข้อมูลไม่ครบ</span><b id="k-inc">0</b></div>
     </div>
@@ -647,7 +648,7 @@ a{transition:color .12s}
     <details class="dash-more" id="dash-more" open><summary>🔎 ค้นหา / กรองเคสที่ยังไม่จบทั้งหมด (สำหรับทีม) <span class="meta" id="k-incomplete"></span></summary>
     <div class="rsearch" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
       <div class="f"><label for="pf-q">ค้นหา</label><input id="pf-q" type="search" placeholder="ชื่อ เบอร์ เลขรับเรื่อง VIN" autocomplete="off"></div>
-      <div class="f"><label for="pf-st">สถานะ</label><select id="pf-st"><option value="">ทั้งหมด</option><option value="ติดตามเคส">ติดตามเคส</option><option value="รอซ่อม">รอซ่อม</option><option value="รอโอนเงิน">รอโอนเงิน</option><option value="รอข้อมูล">รอข้อมูล</option><option value="incomplete">บันทึกไม่ครบ</option></select></div>
+      <div class="f"><label for="pf-st">สถานะ</label><select id="pf-st"><option value="">ทั้งหมด</option><option value="ติดตามเคส">ติดตามเคส</option><option value="รอซ่อม">รอซ่อม</option><option value="รอโอนเงิน">รอโอนเงิน</option><option value="รอข้อมูล">รอข้อมูล</option><option value="ไม่ตอบกลับ">ไม่ตอบกลับ</option><option value="incomplete">บันทึกไม่ครบ</option></select></div>
       <div class="f"><label for="pf-cat">เรื่อง</label><select id="pf-cat"></select></div>
       <div class="f"><label for="pf-ch">ช่องทาง</label><select id="pf-ch"></select></div>
       <div class="f"><label for="pf-who">เจ้าหน้าที่</label><select id="pf-who"></select></div>
@@ -721,7 +722,7 @@ a{transition:color .12s}
     <div class="rsearch">
       <div class="f"><label for="q">คำค้นหา</label><input id="q" type="search" placeholder="เช่น 0812345678, สมชาย, LMENXA36C0300635, 14593" autocomplete="off"></div>
       <div class="f"><label for="q-cat">การติดต่อเรื่อง</label><select id="q-cat"></select></div>
-      <div class="f"><label for="q-st">สถานะ</label><select id="q-st"><option value="">ทั้งหมด</option><option>จบ</option><option>ติดตามเคส</option><option>รอซ่อม</option><option>รอโอนเงิน</option><option>รอข้อมูล</option></select></div>
+      <div class="f"><label for="q-st">สถานะ</label><select id="q-st"><option value="">ทั้งหมด</option><option>จบ</option><option>ติดตามเคส</option><option>รอซ่อม</option><option>รอโอนเงิน</option><option>รอข้อมูล</option><option>ไม่ตอบกลับ</option></select></div>
     </div>
     <div class="list" id="results"></div>
   </section>
@@ -1059,6 +1060,11 @@ a{transition:color .12s}
     <div class="panel" style="padding:0"><div style="padding:10px;border-bottom:1px solid #dbe7e0"><input id="ch-q" type="search" placeholder="ค้นหาข้อความหรือชื่อคนส่ง (ย้อนดูข้อความเก่า)" style="width:100%"></div><div id="ch-list"></div><div id="ch-bar"><textarea id="ch-in" rows="2" maxlength="2000" placeholder="พิมพ์ข้อความ..."></textarea><button type="button" id="ch-send" class="primary">ส่ง</button></div></div>
   </section>
 
+  <section id="v-fucase" hidden>
+    <h2>รายงานติดตามเคส</h2>
+    <p class="sub">เคสที่ยังไม่จบ แยกตามสถานะ รอข้อมูล · ไม่ตอบกลับ · รอโอนเงิน · รอซ่อม (รวมเคสในแอปและ Log Case ที่นำเข้า)</p>
+    <div id="fc-root"><p class="meta">กำลังโหลด…</p></div>
+  </section>
   <section id="v-followup" hidden>
     <h2>รายงานติดตามเคส</h2>
     <p class="sub">เคสที่ลูกค้าทักมาตามงานซ่อม-เคลม / ตามอะไหล่ บอกช่องทางซ่อม สาเหตุที่ตาม ผ่านมากี่วัน สถานะ และวันที่จบ</p>
@@ -1311,7 +1317,7 @@ const VEHICLES=['มอเตอร์ไซค์','จักรยาน','Gra
 const CATEGORIES=['แจ้งซ่อม-เคลม','สั่งซื้ออะไหล่','Grab แจ้งรถมีปัญหา/ นัดคิวซ่อม','สอบถามทั่วไป','แจ้งปัญหาการใช้งาน','ตามงานซ่อม-เคลม','ไม่แจ้งข้อมูล',
   'Grab สอบถามข้อมูลการบริการ','ถามข้อมูลสินค้า','โครงการมอเตอร์ไซค์ช่วยไทยพลัส','ถามข้อมูลผู้จำหน่าย','เลื่อนนัดหมาย','ตามอะไหล่','น้ำท่วม','สนใจซื้อสินค้า','Grab แจ้งเช่ารถ','ยกเลิกนัดหมาย',
   'ขอข้อมูลลูกค้าเพิ่มเติม','ติดตามเอกสารการซ่อม','ต้องการแบตสำรอง','อะไหล่ผิด','ส่งอะไหล่คืน','ซ่อมแบต','ร้องเรียน','อื่นๆ'];
-const CASE_STATUS=['จบ','ติดตามเคส','รอซ่อม','รอโอนเงิน','รอข้อมูล'];
+const CASE_STATUS=['จบ','ติดตามเคส','ไม่ตอบกลับ','รอซ่อม','รอโอนเงิน','รอข้อมูล'];
 // Official model names supplied by the team (shown as suggestions in the รุ่นรถ field)
 const MODEL_LIST=`รถจักรยานยนต์ไฟฟ้า EM ARENA 4000W สีแดง-ดำ Lithium Battery 1*72V55Ah
 รถจักรยานยนต์ไฟฟ้า EM ARENA 4000W สีขาว-น้ำเงิน Lithium Battery 1*72V55Ah
@@ -1548,7 +1554,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','onsite','repair','advice','followup','export','kb','videos','replyguide','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','onsite','repair','advice','followup','fucase','export','kb','videos','replyguide','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1611,6 +1617,7 @@ function memberPerm(id){
   if(saved&&role!=='viewer'&&!saved.includes('forms'))saved.push('forms');
   if(saved&&saved.includes('intake')&&!saved.includes('complaint'))saved.push('complaint'); // new page: whoever records customer cases can file complaints
   if(saved&&saved.includes('kb')&&!saved.includes('videos'))saved.push('videos');
+  if(saved&&saved.includes('dashboard')&&!saved.includes('fucase'))saved.push('fucase'); // รายงานติดตามเคส: ใครเห็นภาพรวมก็เห็นรายงานนี้
   if(saved&&saved.includes('repair')&&!saved.includes('srlabor'))saved.push('srlabor'); // new page: showroom labor rates for whoever sees repair work
   if(saved&&saved.includes('parts')&&!saved.includes('ledger'))saved.push('ledger'); // new page: whoever sees parts prices sees item ledger entries
   return {role,menus:saved||p.menus,edit:RIGHTS[m.edit]?m.edit:p.edit,del:RIGHTS[m.del]?m.del:p.del,exp:'exp' in m?!!m.exp:p.exp};
@@ -6497,7 +6504,7 @@ document.addEventListener('input',e=>{
 
 /* ---------- data + identity ---------- */
 // older sheets used free-text statuses ("ปิดเคส มอเตอร์ไซค์", "รอลูกค้าแจ้งกลับ"); fold them into the app's three
-function normStatus(s){s=String(s||'').trim();if(!s||/ปิด|จบ|รับทราบ/.test(s))return 'จบ';if(/รอซ่อม/.test(s))return 'รอซ่อม';if(/รอโอน/.test(s))return 'รอโอนเงิน';if(/รอข้อมูล/.test(s))return 'รอข้อมูล';return CASE_STATUS.includes(s)?s:'ติดตามเคส'}
+function normStatus(s){s=String(s||'').trim();if(!s||/ปิด|จบ|รับทราบ/.test(s))return 'จบ';if(/รอซ่อม/.test(s))return 'รอซ่อม';if(/รอโอน/.test(s))return 'รอโอนเงิน';if(/รอข้อมูล/.test(s))return 'รอข้อมูล';if(/ไม่ตอบ/.test(s))return 'ไม่ตอบกลับ';return CASE_STATUS.includes(s)?s:'ติดตามเคส'}
 function legacyToTicket(r){
   const st=normStatus(r.st);
   return {ticketNo:'LOG-'+r.r+(r.sh&&r.sh!=='Log Case'?'-'+r.sh:''),contactAt:r.d,agentName:r.ag,channel:r.ch,urgency:r.ur,name:r.nm,phone:r.ph,vehicleType:r.vt,
@@ -6824,6 +6831,7 @@ function refresh(viewOnly){
   if(S.view==='teamdata')renderTopics();if(S.view==='onsite')renderOnsite();if(S.view==='kpirep')renderKrep();if(S.view==='kpidash')renderKd();
   if(S.view==='export'){renderExport();renderRemovals()}
   if(S.view==='kb')renderKB();
+  if(S.view==='fucase'&&window.renderFuCase)window.renderFuCase();
   if(S.view==='notices'&&window.renderUpdAdmin&&!document.querySelector('#upd-admin details'))window.renderUpdAdmin();
   if(S.view==='advice'&&window.renderAdvQA)window.renderAdvQA();
   if(window.renderTopicHome)window.renderTopicHome(S.view);
@@ -8165,4 +8173,56 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
 :root[data-theme="dark"] button[data-srcat][aria-pressed="true"]{background:#16402c!important}
 :root[data-theme="dark"] #sr-root b[style*="color:var(--tone"]{color:#7fe0a8!important}
 </style>
+<script>
+/* รายงานติดตามเคส: เคสที่ยังไม่จบ แยก 4 สถานะ (ติดตามเคสทั่วไป นับเป็น "ไม่ตอบกลับ" = รอลูกค้าตอบ) */
+(function(){
+  const K=['รอข้อมูล','ไม่ตอบกลับ','รอโอนเงิน','รอซ่อม'],COL={'รอข้อมูล':'#b7791f','ไม่ตอบกลับ':'#c05621','รอโอนเงิน':'#1f4e8c','รอซ่อม':'#6d28d9'};
+  const sub=t=>{const s=caseStatus(t);return K.includes(s)?s:'ไม่ตอบกลับ'};
+  const today=()=>isoDate(new Date().toISOString());
+  let ui={mode:'day',day:'',month:'',k:'',q:'',agent:''};
+  function rows(){
+    const T=(S.all||[]).filter(t=>statusOf(t)==='follow');
+    if(ui.mode==='day')return T.filter(t=>isoDate(t.contactAt)===ui.day);
+    if(ui.mode==='month')return T.filter(t=>isoDate(t.contactAt).slice(0,7)===ui.month);
+    return T;
+  }
+  const age=t=>{const d=new Date(t.contactAt);return isNaN(d)?0:Math.max(0,Math.floor((Date.now()-d)/864e5))};
+  const agentOf=t=>t.agentName||(t.receiverId&&personName(t.receiverId))||(t.createdBy&&personName(t.createdBy))||'-';
+  function render(){
+    const root=document.getElementById('fc-root');if(!root||typeof S==='undefined')return;
+    if(!ui.day)ui.day=today();if(!ui.month)ui.month=ui.day.slice(0,7);
+    const R=rows(),cnt=k=>R.filter(t=>sub(t)===k).length,tot=R.length,pc=n=>tot?Math.round(n/tot*1000)/10+'%':'-';
+    const w=ui.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const L=R.filter(t=>(!ui.k||sub(t)===ui.k)&&(!ui.agent||agentOf(t)===ui.agent)&&(!w.length||w.every(x=>[t.ticketNo,t.name,t.phone,t.category,t.channel,t.detail,t.note,agentOf(t)].join(' ').toLowerCase().includes(x)))).sort((a,b)=>String(b.contactAt).localeCompare(String(a.contactAt)));
+    const ag={};R.forEach(t=>{const a=agentOf(t);ag[a]=ag[a]||{n:0};ag[a].n++;const k=sub(t);ag[a][k]=(ag[a][k]||0)+1});
+    const TD='style="padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top"';
+    let h='<div class="panel" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">'+
+      [['day','รายวัน'],['month','รายเดือน'],['all','ค้างทั้งหมด']].map(([m,l])=>'<button type="button" data-fcm="'+m+'" aria-pressed="'+(ui.mode===m)+'"'+(ui.mode===m?' style="background:#0f9145;color:#fff;border-color:#0f9145"':'')+'>'+l+'</button>').join('')+
+      (ui.mode==='day'?'<input type="date" id="fc-day" value="'+ui.day+'">':ui.mode==='month'?'<input type="month" id="fc-month" value="'+ui.month+'">':'')+
+      '<button type="button" id="fc-csv" style="margin-left:auto">ส่งออก CSV</button><button type="button" id="fc-copy">คัดลอกสรุป</button></div>';
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px">'+
+      '<button type="button" data-fck="" style="text-align:left;padding:14px;border-radius:14px;border:2px solid '+(!ui.k?'#0f9145':'var(--line)')+';background:var(--surface,#fff)"><div class="meta">ติดตามเคส รวม</div><div style="font-size:32px;font-weight:800">'+tot.toLocaleString()+'</div><div class="meta">100%</div></button>'+
+      K.map(k=>'<button type="button" data-fck="'+k+'" style="text-align:left;padding:14px;border-radius:14px;border:2px solid '+(ui.k===k?COL[k]:'var(--line)')+';background:var(--surface,#fff)"><div class="meta" style="color:'+COL[k]+';font-weight:700">'+k+'</div><div style="font-size:32px;font-weight:800">'+cnt(k).toLocaleString()+'</div><div class="meta">'+pc(cnt(k))+'</div></button>').join('')+'</div>';
+    h+='<details class="panel" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:700">แยกตามเจ้าหน้าที่ ('+Object.keys(ag).length+' คน)</summary><div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th '+TD+' align="left">เจ้าหน้าที่</th><th '+TD+'>รวม</th>'+K.map(k=>'<th '+TD+'>'+k+'</th>').join('')+'</tr></thead><tbody>'+
+      Object.entries(ag).sort((a,b)=>b[1].n-a[1].n).map(([a,o])=>'<tr><td '+TD+'><button type="button" class="link" data-fca="'+esc(a)+'">'+esc(a)+'</button></td><td '+TD+' align="center"><b>'+o.n+'</b></td>'+K.map(k=>'<td '+TD+' align="center">'+(o[k]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>';
+    h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><input id="fc-q" type="search" placeholder="ค้นหาชื่อลูกค้า เลขเคส เบอร์ เรื่อง" value="'+esc(ui.q)+'" style="flex:1;min-width:220px">'+(ui.agent?'<span class="tag">'+esc(ui.agent)+' <button type="button" class="link" id="fc-clra">✕</button></span>':'')+'<span class="meta">แสดง '+Math.min(L.length,500)+' จาก '+L.length+' เคส'+(ui.k?' · '+ui.k:'')+'</span></div>';
+    h+='<div style="overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff)"><table style="width:100%;min-width:900px;border-collapse:collapse;font-size:13.5px"><thead><tr>'+['วันที่','เลขเคส','ลูกค้า','สถานะ','เรื่อง','ช่องทาง','เจ้าหน้าที่','ค้าง (วัน)','รายละเอียด'].map(x=>'<th '+TD+' align="left">'+x+'</th>').join('')+'</tr></thead><tbody>'+
+      (L.length?L.slice(0,500).map(t=>{const k=sub(t);return '<tr><td '+TD+'>'+esc(fmtD(t.contactAt))+'</td><td '+TD+'>'+(t.source==='legacy'?esc(t.ticketNo||'-'):'<a href="#" data-fcopen="'+esc(t.ticketNo||'')+'">'+esc(t.ticketNo||'-')+'</a>')+'</td><td '+TD+'>'+esc(t.name||'-')+'</td><td '+TD+'><span style="color:'+COL[k]+';font-weight:700">'+k+'</span></td><td '+TD+'>'+esc(t.category||'-')+'</td><td '+TD+'>'+esc(t.channel||'-')+'</td><td '+TD+'>'+esc(agentOf(t))+'</td><td '+TD+' align="center">'+age(t)+'</td><td '+TD+'>'+esc(String(t.detail||t.note||'').slice(0,90))+'</td></tr>'}).join(''):'<tr><td '+TD+' colspan="9" class="meta">ไม่มีเคสติดตามในช่วงนี้</td></tr>')+'</tbody></table></div>';
+    root.innerHTML=h;
+    root.querySelectorAll('[data-fcm]').forEach(b=>b.onclick=()=>{ui.mode=b.dataset.fcm;render()});
+    const di=root.querySelector('#fc-day');if(di)di.onchange=()=>{ui.day=di.value||today();render()};
+    const mi=root.querySelector('#fc-month');if(mi)mi.onchange=()=>{ui.month=mi.value||today().slice(0,7);render()};
+    root.querySelectorAll('[data-fck]').forEach(b=>b.onclick=()=>{ui.k=b.dataset.fck;render()});
+    root.querySelectorAll('[data-fca]').forEach(b=>b.onclick=()=>{ui.agent=b.dataset.fca;render()});
+    const ca=root.querySelector('#fc-clra');if(ca)ca.onclick=()=>{ui.agent='';render()};
+    root.querySelectorAll('[data-fcopen]').forEach(a=>a.onclick=e=>{e.preventDefault();try{openTicket(a.dataset.fcopen)}catch(err){}});
+    const qi=root.querySelector('#fc-q');qi.oninput=()=>{ui.q=qi.value;clearTimeout(window.__fcT);window.__fcT=setTimeout(()=>{render();const e=document.getElementById('fc-q');e.focus();e.setSelectionRange(e.value.length,e.value.length)},250)};
+    const lbl=ui.mode==='day'?'วันที่ '+fmtD(ui.day+'T12:00:00'):ui.mode==='month'?'เดือน '+ui.month:'ค้างทั้งหมด';
+    root.querySelector('#fc-copy').onclick=()=>{const t='รายงานติดตามเคส '+lbl+'\nติดตามเคส รวม '+tot+' เคส\n'+K.map(k=>'- '+k+' '+cnt(k)+' ('+pc(cnt(k))+')').join('\n');navigator.clipboard.writeText(t).then(()=>toast('คัดลอกสรุปแล้ว'),()=>prompt('คัดลอกข้อความนี้',t))};
+    root.querySelector('#fc-csv').onclick=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const lines=[['วันที่','เลขเคส','ลูกค้า','เบอร์','สถานะ','เรื่อง','ช่องทาง','เจ้าหน้าที่','ค้าง(วัน)','รายละเอียด'].map(q).join(',')].concat(L.map(t=>[isoDate(t.contactAt),t.ticketNo,t.name,t.phone,sub(t),t.category,t.channel,agentOf(t),age(t),String(t.detail||'').replace(/\s+/g,' ')].map(q).join(',')));
+      const b=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ติดตามเคส-'+(ui.mode==='day'?ui.day:ui.mode==='month'?ui.month:'ทั้งหมด')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+  }
+  window.renderFuCase=render;
+})();
+</script>
 </body></html>
