@@ -2811,7 +2811,7 @@ function openTicket(no){
     ${canRemark(t)?`<div class="f" style="margin-top:8px"><label for="m-rem-text">เพิ่ม Remark</label><textarea id="m-rem-text" rows="2" placeholder="เช่น โทรกลับแล้ว ลูกค้าจะนำรถเข้าศูนย์วันเสาร์"></textarea></div>
       <div class="actions"><button id="m-rem-add">เพิ่ม Remark</button><span class="meta" id="m-rem-msg"></span></div>`:''}
     ${reps.length?`<h3 style="margin-top:16px">ประวัติซ่อมของรถคันนี้</h3><div class="mini">${reps.map(repairMini).join('')}</div>`:''}
-    <div class="actions">${canEdit(t)?'<button class="primary" id="m-edit">แก้ไขข้อมูล</button>':''}${(caseStatus(t)!=='จบ'&&S.uid&&S.canWrite&&(S.isAdmin||t.receiverId===S.uid))?'<button id="m-close">จบเคส</button>':''}${canDel(t)?'<button class="danger" id="m-del">ลบรายการนี้</button>':''}
+    <div class="actions">${canEdit(t)?'<button class="primary" id="m-edit">แก้ไขข้อมูล</button>':''}${(caseStatus(t)!=='จบ'&&S.uid&&S.canWrite&&(S.isAdmin||t.receiverId===S.uid||t.source==='legacy'))?'<button id="m-close">จบเคส</button>':''}${canDel(t)?'<button class="danger" id="m-del">ลบรายการนี้</button>':''}
       ${S.canWrite?`<span class="meta">${[!legacy&&!canEdit(t)?'คุณไม่มีสิทธิ์แก้ไขเคสนี้':'',!canDel(t)?'คุณไม่มีสิทธิ์ลบเคสนี้':''].filter(Boolean).join(' · ')}</span>`:''}</div>
     <div id="m-del-box"></div>
     <h3 style="margin-top:18px">ประวัติการแก้ไข</h3><div class="hist" id="m-hist"><span class="meta">กำลังโหลด…</span></div>`);
@@ -2914,13 +2914,21 @@ function editTicket(t){
   $('#e-form').addEventListener('submit',saveEdit);
 }
 async function closeCase(before){const b=$('#m-close');if(!S.uid)return;
-  if(b){if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='กดอีกครั้งเพื่อยืนยันจบเคส';return}b.disabled=true}
+  // กรอกผลการปิดงานก่อน แล้วกดจบเคส (บันทึกเป็น Remark "ปิดงาน: …")
+  let note='';
+  if(b){let box=document.getElementById('m-closebox');
+    if(!box){box=document.createElement('div');box.id='m-closebox';box.style.cssText='width:100%;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sunk,#f6faf7)';
+      box.innerHTML='<label for="m-closenote" style="font-weight:700">ผลการปิดงาน <span class="req">*</span></label><textarea id="m-closenote" rows="3" placeholder="เช่น ส่งเงื่อนไขโครงการแล้ว ลูกค้าไม่ตอบกลับ / ซ่อมเสร็จ รับรถแล้ว / แจ้งราคาอะไหล่แล้ว" style="width:100%;margin-top:4px"></textarea><div class="meta" id="m-closemsg">กรอกผลการปิดงาน แล้วกด "ยืนยันจบเคส"</div>';
+      b.closest('.actions').before(box);b.textContent='ยืนยันจบเคส';b.classList.add('primary');setTimeout(()=>document.getElementById('m-closenote').focus(),50);return}
+    note=document.getElementById('m-closenote').value.trim();
+    if(!note){document.getElementById('m-closemsg').textContent='กรุณากรอกผลการปิดงานก่อนจบเคส';document.getElementById('m-closenote').focus();return}
+    b.disabled=true}
   try{const now=new Date().toISOString();
     await S.db.collection('audit/'+S.uid+'/log').add({ticketId:before.ticketNo,at:now,by:S.uid,changes:[{field:'status',old:before.status||'',new:'จบ'}]});
-    const eids=[...new Set([...(before.editorIds||[]),S.uid])];const patch={status:'จบ',closedAt:now};
+    const eids=[...new Set([...(before.editorIds||[]),S.uid])];const patch={status:'จบ',closedAt:now};const addR=r=>note?[...(r||[]),{at:now,by:S.uid,text:'ปิดงาน: '+note}]:(r||[]);
     if(before.source==='legacy'){const path='edits/'+rid(before.ticketNo);const cur=await S.db.doc(path).get();
-      await S.db.doc(path).set({...(cur.exists?cur.data():{}),ticketNo:before.ticketNo,...patch,remarks:(cur.exists?cur.data().remarks:null)||before.remarks||[],updatedAt:now,updatedBy:S.uid,editorIds:eids})}
-    else await S.db.doc('tickets/'+before.ticketNo).update({...patch,updatedAt:now,updatedBy:S.uid,editorIds:eids});
+      await S.db.doc(path).set({...(cur.exists?cur.data():{}),ticketNo:before.ticketNo,...patch,remarks:addR((cur.exists?cur.data().remarks:null)||before.remarks||[]),updatedAt:now,updatedBy:S.uid,editorIds:eids})}
+    else{const cur=await S.db.doc('tickets/'+before.ticketNo).get();await S.db.doc('tickets/'+before.ticketNo).update({...patch,...(note?{remarks:addR(cur.exists?cur.data().remarks:before.remarks)}:{}),updatedAt:now,updatedBy:S.uid,editorIds:eids})}
     toast('จบเคส '+before.ticketNo+' แล้ว');const no=before.ticketNo;closeModal();setTimeout(()=>openTicket(no),300);
   }catch(err){toast(errText(err));if(b)b.disabled=false}
 }
@@ -8207,7 +8215,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
       Object.entries(ag).sort((a,b)=>b[1].n-a[1].n).map(([a,o])=>'<tr><td '+TD+'><button type="button" class="link" data-fca="'+esc(a)+'">'+esc(a)+'</button></td><td '+TD+' align="center"><b>'+o.n+'</b></td>'+K.map(k=>'<td '+TD+' align="center">'+(o[k]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div></details>';
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><input id="fc-q" type="search" placeholder="ค้นหาชื่อลูกค้า เลขเคส เบอร์ เรื่อง" value="'+esc(ui.q)+'" style="flex:1;min-width:220px">'+(ui.agent?'<span class="tag">'+esc(ui.agent)+' <button type="button" class="link" id="fc-clra">✕</button></span>':'')+'<span class="meta">แสดง '+Math.min(L.length,500)+' จาก '+L.length+' เคส'+(ui.k?' · '+ui.k:'')+'</span></div>';
     h+='<div style="overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff)"><table style="width:100%;min-width:900px;border-collapse:collapse;font-size:13.5px"><thead><tr>'+['วันที่','เลขเคส','ลูกค้า','สถานะ','เรื่อง','ช่องทาง','เจ้าหน้าที่','ค้าง (วัน)','รายละเอียด'].map(x=>'<th '+TD+' align="left">'+x+'</th>').join('')+'</tr></thead><tbody>'+
-      (L.length?L.slice(0,500).map(t=>{const k=sub(t);return '<tr><td '+TD+'>'+esc(fmtD(t.contactAt))+'</td><td '+TD+'>'+(t.source==='legacy'?esc(t.ticketNo||'-'):'<a href="#" data-fcopen="'+esc(t.ticketNo||'')+'">'+esc(t.ticketNo||'-')+'</a>')+'</td><td '+TD+'>'+esc(t.name||'-')+'</td><td '+TD+'><span style="color:'+COL[k]+';font-weight:700">'+k+'</span></td><td '+TD+'>'+esc(t.category||'-')+'</td><td '+TD+'>'+esc(t.channel||'-')+'</td><td '+TD+'>'+esc(agentOf(t))+'</td><td '+TD+' align="center">'+age(t)+'</td><td '+TD+'>'+esc(String(t.detail||t.note||'').slice(0,90))+'</td></tr>'}).join(''):'<tr><td '+TD+' colspan="9" class="meta">ไม่มีเคสติดตามในช่วงนี้</td></tr>')+'</tbody></table></div>';
+      (L.length?L.slice(0,500).map(t=>{const k=sub(t);return '<tr data-fcrow="'+esc(t.ticketNo||'')+'" style="cursor:pointer" title="กดเพื่อเปิดเคส ตรวจแล้วกรอกผลปิดงาน กดจบเคส"><td '+TD+'>'+esc(fmtD(t.contactAt))+'</td><td '+TD+'>'+'<a href="#" data-fcopen="'+esc(t.ticketNo||'')+'" title="เปิดดู / จบเคส">'+esc(t.ticketNo||'-')+'</a>'+'</td><td '+TD+'>'+esc(t.name||'-')+'</td><td '+TD+'><span style="color:'+COL[k]+';font-weight:700">'+k+'</span></td><td '+TD+'>'+esc(t.category||'-')+'</td><td '+TD+'>'+esc(t.channel||'-')+'</td><td '+TD+'>'+esc(agentOf(t))+'</td><td '+TD+' align="center">'+age(t)+'</td><td '+TD+'>'+esc(String(t.detail||t.note||'').slice(0,90))+'</td></tr>'}).join(''):'<tr><td '+TD+' colspan="9" class="meta">ไม่มีเคสติดตามในช่วงนี้</td></tr>')+'</tbody></table></div>';
     root.innerHTML=h;
     root.querySelectorAll('[data-fcm]').forEach(b=>b.onclick=()=>{ui.mode=b.dataset.fcm;render()});
     const di=root.querySelector('#fc-day');if(di)di.onchange=()=>{ui.day=di.value||today();render()};
@@ -8215,7 +8223,8 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     root.querySelectorAll('[data-fck]').forEach(b=>b.onclick=()=>{ui.k=b.dataset.fck;render()});
     root.querySelectorAll('[data-fca]').forEach(b=>b.onclick=()=>{ui.agent=b.dataset.fca;render()});
     const ca=root.querySelector('#fc-clra');if(ca)ca.onclick=()=>{ui.agent='';render()};
-    root.querySelectorAll('[data-fcopen]').forEach(a=>a.onclick=e=>{e.preventDefault();try{openTicket(a.dataset.fcopen)}catch(err){}});
+    root.querySelectorAll('[data-fcopen]').forEach(a=>a.onclick=e=>{e.preventDefault();e.stopPropagation();try{openTicket(a.dataset.fcopen)}catch(err){}});
+    root.querySelectorAll('[data-fcrow]').forEach(r=>r.onclick=()=>{try{openTicket(r.dataset.fcrow)}catch(err){}});
     const qi=root.querySelector('#fc-q');qi.oninput=()=>{ui.q=qi.value;clearTimeout(window.__fcT);window.__fcT=setTimeout(()=>{render();const e=document.getElementById('fc-q');e.focus();e.setSelectionRange(e.value.length,e.value.length)},250)};
     const lbl=ui.mode==='day'?'วันที่ '+fmtD(ui.day+'T12:00:00'):ui.mode==='month'?'เดือน '+ui.month:'ค้างทั้งหมด';
     root.querySelector('#fc-copy').onclick=()=>{const t='รายงานติดตามเคส '+lbl+'\nติดตามเคส รวม '+tot+' เคส\n'+K.map(k=>'- '+k+' '+cnt(k)+' ('+pc(cnt(k))+')').join('\n');navigator.clipboard.writeText(t).then(()=>toast('คัดลอกสรุปแล้ว'),()=>prompt('คัดลอกข้อความนี้',t))};
