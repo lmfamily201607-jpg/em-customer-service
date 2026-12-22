@@ -89,14 +89,44 @@
     setTimeout(() => t.remove(), 8000);
   }
 
+  /* ---------- live updates: patch a shared in-memory copy instead of re-downloading whole collections ----------
+     เดิม: มีคนแก้ 1 เคส ทุกเครื่องโหลดเคสใหม่ทั้งชุด (~1.2 MB) → โควต้า Supabase เต็ม
+     ตอนนี้: เก็บสำเนาไว้ในเครื่อง แล้วแก้เฉพาะรายการที่เปลี่ยน (ใช้ข้อมูลที่มากับการแจ้งเตือน ถ้าไม่มาก็โหลดแค่รายการนั้น) */
   const listeners = new Set();
+  const CACHE = new Map(); // collection path -> { rows: Map(path -> data), ready: Promise|null, live: number }
+  const inColl = (cpath, p) => p.startsWith(cpath + '/') && !p.slice(cpath.length + 1).includes('/');
+  async function loadColl(cpath) {
+    let c = CACHE.get(cpath);
+    if (!c) { c = { rows: null, ready: null, live: 0 }; CACHE.set(cpath, c); }
+    if (c.rows && c.live) return c;
+    if (!c.ready) c.ready = fetchColl(cpath).then((rows) => { c.rows = new Map(rows.map((r) => [r.path, r.data])); return c; }).finally(() => { c.ready = null; });
+    return c.ready;
+  }
+  const cacheRows = (c) => [...c.rows].map(([path, data]) => ({ path, data })).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  // หลุดการเชื่อมต่อแล้วต่อใหม่: อาจพลาดการเปลี่ยนแปลงระหว่างนั้น จึงโหลดใหม่ครั้งเดียว
+  window.addEventListener('em-rt-reconnect', () => { for (const [cpath, c] of CACHE) { if (!c.live) continue; c.rows = null; listeners.forEach((l) => { if (l.match(cpath + '/x')) l.run(); }); } });
+  async function applyChange(path, data, deleted) {
+    for (const [cpath, c] of CACHE) {
+      if (!c.rows || !inColl(cpath, path)) continue;
+      if (deleted) { c.rows.delete(path); continue; }
+      if (data === undefined) { // no record in the notice: fetch just this one document
+        const r = await sb.from('em_docs').select('path,data').eq('path', path).maybeSingle();
+        if (r.error) { c.rows = null; continue; } // fall back to a full reload next time
+        if (r.data) c.rows.set(path, r.data.data); else c.rows.delete(path);
+      } else c.rows.set(path, data);
+    }
+  }
   let channel = null;
   function ensureChannel() {
     if (channel) return;
-    let t = null;
-    channel = sb.channel('docs-live').on('postgres_changes', { event: '*', schema: 'public', table: 'em_docs' }, (p) => {
+    const due = new Set(); let t = null;
+    channel = sb.channel('docs-live').on('postgres_changes', { event: '*', schema: 'public', table: 'em_docs' }, async (p) => {
       const path = (p.new && p.new.path) || (p.old && p.old.path) || '';
-      clearTimeout(t); t = setTimeout(() => listeners.forEach((l) => l.match(path) && l.run()), 250);
+      if (!path) return;
+      const del = (p.eventType || '').toUpperCase() === 'DELETE';
+      await applyChange(path, del ? undefined : (p.new ? p.new.data : undefined), del);
+      listeners.forEach((l) => { if (l.match(path)) due.add(l); });
+      clearTimeout(t); t = setTimeout(() => { const L = [...due]; due.clear(); L.forEach((l) => l.run(path)); }, 250);
     }).subscribe();
   }
 
@@ -106,12 +136,19 @@
       orderBy(f, dir) { q.order = [f, dir || 'asc']; return api; },
       limit(n) { q.lim = n; return api; },
       where(f, op, v) { q.wh.push([f, op, v]); return api; },
-      async get() { return snapOf(applyQuery(await fetchColl(path), q)); },
+      async get() { // ถ้ามีหน้าที่ฟังข้อมูลนี้อยู่แล้ว ใช้สำเนาในเครื่อง ไม่ต้องโหลดซ้ำ
+        const c = CACHE.get(path);
+        if (c && c.live && c.rows) return snapOf(applyQuery(cacheRows(c), q));
+        return snapOf(applyQuery(await fetchColl(path), q));
+      },
       onSnapshot(cb, onErr) {
-        const run = async () => { try { cb(await api.get()); } catch (e) { onErr && onErr(e); } };
-        const l = { match: (p) => p.startsWith(path + '/'), run };
-        listeners.add(l); ensureChannel(); run();
-        return () => listeners.delete(l);
+        let on = true;
+        const run = async () => { try { const c = await loadColl(path); if (on) cb(snapOf(applyQuery(cacheRows(c), q))); } catch (e) { onErr && onErr(e); } };
+        const l = { match: (p) => inColl(path, p), run };
+        listeners.add(l); ensureChannel();
+        const c0 = CACHE.get(path) || (CACHE.set(path, { rows: null, ready: null, live: 0 }), CACHE.get(path)); c0.live++;
+        run();
+        return () => { on = false; listeners.delete(l); c0.live = Math.max(0, c0.live - 1); if (!c0.live) c0.rows = null; };
       },
       async add(data) { const id = uuid(); await docRef(path + '/' + id).set(data); return docRef(path + '/' + id); }
     };

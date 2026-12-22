@@ -130,11 +130,12 @@
   function rtStart() {
     if (es || typeof EventSource === 'undefined') return;
     es = new EventSource(BASE + '/api/realtime');
-    es.addEventListener('PB_CONNECT', (e) => { try { clientId = JSON.parse(e.data).clientId; } catch (x) { clientId = e.lastEventId; } rtSubscribe(); });
+    let connects = 0;
+    es.addEventListener('PB_CONNECT', (e) => { try { clientId = JSON.parse(e.data).clientId; } catch (x) { clientId = e.lastEventId; } rtSubscribe(); if (connects++) window.dispatchEvent(new Event('em-rt-reconnect')); });
     es.addEventListener('em_docs', (e) => {
       let m = null; try { m = JSON.parse(e.data); } catch (x) { return; }
       const rec = (m && m.record) || {};
-      const p = { eventType: (m.action || '').toUpperCase(), new: m.action === 'delete' ? {} : { path: rec.path }, old: { path: rec.path } };
+      const p = { eventType: (m.action || '').toUpperCase(), new: m.action === 'delete' ? {} : { path: rec.path, data: rec.data }, old: { path: rec.path } }; // ส่งข้อมูลมาด้วย ไม่ต้องโหลดซ้ำ
       rtSubs.forEach((cb) => { try { cb(p); } catch (x) {} });
     });
     es.onerror = () => { /* EventSource reconnects by itself; PB_CONNECT fires again */ };
