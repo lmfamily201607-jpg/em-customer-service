@@ -194,6 +194,32 @@ tr.sel td{background:var(--accent-soft)}
 .kd-jump button:hover{background:#e1f3e7}
 .kd-det{margin:0 0 14px}.kd-det>summary{cursor:pointer;font-weight:600;color:#0b5d2d;padding:8px 2px}
 .kd-bar2{display:inline-block;height:8px;border-radius:99px;background:linear-gradient(90deg,#8cc63f,#0f9145);vertical-align:middle;margin-right:6px}
+#v-kpidash .kx{margin-bottom:16px}
+#v-kpidash .kx-top{display:flex;justify-content:space-between;align-items:flex-end;margin:4px 0 10px}
+#v-kpidash .kx-t{font-size:22px;font-weight:800}
+#v-kpidash .kx-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+#v-kpidash .kx-tile{background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+#v-kpidash .kx-l{font-size:13px;color:var(--muted);font-weight:600}
+#v-kpidash .kx-v{font-size:38px;font-weight:800;line-height:1.15;margin:6px 0}
+#v-kpidash .kx-v small{font-size:15px;font-weight:600;color:var(--muted)}
+#v-kpidash .kx-d{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#v-kpidash .kx-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-bottom:12px}
+#v-kpidash .kx-box{background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+#v-kpidash .kx-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+#v-kpidash .kx-badge{border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px}
+#v-kpidash .kx-badge.ok{background:#e1f3e7;color:#0b6b33}#v-kpidash .kx-badge.mid{background:#fff4dc;color:#946200}#v-kpidash .kx-badge.bad{background:#fde4e1;color:#a5281b}
+#v-kpidash .kx-k{display:grid;grid-template-columns:14px 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+#v-kpidash .kx-k:first-of-type{border-top:0}
+#v-kpidash .kx-dot{width:12px;height:12px;border-radius:50%}
+#v-kpidash .kx-dot.ok{background:#0f9145}#v-kpidash .kx-dot.bad{background:#d64532}#v-kpidash .kx-dot.neu{background:#bbb}
+#v-kpidash .kx-ins{margin:0;padding-left:4px;list-style:none;line-height:1.75}
+#v-kpidash .kx-ins li{padding:3px 0;border-top:1px dashed var(--line)}#v-kpidash .kx-ins li:first-child{border-top:0}
+#v-kpidash .kx-bars{display:flex;gap:6px;align-items:flex-end;height:130px}
+#v-kpidash .kx-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+#v-kpidash .kx-bar i{display:block;width:100%;border-radius:6px 6px 0 0}
+#v-kpidash .kx-bar span{font-size:11px;color:var(--muted);margin-top:4px}
+#v-kpidash .kx-dtl{margin:18px 0 6px;font-size:16px;color:var(--muted)}
+#v-kpidash.kd-pres .kx-v{font-size:52px}#v-kpidash.kd-pres .kx-ins{font-size:19px}
 #v-kpidash .kd-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#16301f 0%,#0f9145 100%);border-radius:18px;padding:14px 18px;margin-bottom:16px;color:#fff;box-shadow:0 8px 24px rgba(15,145,69,.18)}
 #v-kpidash .kd-top .meta{color:rgba(255,255,255,.8)}
 #v-kpidash .kd-top button,#v-kpidash .kd-top select{font:inherit}
@@ -4208,6 +4234,39 @@ function kdPair(items,a,b,unit,goodUp){
 const mx=Math.max(1e-9,...items.flatMap(i=>[i.a||0,i.b||0]));
 return '<div class="kd-pairs">'+items.map(i=>{const p=kdPct(i.a,i.b);
 return '<div class="kd-pair"><div class="kd-pl">'+esc(i.l)+'</div><div class="kd-pb"><div class="kd-bar kd-a" style="width:'+((i.a||0)/mx*100).toFixed(1)+'%"></div><span>'+(i.a==null?'-':kdF(i.a,false,unit))+'</span></div><div class="kd-pb"><div class="kd-bar kd-b" style="width:'+((i.b||0)/mx*100).toFixed(1)+'%"></div><span>'+(i.b==null?'-':kdF(i.b,false,unit))+'</span></div><div class="kd-pd">'+kdChip(p,kdPctTxt(p),goodUp)+'</div></div>'}).join('')+'</div>'}
+/* KPI ที่ยิ่งน้อยยิ่งดี (ร้องเรียน เวลา ค้าง ฯลฯ) ผ่านเป้าเมื่อค่าไม่เกินเป้า */
+const kdLow=t=>/ร้องเรียน|ซ้ำ|เวลา|นาที|ชั่วโมง|ค้าง|ยกเลิก|ไม่ตอบ|ล่าช้า/.test(String(t||''));
+const kdOk=(k,v)=>v==null||k.g==null?null:(kdLow(k.t)?v<=k.g:v>=k.g);
+/* สรุปผู้บริหาร: หน้าแรกของแดชบอร์ด KPI อ่านจบในหน้าจอเดียว (ใช้ข้อมูลไฟล์ KPI เดิม) */
+function kdExec(d,a,b){
+const ov=d.ov||{},mo=d.mo||{},cr=m=>(ov.cr&&ov.cr[m]!=null)?ov.cr[m]:(mo.cr?mo.cr[m]:null),cc=m=>ov.cc?ov.cc[m]:null;
+const cs=d.cs||{n:[],s:[],crit:[]},csat=m=>cs.n&&cs.n[m]?cs.s[m]/cs.n[m]:null;
+const rate=m=>cr(m)&&cc(m)!=null?cc(m)/cr(m):null;
+const tile=(lbl,va,vb,fmt,goodUp,unit,pts)=>{const dv=va!=null&&vb!=null?vb-va:null,p=va?dv/va*100:null;
+ return '<div class="kx-tile"><div class="kx-l">'+lbl+'</div><div class="kx-v">'+(vb==null?'-':fmt(vb))+(unit&&vb!=null?'<small> '+unit+'</small>':'')+'</div>'
+ +'<div class="kx-d">'+kdChip(dv,dv==null?'-':pts?(dv>0?'+':'')+(dv*100).toFixed(1)+' จุด':(p!=null&&isFinite(p)?(p>0?'+':'')+p.toFixed(1)+'%':fmt(Math.abs(dv))),goodUp)+'<span class="meta">'+KD_M[a]+' '+(va==null?'-':fmt(va))+'</span></div></div>'};
+const n0=v=>Math.round(v).toLocaleString('th-TH'),p1=v=>(v*100).toFixed(1)+'%',d1=v=>(Math.round(v*10)/10).toLocaleString('th-TH'),d2=v=>(Math.round(v*100)/100).toFixed(2);
+const tiles=tile('ทิกเก็ตรับเข้า',cr(a),cr(b),n0,null,'เรื่อง')+tile('ปิดได้',rate(a),rate(b),p1,true,'',true)+tile('ตอบครั้งแรก (มัธยฐาน)',mo.fr?mo.fr[a]:null,mo.fr?mo.fr[b]:null,d1,false,'นาที')+tile('ความพึงพอใจ (CSAT)',csat(a),csat(b),d2,true,'/ 5');
+const K=(d.kpi||[]).map(k=>{const v=k.v[b],ok=kdOk(k,v);return {t:k.t.replace(/^\s*\d+\.\s*/,''),v,g:k.g,pct:k.pct,ok}});
+const pass=K.filter(k=>k.ok===true).length,known=K.filter(k=>k.ok!=null).length;
+const score=K.length?'<div class="kx-box"><div class="kx-h"><b>KPI เดือน '+KD_M[b]+'</b><span class="kx-badge '+(known&&pass===known?'ok':pass>=known/2?'mid':'bad')+'">ผ่านเป้า '+pass+' / '+known+'</span></div>'
+ +K.map(k=>'<div class="kx-k"><span class="kx-dot '+(k.ok==null?'neu':k.ok?'ok':'bad')+'"></span><span class="kx-kt">'+esc(k.t)+'</span><b>'+kdF(k.v,k.pct)+'</b><span class="meta">เป้า '+kdF(k.g,k.pct)+'</span></div>').join('')+'</div>':'';
+const ins=[];
+const pc=(x,y)=>x&&y!=null?(y-x)/x*100:null;
+{const p=pc(cr(a),cr(b));if(p!=null)ins.push((p>=0?'📈 ทิกเก็ตเพิ่มขึ้น ':'📉 ทิกเก็ตลดลง ')+Math.abs(p).toFixed(1)+'% ('+n0(cr(a))+' → '+n0(cr(b))+')')}
+{const ra=rate(a),rb=rate(b);if(rb!=null)ins.push('✅ ปิดทิกเก็ตได้ '+p1(rb)+' ของที่รับเข้า'+(ra!=null?' ('+(rb>=ra?'ดีขึ้น ':'ลดลง ')+Math.abs((rb-ra)*100).toFixed(1)+' จุด)':''))}
+{const fa=mo.fr&&mo.fr[a],fb=mo.fr&&mo.fr[b];if(fb!=null)ins.push('⏱ ตอบลูกค้าครั้งแรกใน '+d1(fb)+' นาที'+(fa!=null?(fb<=fa?' (เร็วขึ้น ':' (ช้าลง ')+d1(Math.abs(fb-fa))+' นาที)':''))}
+{const bad=K.filter(k=>k.ok===false);if(bad.length)ins.push('⚠️ KPI ที่ยังไม่ถึงเป้า: '+bad.map(k=>esc(k.t)+' ('+kdF(k.v,k.pct)+' / เป้า '+kdF(k.g,k.pct)+')').join(' · '))}
+{const c=(cs.crit||[]).slice().sort((x,y)=>x.avg-y.avg)[0];if(c)ins.push('🔎 เรื่องที่ลูกค้าให้คะแนนต่ำสุด: '+esc(c.l)+' ('+c.avg.toFixed(2)+' / 5)')}
+{const t=(d.tags||[]).filter(t=>t.v[b]!=null).sort((x,y)=>y.v[b]-x.v[b])[0];if(t)ins.push('🏷 เรื่องที่ลูกค้าทักมากสุด: '+esc(t.n)+' '+n0(t.v[b])+' ครั้ง')}
+{if(d.hr&&d.hr.labels.length){let mi=-1,mv=-1;d.hr.v.forEach((v,i)=>{if((v[b]||0)>mv){mv=v[b]||0;mi=i}});if(mi>=0&&mv>0)ins.push('🕘 ช่วงที่ลูกค้าทักมากสุด: '+esc(d.hr.labels[mi]))}}
+const tr=[...Array(12).keys()].map(m=>cr(m)),mx=Math.max(1,...tr.filter(x=>x!=null));
+const trend='<div class="kx-box"><div class="kx-h"><b>ทิกเก็ตรายเดือน 2026</b><span class="meta">สีเข้ม = '+KD_M[b]+'</span></div><div class="kx-bars">'+tr.map((v,m)=>'<div class="kx-bar" title="'+KD_M[m]+' '+(v==null?'-':n0(v))+'"><i style="height:'+(v==null?0:Math.max(4,v/mx*100)).toFixed(0)+'%;background:'+(m===b?'#0f9145':m===a?'#8cc6a2':'#d5e6db')+'"></i><span>'+KD_M[m].replace('.','').slice(0,3)+'</span></div>').join('')+'</div></div>';
+return '<div class="kx"><div class="kx-top"><div><div class="kx-t">สรุปผู้บริหาร</div><div class="meta">เดือน '+KD_M[b]+' 2026 เทียบ '+KD_M[a]+' 2026</div></div></div>'
++'<div class="kx-tiles">'+tiles+'</div>'
++'<div class="kx-cols">'+score+'<div class="kx-box"><div class="kx-h"><b>สิ่งที่ควรรู้</b></div>'+(ins.length?'<ul class="kx-ins">'+ins.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p class="meta">ยังไม่มีข้อมูลพอสรุป</p>')+'</div></div>'
++trend+'<h3 class="kx-dtl">รายละเอียดทั้งหมด</h3></div>';
+}
 function renderKd(){
 const gate=$('#kd-gate'),body=$('#kd-body');
 if(!S.isAdmin){gate.innerHTML=S.me?'<div class="banner warn">หน้านี้ดูได้เฉพาะผู้ดูแลระบบ</div>':'<div class="empty">กำลังตรวจสิทธิ์…</div>';body.hidden=true;return}
@@ -4225,7 +4284,7 @@ const ov=d.ov||{},mo=d.mo||{};
 const cr=m=>(ov.cr&&ov.cr[m]!=null)?ov.cr[m]:(mo.cr?mo.cr[m]:null);
 const cards=(d.kpi||[]).map((k,i)=>{
 const cur=k.v[b],prev=k.v[a],dv=cur!=null&&prev!=null?(k.pct?(cur-prev)*100:cur-prev):null;
-const ok=cur!=null&&k.g!=null?cur>=k.g:null,prog=cur!=null&&k.g?Math.min(1,cur/k.g):0,col=ok===false?'#c0392b':'#0f9145';
+const ok=kdOk(k,cur),prog=cur!=null&&k.g?Math.min(1,cur/k.g):0,col=ok===false?'#c0392b':'#0f9145';
 const gap=cur!=null&&k.g!=null?(k.pct?(cur-k.g)*100:cur-k.g):null;
 return '<div class="kd-card'+(ok==null?'':ok?' is-ok':' is-bad')+'"><div class="kd-ch"><span class="kd-kn">KPI '+(i+1)+'</span><span class="kd-kt">'+esc(k.t.replace(/^\s*\d+\.\s*/,''))+'</span></div>'
 +'<div class="kd-big">'+kdF(cur,k.pct)+(k.pct||cur==null?'':'<small> / 5</small>')+'</div>'
@@ -4249,7 +4308,7 @@ const csat=kdChart([{n:'CSAT',c:'#0f9145',v:avg}],a,b,{line:true,fmt:v=>(Math.ro
 const crit=(cs.crit||[]).slice().sort((x,y)=>x.avg-y.avg).slice(0,5).map(c=>'<div class="kd-crit"><span>'+esc(c.l)+'</span><div><i style="width:'+(c.avg/5*100).toFixed(0)+'%"></i></div><b>'+c.avg.toFixed(2)+'</b></div>').join('');
 const voc=(d.voc||[]).map(v=>{const va=v.v[a],vb=v.v[b],imp=/^5/.test(v.g),dl=va!=null&&vb!=null?vb-va:null;
 return '<tr><td><span class="kd-tag '+(imp?'bad':'ok')+'">'+(imp?'ปรับปรุง':'ชม')+'</span> '+esc(v.l)+'</td><td class="num">'+kdF(va,false,0)+'</td><td class="num"><b>'+kdF(vb,false,0)+'</b></td><td class="num">'+kdChip(dl,dl==null?'-':(dl>0?'+':'')+dl,imp?false:true)+'</td></tr>'}).join('');
-M.innerHTML='<div class="kd-grid4">'+cards+'</div>'
+M.innerHTML=kdExec(d,a,b)+'<div class="kd-grid4">'+cards+'</div>'
 +(hl?'<div class="kd-hls"><span class="kd-hlt">จุดที่เปลี่ยนมากสุด '+KD_M[a]+' → '+KD_M[b]+'</span>'+hl+'</div>':'')
 +'<div class="kd-cols"><div class="kd-box"><h3>ภาพรวมเปรียบเทียบ</h3><div class="tbl-wrap"><table class="kd-tbl"><thead><tr><th>ตัวชี้วัด</th><th>'+KD_M[a]+'</th><th>'+KD_M[b]+'</th><th></th><th>เปลี่ยนแปลง</th></tr></thead><tbody>'+tr+'</tbody></table></div></div>'
 +'<div class="kd-box"><h3>ทิกเก็ตที่สร้าง vs ปิดแล้ว</h3>'+kdChart([{n:'สร้าง',c:'#0f9145',v:ov.cr||mo.cr||[]},{n:'ปิดแล้ว',c:'#8cc63f',v:ov.cc||[]}],a,b)+'</div></div>'
