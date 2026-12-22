@@ -20,7 +20,7 @@
   const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
   const errOf = (e) => ({ code: /JWT|permission|policy|42501|401|403/i.test(e?.message || e?.code || '') ? 'invalid_argument' : (e?.status === 429 ? 'resource_exhausted' : 'unavailable'), message: e?.message });
   const first = (p) => p.split('/')[0];
-  const PAGE = 40;
+  const PAGE = usePb ? 500 : 40; // PocketBase: หน้าละ 500 แถว ลดจำนวนครั้งที่เรียก
 
   /* ---------- database ---------- */
   let active = 0; const waitQ = [];

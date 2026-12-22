@@ -59,6 +59,12 @@
     then(res, rej) { return this.exec().then(res, rej); }
     filter() { return this.f.length ? '&filter=' + enc(this.f.join(' && ')) : ''; }
     async list(start, end) {
+      const n = end - start + 1;
+      if (n > 0 && n <= 500 && start % n === 0) { // ขอเฉพาะช่วงที่ต้องการพอดี (เดิมโหลดทีละ 500 แถวแล้วตัดทิ้ง → โหลดเกิน ~12 เท่า)
+        const r = await api('GET', `/api/collections/${this.coll}/records?page=${start / n + 1}&perPage=${n}&skipTotal=1${this.sort ? '&sort=' + enc(this.sort) : ''}${this.filter()}`);
+        if (r.error) return r;
+        return { data: (r.data && r.data.items) || [] };
+      }
       const P = 500, out = [];
       for (let page = Math.floor(start / P) + 1; ; page++) {
         const r = await api('GET', `/api/collections/${this.coll}/records?page=${page}&perPage=${P}&skipTotal=1${this.sort ? '&sort=' + enc(this.sort) : ''}${this.filter()}`);
