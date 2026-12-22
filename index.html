@@ -7945,7 +7945,8 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
 /* วิดีโอแนะนำ: แสดงรายการในคลังข้อมูลอ้างอิงที่เป็นลิงก์ YouTube (ข้อมูลยังอยู่ที่ kb เหมือนเดิม ผู้ช่วยตอบคำถามยังใช้ได้) */
 (function(){
   const yid=u=>{const m=String(u||'').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:''};
-  window.isVidKb=k=>{const c=String(k&&k.content||'');return /youtu\.?be/i.test(c)&&c.replace(/https?:\/\/\S+/g,'').trim().length<40};
+  const did=u=>{const m=String(u||'').match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{20,})/);return m?m[1]:''}; // วิดีโอใน Google Drive
+  window.isVidKb=k=>{const c=String(k&&k.content||'');return (/youtu\.?be/i.test(c)||(k&&k.video&&did(c)))&&c.replace(/https?:\/\/\S+/g,'').trim().length<40};
   let ui={q:'',cat:''};
   function render(){
     const root=document.getElementById('vd-root');if(!root||typeof S==='undefined')return;
@@ -7955,9 +7956,9 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const L=all.filter(v=>(!ui.cat||(v.k.cat||'อื่น ๆ')===ui.cat)&&(!q||(v.k.title+' '+(v.k.cat||'')).toLowerCase().includes(q)));
     let h='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+['',...cats].map(c=>'<button type="button" data-vdcat="'+esc(c)+'" aria-pressed="'+(ui.cat===c)+'">'+(c?esc(c)+' ('+all.filter(v=>(v.k.cat||'อื่น ๆ')===c).length+')':'ทั้งหมด ('+all.length+')')+'</button>').join('')+'</div>'+
       '<input id="vd-q" type="search" placeholder="ค้นหาวิดีโอ เช่น ECO X2, ล้างรถ, รถดับ" value="'+esc(ui.q)+'" style="width:100%;margin-bottom:10px">';
-    if(S.isAdmin)h+='<details style="margin-bottom:12px"><summary class="link" style="cursor:pointer">+ เพิ่มวิดีโอ</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:8px"><input id="vd-t" placeholder="ชื่อวิดีโอ เช่น ECO X2 แนะนำการใช้งาน"><input id="vd-c" list="vd-cats" placeholder="หมวด เช่น รถจักรยาน"><datalist id="vd-cats">'+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</datalist><input id="vd-u" placeholder="ลิงก์ YouTube"><button type="button" class="primary" id="vd-add">บันทึก</button></div></details>';
+    if(S.isAdmin)h+='<details style="margin-bottom:12px"><summary class="link" style="cursor:pointer">+ เพิ่มวิดีโอ</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:8px"><input id="vd-t" placeholder="ชื่อวิดีโอ เช่น ECO X2 แนะนำการใช้งาน"><input id="vd-c" list="vd-cats" placeholder="หมวด เช่น รถจักรยาน"><datalist id="vd-cats">'+cats.map(c=>'<option>'+esc(c)+'</option>').join('')+'</datalist><input id="vd-u" placeholder="ลิงก์ YouTube หรือ Google Drive"><button type="button" class="primary" id="vd-add">บันทึก</button></div></details>';
     h+=!L.length?'<p class="meta">'+(all.length?'ไม่พบวิดีโอที่ตรงกับคำค้น':'ยังไม่มีวิดีโอ')+'</p>':'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px">'+L.map(v=>{const id=yid(v.url);return '<div class="panel" style="padding:0;overflow:hidden;display:flex;flex-direction:column">'+
-      '<a href="'+esc(v.url)+'" target="_blank" rel="noopener" style="display:block;position:relative;aspect-ratio:16/9;background:#111">'+(id?'<img src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block">':'')+'<span style="position:absolute;inset:0;display:grid;place-items:center;font-size:34px;color:#fff;text-shadow:0 2px 8px #0008">▶</span></a>'+
+      '<a href="'+esc(v.url)+'" target="_blank" rel="noopener" style="display:block;position:relative;aspect-ratio:16/9;background:#111">'+(id?'<img src="https://i.ytimg.com/vi/'+id+'/hqdefault.jpg" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block">':did(v.url)?'<img src="https://drive.google.com/thumbnail?id='+did(v.url)+'&sz=w640" alt="" loading="lazy" onerror="this.remove()" style="width:100%;height:100%;object-fit:cover;display:block">':'')+'<span style="position:absolute;inset:0;display:grid;place-items:center;font-size:34px;color:#fff;text-shadow:0 2px 8px #0008">▶</span></a>'+
       '<div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1"><span class="tag" style="align-self:flex-start">'+esc(v.k.cat||'อื่น ๆ')+'</span><b>'+esc(v.k.title)+'</b>'+
       '<div style="display:flex;gap:10px;margin-top:auto;flex-wrap:wrap"><a href="'+esc(v.url)+'" target="_blank" rel="noopener">เปิดดู</a><button type="button" class="link" data-copy="'+esc(v.url)+'">คัดลอกลิงก์</button>'+(S.isAdmin?'<button type="button" class="link" data-vded="'+esc(v.k.id)+'">แก้ไข</button>':'')+'</div></div></div>'}).join('')+'</div>';
     root.innerHTML=h;
@@ -7966,8 +7967,8 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     root.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast('คัดลอกลิงก์แล้ว')}catch(e){prompt('คัดลอกลิงก์นี้',b.dataset.copy)}});
     root.querySelectorAll('[data-vded]').forEach(b=>b.onclick=()=>{const k=S.kb.find(x=>x.id===b.dataset.vded);if(k&&typeof kbEdit==='function'){go('kb');kbEdit(k)}});
     const ad=document.getElementById('vd-add');if(ad)ad.onclick=async()=>{const t=document.getElementById('vd-t').value.trim(),c=document.getElementById('vd-c').value.trim(),u=document.getElementById('vd-u').value.trim();
-      if(!t||!yid(u)){toast('ใส่ชื่อวิดีโอ และลิงก์ YouTube ให้ถูกต้อง');return}
-      try{const now=new Date().toISOString();await S.db.collection('kb').add({title:t,content:u,cat:c,ref:'เพิ่มจากเมนูวิดีโอแนะนำ',source:'qa',createdAt:now,updatedAt:now,updatedBy:S.uid});toast('เพิ่มวิดีโอแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ: '+(e&&e.message||e))}};
+      if(!t||!(yid(u)||did(u))){toast('ใส่ชื่อวิดีโอ และลิงก์ YouTube หรือ Google Drive ให้ถูกต้อง');return}
+      try{const now=new Date().toISOString();await S.db.collection('kb').add({title:t,content:u,cat:c,ref:'เพิ่มจากเมนูวิดีโอแนะนำ',source:'qa',...(did(u)&&!yid(u)?{video:true}:{}),createdAt:now,updatedAt:now,updatedBy:S.uid});toast('เพิ่มวิดีโอแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ: '+(e&&e.message||e))}};
   }
   window.renderVideos=render;
 })();
