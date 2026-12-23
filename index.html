@@ -1695,8 +1695,25 @@ function applyMenus(){
 function renderWho(){
   const me=S.me;if(!me)return;const p=myPerm();
   const role=!S.canWrite?'ดูอย่างเดียว':ROLES[p.role]+(p.role==='admin'&&!S.isAdmin?' (ต้องเป็น Editor)':'');
-  $('#who').innerHTML=`<img alt="" src="${esc(me.avatarUrl)}"><span>${esc(S.members[me.id]?.nick||me.name||'ผู้ใช้')}</span><span class="role">${esc(role)}</span>`;
+  const nm=S.members[me.id]?.nick||me.name||'ผู้ใช้';
+  $('#who').innerHTML=`<span id="who-av" title="กดเพื่อเปลี่ยนรูปโปรไฟล์" style="cursor:pointer;display:inline-flex;align-items:center;gap:8px">${avatarHtml(me.id,nm,28,me.avatarUrl)}<span>${esc(nm)}</span></span><span class="role">${esc(role)}</span>`;
+  const w=$('#who-av');if(w)w.onclick=pickAvatar;
+  loadAvatars();
 }
+/* ---------- รูปโปรไฟล์ (เก็บใน avatars/<uid> เป็นรูปย่อ 160px) ---------- */
+S.avatars=S.avatars||{};let avLoaded=false;
+function avatarHtml(uid,name,size,fallback){const src=S.avatars[uid]||fallback||'';const sz=size||28;
+  if(src)return `<img alt="" src="${esc(src)}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;flex:none">`;
+  const cols=['#14b8a6','#7c6fd6','#3b82f6','#f59e0b','#ec4899','#10b981'];let h=0;for(const c of String(name||uid||'?'))h=(h*31+c.codePointAt(0))>>>0;
+  return `<span style="width:${sz}px;height:${sz}px;border-radius:50%;display:inline-grid;place-items:center;background:${cols[h%cols.length]};color:#fff;font-weight:800;font-size:${Math.round(sz*.45)}px;flex:none">${esc([...String(name||'?')][0].toUpperCase())}</span>`}
+async function loadAvatars(force){if((avLoaded&&!force)||!S.db)return;avLoaded=true;try{const snap=await S.db.collection('avatars').get();(snap.docs||[]).forEach(d=>{const x=d.data();if(x&&x.img)S.avatars[d.id]=x.img});renderWhoOnly();if(S.view==='users'&&typeof renderUsers==='function')renderUsers()}catch(e){avLoaded=false}}
+function renderWhoOnly(){const me=S.me;if(!me)return;const img=$('#who-av > :first-child');if(!img)return;const nm=S.members[me.id]?.nick||me.name||'ผู้ใช้';const tmp=document.createElement('div');tmp.innerHTML=avatarHtml(me.id,nm,28,me.avatarUrl);img.replaceWith(tmp.firstChild)}
+function pickAvatar(){if(!S.uid)return;const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
+  try{const url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    const N=160,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');const m=Math.min(im.width,im.height);g.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,N,N);const out=c.toDataURL('image/jpeg',.85);
+    if(!confirm('ใช้รูปนี้เป็นรูปโปรไฟล์ไหม?'))return;
+    const prev=(await S.db.doc('avatars/'+S.uid).get());if(prev.exists){const pd=prev.data();if(pd&&pd.img)await S.db.doc('audit/_avatarold/'+S.uid+'_'+Date.now()).set({img:pd.img,at:new Date().toISOString()})}
+    await S.db.doc('avatars/'+S.uid).set({img:out,updatedAt:new Date().toISOString()});S.avatars[S.uid]=out;renderWho();toast('อัปเดตรูปโปรไฟล์แล้ว')}catch(e){toast('อัปโหลดรูปไม่สำเร็จ: '+(e&&e.message||e))}};inp.click()}
 
 /* ---------- routing ---------- */
 /* ---------- workspace tabs ---------- */
@@ -6361,7 +6378,7 @@ function renderUsers(){
     const m=S.members[id]||{},p=memberPerm(id),st=personStats(id),real=S.names[id]||'';
     const em=(S.emails||{})[id]||'';
     return `<div class="u-card" data-uid="${esc(id)}">
-      <div class="u-head"><span class="u-c1 mono">${esc(em||real||id.slice(0,8))}${id===S.uid?' <span class="meta">(คุณ)</span>':''}</span><span class="u-c2">${esc(m.nick||real||'-')}</span><span class="u-c3">${(()=>{const P=window.RP?window.RP.items():[];if(!P.length)return `<select data-u-role aria-label="สิทธิ์">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}"${k===p.role?' selected':''}>${v}</option>`).join('')}</select>`;const cur=P.find(x=>x.name===m.preset);return `<select data-u-preset aria-label="ชุดสิทธิ์">${cur?'':`<option value="" selected>— เลือกชุดสิทธิ์ —</option>`}${P.map(x=>`<option value="${esc(x.id)}"${cur&&cur.id===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>${cur?'':`<span class="meta" style="display:block;font-size:.72rem">ตอนนี้: ${esc(ROLES[p.role]||p.role)} (ตั้งเอง)</span>`}`})()}</span><span class="u-c4 meta">${esc(st.seen?fmt(st.seen):'-')}</span><span class="u-c5">${S.members[id]?'<span class="u-st on">ใช้งานอยู่</span>':'<span class="u-st wait">รอลงทะเบียน</span>'}</span><span class="u-c6"><button type="button" class="link" data-u-nick>แก้ไขชื่อ</button>${em?'<button type="button" class="link u-blue" data-u-pw>ตั้งรหัสผ่านใหม่</button>':''}${id!==S.uid?'<button type="button" class="link" data-u-del style="color:var(--bad,#b42318)">ลบผู้ใช้</button>':''}</span></div>
+      <div class="u-head"><span class="u-c1 mono" style="display:inline-flex;align-items:center;gap:8px">${avatarHtml(id,real||em,30)}${esc(em||real||id.slice(0,8))}${id===S.uid?' <span class="meta">(คุณ)</span>':''}</span><span class="u-c2">${esc(m.nick||real||'-')}</span><span class="u-c3">${(()=>{const P=window.RP?window.RP.items():[];if(!P.length)return `<select data-u-role aria-label="สิทธิ์">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}"${k===p.role?' selected':''}>${v}</option>`).join('')}</select>`;const cur=P.find(x=>x.name===m.preset);return `<select data-u-preset aria-label="ชุดสิทธิ์">${cur?'':`<option value="" selected>— เลือกชุดสิทธิ์ —</option>`}${P.map(x=>`<option value="${esc(x.id)}"${cur&&cur.id===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>${cur?'':`<span class="meta" style="display:block;font-size:.72rem">ตอนนี้: ${esc(ROLES[p.role]||p.role)} (ตั้งเอง)</span>`}`})()}</span><span class="u-c4 meta">${esc(st.seen?fmt(st.seen):'-')}</span><span class="u-c5">${S.members[id]?'<span class="u-st on">ใช้งานอยู่</span>':'<span class="u-st wait">รอลงทะเบียน</span>'}</span><span class="u-c6"><button type="button" class="link" data-u-nick>แก้ไขชื่อ</button>${em?'<button type="button" class="link u-blue" data-u-pw>ตั้งรหัสผ่านใหม่</button>':''}${id!==S.uid?'<button type="button" class="link" data-u-del style="color:var(--bad,#b42318)">ลบผู้ใช้</button>':''}</span></div>
       <div class="meta">วันนี้ ${st.today} เคส · เดือนนี้ ${st.month} เคส · ค้างติดตาม ${st.open} เคส · รับเรื่องล่าสุด ${esc(fmt(st.last))}${st.seen?` · เปิดแอปล่าสุด ${esc(fmt(st.seen))}`:''} <button type="button" class="link" data-u-work="${esc(id)}">ดูงาน ›</button></div>
       <div class="u-grid">
         <div class="f"><label>ชื่อเล่นที่แสดงในแอป</label><input data-k="nick" value="${esc(m.nick||'')}" placeholder="${esc(real||'เช่น แนน')}"></div>
