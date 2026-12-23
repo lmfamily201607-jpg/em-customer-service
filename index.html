@@ -8307,6 +8307,10 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
 :root.ui2[data-theme="light"] .wtabs [aria-current="page"],:root.ui2[data-theme="light"] .wtabs .on,:root.ui2[data-theme="light"] #emg-fav a[aria-current="page"]{border-color:#14b8a6!important;color:#0d9488!important;background:#e6f6f4!important}
 /* หน้าต่าง */
 :root.ui2[data-theme="light"] .modal{border-radius:20px!important;box-shadow:0 30px 60px -20px rgba(15,23,42,.35)!important}
+/* ปุ่มแบบแบ่งช่อง (รายวัน/รายเดือน ฯลฯ) */
+:root.ui2[data-theme="light"] .seg{background:#f1f5f9!important;border-radius:14px!important;padding:4px!important;gap:4px!important;border:1px solid #e2e8f0!important;display:inline-flex}
+:root.ui2[data-theme="light"] .seg button{background:transparent!important;border:0!important;border-radius:10px!important;color:#475569!important;font-weight:700;padding:7px 16px!important;box-shadow:none!important}
+:root.ui2[data-theme="light"] .seg button[aria-pressed="true"]{background:#fff!important;color:#0d9488!important;box-shadow:0 2px 6px rgba(15,23,42,.12)!important}
 #ui2-badge{position:fixed;right:14px;bottom:14px;z-index:9999;background:#1e293b;color:#fff;border-radius:999px;padding:8px 14px;font-size:12.5px;box-shadow:0 8px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center}
 #ui2-badge a{color:#5eead4;font-weight:700;text-decoration:none}
 </style>
@@ -8523,9 +8527,14 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const cur=RG.find(x=>x[0]===st.rg);const curLab=cur?cur[1]:(st.rg[0]==='M'?mth(st.rg.slice(1)+'-01'):'');
     const sel=(id,col,inner)=>'<select id="'+id+'" style="min-width:190px;background:var(--surface,#fff);color:inherit;border:1.5px solid '+col+';border-radius:12px;padding:8px 12px;font-weight:700">'+inner+'</select>';
     const cmpOn=!!st.cmp;
-    const hdr='<div class="kbar" style="gap:18px;align-items:flex-start">'+
-      '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12.5px;font-weight:700">ช่วงเวลา</span>'+sel('k5-rg','#14b8a6',RG.map(([k,l])=>'<option value="'+k+'"'+(k===st.rg?' selected':'')+'>'+l+'</option>').join('')+'<optgroup label="เดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.rg==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup>')+'<span style="font-size:12px;color:#64748b">'+lab+'</span></div>'+
-      '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12.5px;font-weight:700">เปรียบเทียบ</span>'+sel('k5-cmp','#7c6fd6','<option value=""'+(cmpOn?'':' selected')+'>ไม่เปรียบเทียบ</option><option value="prev"'+(st.cmp==='prev'?' selected':'')+'>กับช่วงก่อนหน้า</option><optgroup label="กับเดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.cmp==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup>')+'<span style="font-size:12px;color:#64748b">'+(cmpOn?plab:'เลือกเพื่อดูตัวเลขเทียบกัน')+'</span></div>'+((st.rg!=='M'+ym(T)||cmpOn)?'<button type="button" id="k5-reset" style="align-self:center;margin-top:16px;border:1.5px solid #e2e8f0;background:transparent;border-radius:12px;padding:8px 14px;font-weight:700;color:#475569;cursor:pointer">↺ ล้างตัวกรอง</button>':'')+'</div>';
+    const isM=st.rg[0]==='M',curM=isM?st.rg.slice(1):ym(T),mi=mOpts.indexOf(curM);
+    const segB=(k,l)=>'<button type="button" data-k5rg="'+k+'" style="border:0;border-radius:10px;padding:8px 16px;font-weight:700;cursor:pointer;'+((k===st.rg)||(k==='MON'&&isM)?'background:#fff;color:#0d9488;box-shadow:0 2px 6px rgba(15,23,42,.12)':'background:transparent;color:#475569')+'">'+l+'</button>';
+    const stepB=(dir,dis)=>'<button type="button" '+(dis?'disabled ':'')+'data-k5step="'+dir+'" style="width:38px;height:38px;border-radius:12px;border:1.5px solid #e2e8f0;background:var(--surface,#fff);font-weight:800;cursor:'+(dis?'default;opacity:.35':'pointer')+'">'+(dir>0?'‹':'›')+'</button>';
+    const hdr='<div class="kbar" style="gap:14px;align-items:center">'+
+      '<div style="display:inline-flex;gap:4px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:14px;padding:4px">'+RG.map(([k,l])=>segB(k,l)).join('')+segB('MON','รายเดือน')+'</div>'+
+      (isM?'<div style="display:flex;align-items:center;gap:6px">'+stepB(1,mi>=mOpts.length-1)+sel('k5-rg','#14b8a6',mOpts.map(m=>'<option value="M'+m+'"'+(curM===m?' selected':'')+'>'+mth(m+'-01')+'</option>').join(''))+stepB(-1,mi<=0)+'</div>':'')+
+      '<span style="font-size:12.5px;color:#64748b;font-weight:600">📅 '+lab+'</span>'+
+      '<div style="display:flex;align-items:center;gap:8px;margin-left:auto"><span style="font-size:12.5px;font-weight:700">เปรียบเทียบ</span>'+sel('k5-cmp','#7c6fd6','<option value=""'+(cmpOn?'':' selected')+'>ไม่เปรียบเทียบ</option><option value="prev"'+(st.cmp==='prev'?' selected':'')+'>กับช่วงก่อนหน้า</option><optgroup label="กับเดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.cmp==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup>')+(cmpOn?'<span style="font-size:12px;color:#7c6fd6">'+plab+'</span>':'')+((st.rg!=='M'+ym(T)||cmpOn)?'<button type="button" id="k5-reset" style="border:1.5px solid #e2e8f0;background:transparent;border-radius:12px;padding:8px 12px;font-weight:700;color:#475569;cursor:pointer">↺ ล้าง</button>':'')+'</div></div>';
     return {f,t,pf,pt,inR,inP,lab,plab,hdr,nameA,nameB,cmpOn};
   }
   /* ===== KPI UI (สไตล์การ์ดขาว + teal/purple) ===== */
@@ -8730,6 +8739,8 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     root.querySelectorAll('[data-k5who]').forEach(a=>a.onclick=e=>{e.preventDefault();st.who=a.dataset.k5who;renderKM(v)});
     const k5x=root.querySelector('#k5-reset');if(k5x)k5x.onclick=()=>{st.rg='';st.cmp='';renderKM(v)};
     const k5c=root.querySelector('#k5-cmp');if(k5c)k5c.onchange=()=>{st.cmp=k5c.value;renderKM(v)};
+    root.querySelectorAll('[data-k5rg]').forEach(b=>b.onclick=()=>{const k=b.dataset.k5rg;if(k==='MON'){if(st.rg[0]!=='M'){const T=new Date();st.rg='M'+T.getFullYear()+'-'+String(T.getMonth()+1).padStart(2,'0')}}else st.rg=k;renderKM(v)});
+    root.querySelectorAll('[data-k5step]').forEach(b=>b.onclick=()=>{const [y,m]=st.rg.slice(1).split('-').map(Number);const d=new Date(y,m-1+(+b.dataset.k5step===1?-1:1),1);st.rg='M'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderKM(v)});
     const k5r=root.querySelector('#k5-rg');if(k5r)k5r.onchange=()=>{st.rg=k5r.value;renderKM(v)};
     const k5m=root.querySelector('#k5-month');if(k5m)k5m.onchange=()=>{if(k5m.value){st.rg='M'+k5m.value;renderKM(v)}};
     const sy=root.querySelector('#cx-sync');if(sy)sy.onclick=()=>cxSync();
