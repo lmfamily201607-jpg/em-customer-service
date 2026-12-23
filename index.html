@@ -607,7 +607,7 @@ a{transition:color .12s}
       const open=()=>nav.querySelector('.emg-btn[aria-expanded="true"]');
       const fit=b=>{const p=b.parentElement.querySelector('.emg-panel');if(!p||p.hidden||matchMedia('(max-width:760px)').matches)return;p.style.left='';p.style.right='';const r=p.getBoundingClientRect();if(r.right>innerWidth-8){p.style.left='auto';p.style.right='0'}};
       nav.addEventListener('click',e=>{const b=e.target.closest('.emg-btn');if(b)setTimeout(()=>fit(b),0)});
-      nav.addEventListener('mouseover',e=>{const b=e.target.closest('.emg-btn');if(!b||!matchMedia('(hover:hover) and (min-width:761px)').matches)return;const o=open();if(o&&o!==b&&b.getAttribute('aria-expanded')!=='true')b.click()});
+      nav.addEventListener('mouseover',e=>{const b=e.target.closest('.emg-btn');if(!b||!matchMedia('(hover:hover) and (min-width:761px)').matches)return;if(nav.getBoundingClientRect().width<480)return; /* แถบเมนูแนวตั้ง: ไม่สลับกลุ่มเมื่อเลื่อนเมาส์ผ่าน (กันเมนูเด้ง) */const o=open();if(o&&o!==b&&b.getAttribute('aria-expanded')!=='true')b.click()});
       const items=b=>[...b.parentElement.querySelectorAll('.emg-panel a:not([hidden]),.emg-panel .emg-item:not([hidden])')];
       nav.addEventListener('keydown',e=>{const t=e.target;
         if(t.classList&&t.classList.contains('emg-btn')){const bs=btns(),i=bs.indexOf(t);
