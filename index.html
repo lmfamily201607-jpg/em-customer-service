@@ -8435,14 +8435,21 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   const ZT={d:null,at:0,busy:false};
   async function ztLoad(){ZT.busy=true;try{const d=await S.db.doc('zaapi/tags').get();ZT.d=d.exists?d.data():{d:{}}}catch(e){ZT.d={d:{}}}ZT.at=Date.now();ZT.busy=false;if(/^kpi5/.test(S.view))renderKM(S.view)}
   function rng(){
-    const RG=[['d1','1 วัน'],['d3','3 วัน'],['d7','7 วัน'],['d14','14 วัน'],['d30','30 วัน'],['m1','1 เดือน'],['m2','2 เดือน'],['m3','3 เดือน'],['m4','4 เดือน'],['m5','5 เดือน'],['m6','6 เดือน']];st.rg=st.rg||'m1';
-    const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),T=new Date(),N=+st.rg.slice(1)||1;
-    let f,t,pf,pt;if(st.rg[0]==='M'){const [yy,mm]=st.rg.slice(1).split('-').map(Number);const a=new Date(yy,mm-1,1),b=new Date(yy,mm,0),c=new Date(yy,mm-2,1),e=new Date(yy,mm-1,0);f=iso(a);t=iso(b>T?T:b);pf=iso(c);pt=iso(e)}else if(st.rg[0]==='d'){const a=new Date(T);a.setDate(a.getDate()-N+1);const b=new Date(a);b.setDate(b.getDate()-1);const c=new Date(a);c.setDate(c.getDate()-N);f=iso(a);t=iso(T);pf=iso(c);pt=iso(b)}
+    const T=new Date(),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],mth=x=>TM[+x.slice(5,7)-1]+' '+(+x.slice(0,4)+543);
+    const prevM=ym(new Date(T.getFullYear(),T.getMonth()-1,1));
+    const RG=[['t0','วันนี้'],['y1','เมื่อวาน'],['d3','3 วันล่าสุด'],['d7','7 วันล่าสุด'],['d14','14 วันล่าสุด'],['d30','30 วันล่าสุด'],['m1','เดือนนี้'],['M'+prevM,'เดือนที่แล้ว'],['m2','2 เดือนล่าสุด'],['m3','3 เดือนล่าสุด'],['m4','4 เดือนล่าสุด'],['m5','5 เดือนล่าสุด'],['m6','6 เดือนล่าสุด'],['yr','ปีนี้']];
+    st.rg=st.rg||'m1';const N=+st.rg.slice(1)||1;let f,t,pf,pt;
+    if(st.rg==='t0'||st.rg==='y1'){const a=new Date(T);if(st.rg==='y1')a.setDate(a.getDate()-1);const b=new Date(a);b.setDate(b.getDate()-1);f=t=iso(a);pf=pt=iso(b)}
+    else if(st.rg==='yr'){f=T.getFullYear()+'-01-01';t=iso(T);pf=(T.getFullYear()-1)+'-01-01';pt=(T.getFullYear()-1)+t.slice(4)}
+    else if(st.rg[0]==='M'){const [yy,mm]=st.rg.slice(1).split('-').map(Number);const a=new Date(yy,mm-1,1),b=new Date(yy,mm,0),c=new Date(yy,mm-2,1),e=new Date(yy,mm-1,0);f=iso(a);t=iso(b>T?T:b);pf=iso(c);pt=iso(e)}
+    else if(st.rg[0]==='d'){const a=new Date(T);a.setDate(a.getDate()-N+1);const b=new Date(a);b.setDate(b.getDate()-1);const c=new Date(a);c.setDate(c.getDate()-N);f=iso(a);t=iso(T);pf=iso(c);pt=iso(b)}
     else{const a=new Date(T.getFullYear(),T.getMonth()-N+1,1),c=new Date(T.getFullYear(),T.getMonth()-2*N+1,1),b=new Date(a);b.setDate(0);f=iso(a);t=iso(T);pf=iso(c);pt=iso(b)}
     const inR=d=>{d=String(d).slice(0,10);return d>=f&&d<=t},inP=d=>{d=String(d).slice(0,10);return d>=pf&&d<=pt};
-    const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],mth=x=>TM[+x.slice(5,7)-1]+' '+(+x.slice(0,4)+543);const lab=(f.slice(0,7)===t.slice(0,7)?mth(f):mth(f)+' – '+mth(t))+' ('+f.slice(8)+'/'+f.slice(5,7)+' – '+t.slice(8)+'/'+t.slice(5,7)+')';
-    const mOpts=[...Array(12).keys()].map(k=>{const d=new Date(T.getFullYear(),T.getMonth()-k,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});
-    const hdr='<div class="kbar">'+RG.map(([k,l])=>'<button type="button" data-k5rg="'+k+'" class="'+(k===st.rg?'on':'')+'">'+l+'</button>').join('')+'<select id="k5-month" class="'+(st.rg[0]==='M'?'on':'')+'"><option value="">📅 เลือกเดือน</option>'+mOpts.map(m=>'<option value="'+m+'"'+(st.rg==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</select><span class="rng">ช่วงที่แสดง: '+lab+'</span></div>';
+    const dm=x=>(+x.slice(8))+' '+TM[+x.slice(5,7)-1]+' '+(+x.slice(0,4)+543);const lab=f===t?dm(f):dm(f)+' – '+dm(t);
+    const mOpts=[...Array(12).keys()].map(k=>ym(new Date(T.getFullYear(),T.getMonth()-k,1)));
+    const cur=RG.find(x=>x[0]===st.rg);const curLab=cur?cur[1]:(st.rg[0]==='M'?mth(st.rg.slice(1)+'-01'):'');
+    const hdr='<div class="kbar"><label style="display:flex;align-items:center;gap:8px;font-weight:700">📅 ช่วงเวลา<select id="k5-rg" style="min-width:200px;background:var(--surface,#fff);color:inherit;border:1.5px solid #14b8a6;border-radius:12px;padding:8px 12px;font-weight:700">'+RG.map(([k,l])=>'<option value="'+k+'"'+(k===st.rg?' selected':'')+'>'+l+'</option>').join('')+'<optgroup label="เลือกเดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.rg==='M'+m&&!cur?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup></select></label><span class="rng">'+esc(curLab)+' · '+lab+'</span></div>';
     return {f,t,pf,pt,inR,inP,lab,hdr};
   }
   /* ===== KPI UI (สไตล์การ์ดขาว + teal/purple) ===== */
@@ -8596,7 +8603,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     root.querySelectorAll('[data-kmm]').forEach(b=>b.onclick=()=>{const [y,m]=ym().split('-').map(Number);const d=new Date(y,m-1+(+b.dataset.kmm),1);st.month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderKM(v)});
     const mi=root.querySelector('#km-month');if(mi)mi.onchange=()=>{if(mi.value){st.month=mi.value;renderKM(v)}};
     root.querySelectorAll('[data-k5who]').forEach(a=>a.onclick=e=>{e.preventDefault();st.who=a.dataset.k5who;renderKM(v)});
-    root.querySelectorAll('[data-k5rg]').forEach(b=>b.onclick=()=>{st.rg=b.dataset.k5rg;renderKM(v)});
+    const k5r=root.querySelector('#k5-rg');if(k5r)k5r.onchange=()=>{st.rg=k5r.value;renderKM(v)};
     const k5m=root.querySelector('#k5-month');if(k5m)k5m.onchange=()=>{if(k5m.value){st.rg='M'+k5m.value;renderKM(v)}};
     const sy=root.querySelector('#cx-sync');if(sy)sy.onclick=()=>cxSync();
     const fi=root.querySelector('#kp-call');if(fi)fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)importCall(f)};
