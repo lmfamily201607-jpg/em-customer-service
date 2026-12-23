@@ -8504,7 +8504,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const cmpOn=!!st.cmp;
     const hdr='<div class="kbar" style="gap:18px;align-items:flex-start">'+
       '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12.5px;font-weight:700">ช่วงเวลา</span>'+sel('k5-rg','#14b8a6',RG.map(([k,l])=>'<option value="'+k+'"'+(k===st.rg?' selected':'')+'>'+l+'</option>').join('')+'<optgroup label="เลือกเดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.rg==='M'+m&&!cur?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup>')+'<span style="font-size:12px;color:#64748b">'+lab+'</span></div>'+
-      '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12.5px;font-weight:700">เปรียบเทียบ</span>'+sel('k5-cmp','#7c6fd6','<option value=""'+(cmpOn?'':' selected')+'>ไม่เปรียบเทียบ</option><option value="prev"'+(st.cmp==='prev'?' selected':'')+'>กับช่วงก่อนหน้า</option><optgroup label="กับเดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.cmp==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup>')+'<span style="font-size:12px;color:#64748b">'+(cmpOn?plab:'เลือกเพื่อดูตัวเลขเทียบกัน')+'</span></div></div>';
+      '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12.5px;font-weight:700">เปรียบเทียบ</span>'+sel('k5-cmp','#7c6fd6','<option value=""'+(cmpOn?'':' selected')+'>ไม่เปรียบเทียบ</option><option value="prev"'+(st.cmp==='prev'?' selected':'')+'>กับช่วงก่อนหน้า</option><optgroup label="กับเดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.cmp==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup>')+'<span style="font-size:12px;color:#64748b">'+(cmpOn?plab:'เลือกเพื่อดูตัวเลขเทียบกัน')+'</span></div>'+((st.rg!=='m1'||cmpOn)?'<button type="button" id="k5-reset" style="align-self:center;margin-top:16px;border:1.5px solid #e2e8f0;background:transparent;border-radius:12px;padding:8px 14px;font-weight:700;color:#475569;cursor:pointer">↺ ล้างตัวกรอง</button>':'')+'</div>';
     return {f,t,pf,pt,inR,inP,lab,plab,hdr,nameA,nameB,cmpOn};
   }
   /* ===== KPI UI (สไตล์การ์ดขาว + teal/purple) ===== */
@@ -8669,6 +8669,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     root.querySelectorAll('[data-kmm]').forEach(b=>b.onclick=()=>{const [y,m]=ym().split('-').map(Number);const d=new Date(y,m-1+(+b.dataset.kmm),1);st.month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderKM(v)});
     const mi=root.querySelector('#km-month');if(mi)mi.onchange=()=>{if(mi.value){st.month=mi.value;renderKM(v)}};
     root.querySelectorAll('[data-k5who]').forEach(a=>a.onclick=e=>{e.preventDefault();st.who=a.dataset.k5who;renderKM(v)});
+    const k5x=root.querySelector('#k5-reset');if(k5x)k5x.onclick=()=>{st.rg='m1';st.cmp='';renderKM(v)};
     const k5c=root.querySelector('#k5-cmp');if(k5c)k5c.onchange=()=>{st.cmp=k5c.value;renderKM(v)};
     const k5r=root.querySelector('#k5-rg');if(k5r)k5r.onchange=()=>{st.rg=k5r.value;renderKM(v)};
     const k5m=root.querySelector('#k5-month');if(k5m)k5m.onchange=()=>{if(k5m.value){st.rg='M'+k5m.value;renderKM(v)}};
