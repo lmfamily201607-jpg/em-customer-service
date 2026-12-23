@@ -8429,26 +8429,31 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   function k5(){
     if(!CXD.at&&!CXD.busy)cxLoad();if(!CALL)loadCall();
     const c=CXD.cfg||{};if(CXD.at&&(c.syncedAt==null||Date.now()-new Date(c.syncedAt)>3600e3)&&!CXD.auto&&(c.praise||c.complaint)){CXD.auto=true;setTimeout(cxSync,50)}
-    const m=ym(),pm=(()=>{const [y,mo]=m.split('-').map(Number);const d=new Date(y,mo-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
-    const Kr=(typeof K!=='undefined'&&K.rows||[]).filter(r=>String(r.date).slice(0,7)===m),A=kpiAgg(Kr),lastD=Kr.filter(r=>r.assigned>0).map(r=>String(r.date).slice(8)).sort().pop();
-    const R=(CALL&&CALL.rows||[]).filter(r=>String(r.date).slice(0,7)===m),ans=R.filter(r=>r.ans),talk=ans.filter(r=>r.sec>0);
-    const PR=(CXD.pr&&CXD.pr.rows)||[],CP=(CXD.cp&&CXD.cp.rows)||[],prM=PR.filter(r=>r[0].slice(0,7)===m),cpM=CP.filter(r=>r[0].slice(0,7)===m),prP=PR.filter(r=>r[0].slice(0,7)===pm).length,cpP=CP.filter(r=>r[0].slice(0,7)===pm).length;
-    const C=cases(m),cat={};C.forEach(t=>{const k=String(t.category||'ไม่ระบุ').trim();cat[k]=(cat[k]||0)+1});const top=Object.entries(cat).sort((a,b)=>b[1]-a[1]);
+    const RG=[['d1','1 วัน'],['d3','3 วัน'],['d7','7 วัน'],['d14','14 วัน'],['d30','30 วัน'],['m1','1 เดือน'],['m2','2 เดือน'],['m3','3 เดือน'],['m4','4 เดือน'],['m5','5 เดือน'],['m6','6 เดือน']];st.rg=st.rg||'m1';
+    const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),T=new Date(),N=+st.rg.slice(1);
+    let f,t,pf,pt;if(st.rg[0]==='d'){const a=new Date(T);a.setDate(a.getDate()-N+1);const b=new Date(a);b.setDate(b.getDate()-1);const c=new Date(a);c.setDate(c.getDate()-N);f=iso(a);t=iso(T);pf=iso(c);pt=iso(b)}
+    else{const a=new Date(T.getFullYear(),T.getMonth()-N+1,1),c=new Date(T.getFullYear(),T.getMonth()-2*N+1,1),b=new Date(a);b.setDate(0);f=iso(a);t=iso(T);pf=iso(c);pt=iso(b)}
+    const inR=d=>{d=String(d).slice(0,10);return d>=f&&d<=t},inP=d=>{d=String(d).slice(0,10);return d>=pf&&d<=pt};
+    const lab=f===t?f.slice(8)+'/'+f.slice(5,7):f.slice(8)+'/'+f.slice(5,7)+' – '+t.slice(8)+'/'+t.slice(5,7)+'/'+(+t.slice(0,4)+543);
+    const Kr=(typeof K!=='undefined'&&K.rows||[]).filter(r=>inR(r.date)),A=kpiAgg(Kr),lastD=Kr.filter(r=>r.assigned>0).map(r=>String(r.date)).sort().pop();
+    const R=(CALL&&CALL.rows||[]).filter(r=>inR(r.date)),ans=R.filter(r=>r.ans),talk=ans.filter(r=>r.sec>0);
+    const PR=(CXD.pr&&CXD.pr.rows)||[],CP=(CXD.cp&&CXD.cp.rows)||[],prM=PR.filter(r=>inR(r[0])),cpM=CP.filter(r=>inR(r[0])),prP=PR.filter(r=>inP(r[0])).length,cpP=CP.filter(r=>inP(r[0])).length;
+    const C=(S.all||[]).filter(x=>inR(isoDate(x.contactAt))),cat={};C.forEach(t=>{const k=String(t.category||'ไม่ระบุ').trim();cat[k]=(cat[k]||0)+1});const top=Object.entries(cat).sort((a,b)=>b[1]-a[1]);
     const cnt=(L,i)=>{const o={};L.forEach(r=>{const k=r[i]||'ไม่ระบุ';o[k]=(o[k]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
-    const vs=(a,b)=>b?'เดือนก่อน '+n0(b)+' ('+(a>=b?'+':'')+((a-b)/b*100).toFixed(0)+'%)':'';
-    let h=head();
-    h+=tiles([tile('1. Chat · แชตที่รับ',n0(A.assigned),'ตอบแล้ว '+p1(A.replyRate)+(lastD?' · ถึงวันที่ '+(+lastD):''),'#0f9145'),
+    const vs=(a,b)=>b?'ช่วงก่อนหน้า '+n0(b)+' ('+(a>=b?'+':'')+((a-b)/b*100).toFixed(0)+'%)':'';
+    let h='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'+RG.map(([k,l])=>'<button type="button" data-k5rg="'+k+'" style="padding:6px 12px;border-radius:999px;'+(k===st.rg?'background:#0f9145;color:#fff;border-color:#0f9145':'')+'">'+l+'</button>').join('')+'<span class="meta" style="margin-left:6px">'+lab+'</span></div>';
+    h+=tiles([tile('1. Chat · แชตที่รับ',n0(A.assigned),'ตอบแล้ว '+p1(A.replyRate)+(lastD&&lastD<t?' · ข้อมูลถึง '+lastD.slice(8)+'/'+lastD.slice(5,7):''),'#0f9145'),
       tile('2. Call · สายเข้า',R.length?n0(R.length):'-',R.length?'รับได้ '+p1(ans.length/R.length*100):'ยังไม่มีข้อมูล','#1f4e8c'),
       tile('3. ข้อร้องเรียน',n0(cpM.length),vs(cpM.length,cpP),'#c0392b'),tile('4. คำชื่นชม',n0(prM.length),vs(prM.length,prP),'#0f9145'),
       tile('5. หัวข้อถามบ่อย',top.length?esc(top[0][0]):'-',top.length?n0(top[0][1])+' เคส จาก '+n0(C.length):'','#8e44ad')]);
     const P={};Kr.forEach(r=>{(P[r.agent]=P[r.agent]||[]).push(r)});const z=(window.__zpSnap)||null;
     h+=box('1. Chat Performance (Zaapi)','<div class="meta" style="margin-bottom:8px">แชตที่รับ '+n0(A.assigned)+' · ตอบแล้ว '+n0(A.replied)+' ('+p1(A.replyRate)+') · ปิดแล้ว '+n0(A.closed)+' · เวลาตอบเฉลี่ย '+minTxt(A.replySec)+'</div>'+
       tbl(['พนักงาน','แชตที่รับ','ตอบแล้ว','% ตอบ','ปิดแล้ว','เวลาตอบเฉลี่ย'],Object.entries(P).map(([a,rs])=>[a,kpiAgg(rs)]).filter(([a,o])=>o.assigned).sort((x,y)=>y[1].assigned-x[1].assigned).map(([a,o])=>[esc(a),n0(o.assigned),n0(o.replied),p1(o.replyRate),n0(o.closed),minTxt(o.replySec)])));
-    h+=box('2. Call Performance',(R.length?tiles([tile('สายเข้า',n0(R.length),''),tile('รับสาย',n0(ans.length),p1(ans.length/R.length*100),'#0f9145'),tile('ไม่ได้รับ',n0(R.length-ans.length),'','#c0392b'),tile('สนทนาเฉลี่ย',minTxt(talk.length?talk.reduce((a,r)=>a+r.sec,0)/talk.length:null),'')]):'<p class="meta">ยังไม่มีข้อมูลการโทรของเดือนนี้ · นำเข้าไฟล์ Excel จากระบบโทรศัพท์ (วันที่/เวลา, สถานะ Answered/Missed, ระยะเวลา, เจ้าหน้าที่)</p>'),'<label style="display:flex;gap:6px;align-items:center"><span class="meta">นำเข้าไฟล์โทรศัพท์</span><input type="file" id="kp-call" accept=".xlsx,.xls,.csv"></label>')+'<div id="kp-msg" class="meta" style="margin:-8px 0 12px"></div>';
+    h+=box('2. Call Performance',(R.length?tiles([tile('สายเข้า',n0(R.length),''),tile('รับสาย',n0(ans.length),p1(ans.length/R.length*100),'#0f9145'),tile('ไม่ได้รับ',n0(R.length-ans.length),'','#c0392b'),tile('สนทนาเฉลี่ย',minTxt(talk.length?talk.reduce((a,r)=>a+r.sec,0)/talk.length:null),'')]):'<p class="meta">ยังไม่มีข้อมูลการโทรในช่วงนี้ · นำเข้าไฟล์ Excel จากระบบโทรศัพท์ (วันที่/เวลา, สถานะ Answered/Missed, ระยะเวลา, เจ้าหน้าที่)</p>'),'<label style="display:flex;gap:6px;align-items:center"><span class="meta">นำเข้าไฟล์โทรศัพท์</span><input type="file" id="kp-call" accept=".xlsx,.xls,.csv"></label>')+'<div id="kp-msg" class="meta" style="margin:-8px 0 12px"></div>';
     h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px">'+
-      box('3. Customer Complaint · '+n0(cpM.length)+' เรื่อง',cpM.length?bars(cnt(cpM,4).slice(0,8),'#c0392b')+'<div class="meta" style="margin-top:6px">ความรุนแรง: '+cnt(cpM,6).map(([k,v])=>esc(k)+' '+v).join(' · ')+'</div>':'<p class="meta">ไม่มีข้อร้องเรียนในเดือนนี้</p>')+
-      box('4. Customer Compliment · '+n0(prM.length)+' ข้อความ',prM.length?bars(cnt(prM,4).slice(0,8)):'<p class="meta">ไม่มีข้อมูลในเดือนนี้</p>')+'</div>';
-    h+=box('5. Customer Inquiry · หัวข้อที่ลูกค้าสอบถามบ่อย',top.length?bars(top.slice(0,10),'#8e44ad'):'<p class="meta">ไม่มีเคสในเดือนนี้</p>');
+      box('3. Customer Complaint · '+n0(cpM.length)+' เรื่อง',cpM.length?bars(cnt(cpM,4).slice(0,8),'#c0392b')+'<div class="meta" style="margin-top:6px">ความรุนแรง: '+cnt(cpM,6).map(([k,v])=>esc(k)+' '+v).join(' · ')+'</div>':'<p class="meta">ไม่มีข้อร้องเรียนในช่วงนี้</p>')+
+      box('4. Customer Compliment · '+n0(prM.length)+' ข้อความ',prM.length?bars(cnt(prM,4).slice(0,8)):'<p class="meta">ไม่มีข้อมูลในช่วงนี้</p>')+'</div>';
+    h+=box('5. Customer Inquiry · หัวข้อที่ลูกค้าสอบถามบ่อย',top.length?bars(top.slice(0,10),'#8e44ad'):'<p class="meta">ไม่มีเคสในช่วงนี้</p>');
     h+='<p class="meta">Chat: Zaapi Analytics รายคนรายวัน · Call: ไฟล์จากระบบโทรศัพท์ · ร้องเรียน/ชื่นชม: Log จากแชท Zaapi (Google Sheet ดึงอัตโนมัติ) '+(c.syncedAt?'ดึงล่าสุด '+fmt(c.syncedAt):'')+' · หัวข้อถามบ่อย: เคสในแอป</p>';
     return h;
   }
@@ -8493,6 +8498,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     root.innerHTML=v==='kteam'?teamKPI():v==='kcx'?cx():v==='kpi5'?k5():perf();
     root.querySelectorAll('[data-kmm]').forEach(b=>b.onclick=()=>{const [y,m]=ym().split('-').map(Number);const d=new Date(y,m-1+(+b.dataset.kmm),1);st.month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderKM(v)});
     const mi=root.querySelector('#km-month');if(mi)mi.onchange=()=>{if(mi.value){st.month=mi.value;renderKM(v)}};
+    root.querySelectorAll('[data-k5rg]').forEach(b=>b.onclick=()=>{st.rg=b.dataset.k5rg;renderKM(v)});
     const sy=root.querySelector('#cx-sync');if(sy)sy.onclick=()=>cxSync();
     const fi=root.querySelector('#kp-call');if(fi)fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)importCall(f)};
   }
