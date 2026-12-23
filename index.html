@@ -8246,7 +8246,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
 })();
 </script>
 <style id="ui-v2">
-/* ตัวอย่าง UI ใหม่ (สไตล์เดียวกับหน้า KPI) — เปิดเฉพาะเมื่อเข้าลิงก์ ?ui=v2 · ปิดด้วย ?ui=v1 */
+/* UI v2 (สไตล์เดียวกับหน้า KPI) — เปิดเป็นค่าเริ่มต้น · กลับแบบเดิมด้วย ?ui=v1 */
 :root.ui2[data-theme="light"],:root.ui2:not([data-theme]){--bg:#f4f7fb;--surface:#ffffff;--sunk:#f7f9fc;--ink:#1e293b;--muted:#64748b;--line:#e6ebf2;--accent:#0d9488;--accent-soft:#e6f6f4;--accent-ink:#fff;--brand-hi:#7c6fd6}
 :root.ui2[data-theme="light"] body{background:#f4f7fb!important;color:#1e293b}
 :root.ui2[data-theme="light"] header.top{background:rgba(255,255,255,.96)!important;border-bottom:1px solid #e6ebf2!important;box-shadow:0 1px 3px rgba(15,23,42,.05)!important}
@@ -8293,7 +8293,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
 #ui2-badge{position:fixed;right:14px;bottom:14px;z-index:9999;background:#1e293b;color:#fff;border-radius:999px;padding:8px 14px;font-size:12.5px;box-shadow:0 8px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center}
 #ui2-badge a{color:#5eead4;font-weight:700;text-decoration:none}
 </style>
-<script>(function(){try{var q=new URLSearchParams(location.search).get('ui');if(q==='v2')localStorage.setItem('em_ui','v2');if(q==='v1')localStorage.removeItem('em_ui');if(localStorage.getItem('em_ui')==='v2'){document.documentElement.classList.add('ui2');addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');b.id='ui2-badge';b.innerHTML='👀 กำลังดูตัวอย่าง UI ใหม่ <a href="?ui=v1">กลับแบบเดิม</a>';document.body.appendChild(b)})}}catch(e){}})();</script>
+<script>(function(){try{var q=new URLSearchParams(location.search).get('ui');if(q==='v1')localStorage.setItem('em_ui','v1');if(q==='v2')localStorage.removeItem('em_ui');if(localStorage.getItem('em_ui')!=='v1')document.documentElement.classList.add('ui2')}catch(e){document.documentElement.classList.add('ui2')}})();</script>
 <style id="dark-fix">
 /* โหมดมืด: แก้ส่วนที่ยังเป็นพื้นขาว/ตัวอักษรกลืนพื้น 22/12 */
 :root[data-theme="dark"] #u-list,:root[data-theme="dark"] .rg-card,:root[data-theme="dark"] .pd-card,:root[data-theme="dark"] .wc-out,:root[data-theme="dark"] .ra-card,:root[data-theme="dark"] .wtab,:root[data-theme="dark"] .panel,:root[data-theme="dark"] details.panel,:root[data-theme="dark"] .rg-form,:root[data-theme="dark"] .kb-item{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
