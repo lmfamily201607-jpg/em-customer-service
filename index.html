@@ -461,7 +461,6 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#import" data-v="import">นำเข้าข้อมูล</a>
       <a href="#kpi" data-v="kpi" hidden>KPI รายบุคคล</a>
       
-      <a href="#fucase" data-v="fucase">รายงานติดตามเคส</a>
       <a href="#kpidash" data-v="kpidash">แดชบอร์ด KPI</a>
       <a href="#activity" data-v="activity">รายงานการใช้งานระบบ</a>
       <a href="#followup" data-v="followup" hidden>รายงานติดตามเคส</a>
@@ -506,7 +505,7 @@ progress{width:100%;accent-color:var(--accent)}
       const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','dto','complaint']],
         ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite','srlabor']],['prod','📦','สินค้าและอะไหล่',['product','parts','ledger']],
         ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','videos','links','manual']],
-        ['rep','📈','รายงาน',['fucase','kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
+        ['rep','📈','รายงาน',['kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
       // any menu not in the plan above is kept in its own group so nothing is lost
       const planned=new Set(GROUPS.flatMap(g=>g[3])),extra=links.filter(a=>!planned.has(a.dataset.v)).map(a=>a.dataset.v);
@@ -647,7 +646,7 @@ a{transition:color .12s}
     <div class="kband">
       <div class="kb"><span>เคสทั้งหมด</span><b id="k-total">0</b></div>
       <div class="kb"><span>จบ / ปิดเคส</span><b id="k-done">0</b></div>
-      <div class="kb" style="cursor:pointer" title="ดูรายงานติดตามเคส" onclick="go('fucase')"><span>ติดตามเคส ›</span><b id="k-follow">0</b></div>
+      <div class="kb"><span>ติดตามเคส</span><b id="k-follow">0</b></div>
       <div class="kb"><span>รอซ่อม / รอโอนเงิน</span><b id="k-wait">0</b></div>
       <div class="kb"><span>ข้อมูลไม่ครบ</span><b id="k-inc">0</b></div>
     </div>
@@ -1580,7 +1579,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','onsite','repair','advice','followup','fucase','export','kb','videos','replyguide','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','onsite','repair','advice','followup','export','kb','videos','replyguide','manual','import','kpi','kpirep','kpidash','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1643,7 +1642,6 @@ function memberPerm(id){
   if(saved&&role!=='viewer'&&!saved.includes('forms'))saved.push('forms');
   if(saved&&saved.includes('intake')&&!saved.includes('complaint'))saved.push('complaint'); // new page: whoever records customer cases can file complaints
   if(saved&&saved.includes('kb')&&!saved.includes('videos'))saved.push('videos');
-  if(saved&&saved.includes('dashboard')&&!saved.includes('fucase'))saved.push('fucase'); // รายงานติดตามเคส: ใครเห็นภาพรวมก็เห็นรายงานนี้
   if(saved&&saved.includes('repair')&&!saved.includes('srlabor'))saved.push('srlabor'); // new page: showroom labor rates for whoever sees repair work
   if(saved&&saved.includes('parts')&&!saved.includes('ledger'))saved.push('ledger'); // new page: whoever sees parts prices sees item ledger entries
   return {role,menus:saved||p.menus,edit:RIGHTS[m.edit]?m.edit:p.edit,del:RIGHTS[m.del]?m.del:p.del,exp:'exp' in m?!!m.exp:p.exp};
