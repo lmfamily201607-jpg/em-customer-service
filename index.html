@@ -8396,7 +8396,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   const CXD={cfg:null,pr:null,cp:null,cs:null,at:0,busy:false,msg:''};
   const MONE={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
   function csvParse(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!=='\r')f+=c}if(f!==''||r.length){r.push(f);R.push(r)}return R}
-  const gsheet=async id=>{const r=await fetch('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=out:csv&headers=1');if(!r.ok)throw new Error('อ่าน Google Sheet ไม่ได้ ('+r.status+')');return csvParse(await r.text())};
+  const gsheet=async id=>{const r=await fetch('https://docs.google.com/spreadsheets/d/'+id+'/export?format=csv');if(!r.ok)throw new Error('อ่าน Google Sheet ไม่ได้ ('+r.status+')');return csvParse(await r.text())};
   const dmy=v=>{const m=String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return '';let y=+m[3];if(y<100)y+=2000;if(y>2400)y-=543;return y+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0')};
   const csN=x=>{const n=parseFloat(String(x).trim());return isFinite(n)?n:null};
   const csC=x=>{x=String(x).replace(/\s+/g,' ').trim();return /^(ไม่มี\S*|-+|\.+|ไม่|no|none|n\/a)$/i.test(x)?'':x};
