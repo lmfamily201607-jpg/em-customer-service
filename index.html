@@ -8245,6 +8245,55 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   window.renderUpdAdmin=async()=>{if(!U&&S.db){try{await loadAll()}catch(e){}}renderAdmin()};
 })();
 </script>
+<style id="ui-v2">
+/* ตัวอย่าง UI ใหม่ (สไตล์เดียวกับหน้า KPI) — เปิดเฉพาะเมื่อเข้าลิงก์ ?ui=v2 · ปิดด้วย ?ui=v1 */
+:root.ui2[data-theme="light"],:root.ui2:not([data-theme]){--bg:#f4f7fb;--surface:#ffffff;--sunk:#f7f9fc;--ink:#1e293b;--muted:#64748b;--line:#e6ebf2;--accent:#0d9488;--accent-soft:#e6f6f4;--accent-ink:#fff;--brand-hi:#7c6fd6}
+:root.ui2[data-theme="light"] body{background:#f4f7fb!important;color:#1e293b}
+:root.ui2[data-theme="light"] header.top{background:rgba(255,255,255,.96)!important;border-bottom:1px solid #e6ebf2!important;box-shadow:0 1px 3px rgba(15,23,42,.05)!important}
+:root.ui2[data-theme="light"] .panel,:root.ui2[data-theme="light"] .rtable,:root.ui2[data-theme="light"] .tbl-wrap,:root.ui2[data-theme="light"] .card,:root.ui2[data-theme="light"] .kd-box,:root.ui2[data-theme="light"] .grid2>div{background:#fff!important;border:1px solid rgba(15,23,42,.07)!important;border-radius:18px!important;box-shadow:0 2px 10px rgba(15,23,42,.05)!important}
+:root.ui2[data-theme="light"] h2{font-weight:800;letter-spacing:-.3px;color:#0f172a}
+:root.ui2[data-theme="light"] section>h2{border-left:5px solid #14b8a6!important;padding-left:12px}
+:root.ui2[data-theme="light"] .sub,:root.ui2[data-theme="light"] .meta{color:#64748b!important}
+/* ปุ่ม */
+:root.ui2[data-theme="light"] button.primary,:root.ui2[data-theme="light"] .primary{background:linear-gradient(135deg,#14b8a6,#0d9488)!important;border-color:#0d9488!important;color:#fff!important;border-radius:12px!important;box-shadow:0 6px 14px -6px rgba(13,148,136,.55)!important}
+:root.ui2[data-theme="light"] button:not(.primary):not(.x):not([data-k5rg]),:root.ui2[data-theme="light"] .btn{border-radius:12px!important;border-color:#e2e8f0!important}
+:root.ui2[data-theme="light"] button:not(.primary):hover{border-color:#14b8a6!important;color:#0d9488}
+/* ช่องกรอก */
+:root.ui2[data-theme="light"] input:not([type=checkbox]):not([type=radio]):not([type=file]),:root.ui2[data-theme="light"] select,:root.ui2[data-theme="light"] textarea{border-radius:12px!important;border-color:#e2e8f0!important;background:#fff!important}
+:root.ui2[data-theme="light"] input:focus,:root.ui2[data-theme="light"] select:focus,:root.ui2[data-theme="light"] textarea:focus{border-color:#14b8a6!important;box-shadow:0 0 0 3px rgba(20,184,166,.18)!important}
+/* ตาราง */
+:root.ui2[data-theme="light"] th{background:#f1f5f9!important;color:#475569!important;font-weight:700!important;font-size:12.5px;border-color:#e6ebf2!important}
+:root.ui2[data-theme="light"] td{border-color:#eef2f7!important}
+:root.ui2[data-theme="light"] tbody tr:hover td{background:#f0fbf9!important}
+/* แถบสรุปตัวเลข */
+:root.ui2[data-theme="light"] .kband{background:transparent!important;border:0!important;box-shadow:none!important;gap:14px!important}
+:root.ui2[data-theme="light"] .kband>div,:root.ui2[data-theme="light"] .kpis .kpi{background:#fff!important;border:1px solid rgba(15,23,42,.07)!important;border-radius:18px!important;box-shadow:0 2px 10px rgba(15,23,42,.05)!important;position:relative;overflow:hidden}
+:root.ui2[data-theme="light"] .kband>div::before,:root.ui2[data-theme="light"] .kpis .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#14b8a6}
+:root.ui2[data-theme="light"] .kband>div:nth-child(4n+2)::before,:root.ui2[data-theme="light"] .kpis .kpi:nth-child(4n+2)::before{background:#7c6fd6}
+:root.ui2[data-theme="light"] .kband>div:nth-child(4n+3)::before,:root.ui2[data-theme="light"] .kpis .kpi:nth-child(4n+3)::before{background:#3b82f6}
+:root.ui2[data-theme="light"] .kband>div:nth-child(4n+4)::before,:root.ui2[data-theme="light"] .kpis .kpi:nth-child(4n+4)::before{background:#f59e0b}
+:root.ui2[data-theme="light"] .kband>div b,:root.ui2[data-theme="light"] .kpis .kpi b{color:#0f172a!important;font-weight:800}
+/* ป้าย/ชิป */
+:root.ui2[data-theme="light"] .pill,:root.ui2[data-theme="light"] .tag,:root.ui2[data-theme="light"] .chips button,:root.ui2[data-theme="light"] .chips a{border-radius:999px!important}
+:root.ui2[data-theme="light"] .banner{border-radius:14px!important}
+/* เมนูด้านซ้าย */
+:root.ui2[data-theme="light"] nav#tabs.em-grouped{background:#fff!important;border-right:1px solid #e6ebf2!important}
+:root.ui2[data-theme="light"] #tabs .emg-btn{border-radius:12px!important;color:#334155!important}
+:root.ui2[data-theme="light"] #tabs .emg-btn:hover{background:#f1f5f9!important}
+:root.ui2[data-theme="light"] #tabs .emg.on>.emg-btn{background:#e6f6f4!important;color:#0d9488!important;box-shadow:none!important}
+:root.ui2[data-theme="light"] #tabs.em-grouped .emg-panel{border-left-color:#d5efeb!important}
+:root.ui2[data-theme="light"] #tabs.em-grouped .emg-panel a{border-radius:10px!important}
+:root.ui2[data-theme="light"] #tabs.em-grouped .emg-panel a:hover{background:#f1f5f9!important;color:#0f172a!important}
+:root.ui2[data-theme="light"] #tabs.em-grouped .emg-panel a[aria-current="page"]{background:linear-gradient(135deg,#14b8a6,#0d9488)!important;color:#fff!important;box-shadow:0 6px 14px -8px rgba(13,148,136,.8)!important}
+/* แท็บที่เปิด / ทางลัด */
+:root.ui2[data-theme="light"] .wtabs a,:root.ui2[data-theme="light"] .wtabs button,:root.ui2[data-theme="light"] #emg-fav a{border-radius:999px!important}
+:root.ui2[data-theme="light"] .wtabs [aria-current="page"],:root.ui2[data-theme="light"] .wtabs .on,:root.ui2[data-theme="light"] #emg-fav a[aria-current="page"]{border-color:#14b8a6!important;color:#0d9488!important;background:#e6f6f4!important}
+/* หน้าต่าง */
+:root.ui2[data-theme="light"] .modal{border-radius:20px!important;box-shadow:0 30px 60px -20px rgba(15,23,42,.35)!important}
+#ui2-badge{position:fixed;right:14px;bottom:14px;z-index:9999;background:#1e293b;color:#fff;border-radius:999px;padding:8px 14px;font-size:12.5px;box-shadow:0 8px 20px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center}
+#ui2-badge a{color:#5eead4;font-weight:700;text-decoration:none}
+</style>
+<script>(function(){try{var q=new URLSearchParams(location.search).get('ui');if(q==='v2')localStorage.setItem('em_ui','v2');if(q==='v1')localStorage.removeItem('em_ui');if(localStorage.getItem('em_ui')==='v2'){document.documentElement.classList.add('ui2');addEventListener('DOMContentLoaded',function(){var b=document.createElement('div');b.id='ui2-badge';b.innerHTML='👀 กำลังดูตัวอย่าง UI ใหม่ <a href="?ui=v1">กลับแบบเดิม</a>';document.body.appendChild(b)})}}catch(e){}})();</script>
 <style id="dark-fix">
 /* โหมดมืด: แก้ส่วนที่ยังเป็นพื้นขาว/ตัวอักษรกลืนพื้น 22/12 */
 :root[data-theme="dark"] #u-list,:root[data-theme="dark"] .rg-card,:root[data-theme="dark"] .pd-card,:root[data-theme="dark"] .wc-out,:root[data-theme="dark"] .ra-card,:root[data-theme="dark"] .wtab,:root[data-theme="dark"] .panel,:root[data-theme="dark"] details.panel,:root[data-theme="dark"] .rg-form,:root[data-theme="dark"] .kb-item{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
