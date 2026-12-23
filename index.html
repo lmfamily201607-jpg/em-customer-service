@@ -459,9 +459,12 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#replyguide" data-v="replyguide">แนวทางการตอบคำถามลูกค้า</a>
       <a href="#manual" data-v="manual">คู่มือการใช้งาน</a>
       <a href="#import" data-v="import">นำเข้าข้อมูล</a>
-      <a href="#kpi" data-v="kpi" hidden>KPI รายบุคคล</a>
-      
-      <a href="#kpidash" data-v="kpidash">แดชบอร์ด KPI</a>
+      <a href="#kpidash" data-v="kpidash">KPI Dashboard</a>
+      <a href="#kpirep" data-v="kpirep">Department KPI</a>
+      <a href="#kteam" data-v="kteam">Team KPI</a>
+      <a href="#kpi" data-v="kpi">Individual KPI</a>
+      <a href="#kcx" data-v="kcx">Customer Experience</a>
+      <a href="#kperf" data-v="kperf">Chat &amp; Call Performance</a>
       <a href="#activity" data-v="activity">รายงานการใช้งานระบบ</a>
       <a href="#followup" data-v="followup" hidden>รายงานติดตามเคส</a>
       <a href="#users" data-v="users">จัดการผู้ใช้และสิทธิ์</a>
@@ -505,7 +508,7 @@ progress{width:100%;accent-color:var(--accent)}
       const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','dto','complaint']],
         ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite','srlabor']],['prod','📦','สินค้าและอะไหล่',['product','parts','ledger']],
         ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','videos','links','manual']],
-        ['rep','📈','รายงาน',['kpidash','kpi','activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
+        ['kpig','📊','KPI MANAGEMENT',['kpidash','kpirep','kteam','kpi','kcx','kperf']],['rep','📈','รายงาน',['activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
       // any menu not in the plan above is kept in its own group so nothing is lost
       const planned=new Set(GROUPS.flatMap(g=>g[3])),extra=links.filter(a=>!planned.has(a.dataset.v)).map(a=>a.dataset.v);
@@ -1266,6 +1269,21 @@ a{transition:color .12s}
   </section>
 
   <!-- KPI DASHBOARD -->
+  <section id="v-kteam" hidden>
+    <h2>Team KPI</h2>
+    <p class="sub">วัดผลการทำงานของแต่ละทีม (ตามชุดสิทธิ์ของผู้ใช้) จากเคสในแอป + Log Case และสถิติแชต Zaapi · ดูได้เฉพาะผู้ดูแล</p>
+    <div id="kt-root"><p class="meta">กำลังโหลด…</p></div>
+  </section>
+  <section id="v-kcx" hidden>
+    <h2>Customer Experience</h2>
+    <p class="sub">แจ้งซ่อม ร้องเรียน ชื่นชม และหัวข้อที่ลูกค้าติดต่อบ่อย จากเคสในแอป + Log Case และผลประเมินในไฟล์ KPI · ดูได้เฉพาะผู้ดูแล</p>
+    <div id="kc-root"><p class="meta">กำลังโหลด…</p></div>
+  </section>
+  <section id="v-kperf" hidden>
+    <h2>Chat &amp; Call Performance</h2>
+    <p class="sub">ประสิทธิภาพการตอบแชต (Zaapi) และการรับสาย · ดูได้เฉพาะผู้ดูแล</p>
+    <div id="kp-root"><p class="meta">กำลังโหลด…</p></div>
+  </section>
   <section id="v-kpidash" hidden>
     <h2>แดชบอร์ด KPI</h2>
     <p class="sub">เปรียบเทียบตัวชี้วัด Call Center รายเดือน เลือกเดือน A และ B ด้านล่าง · ดูได้เฉพาะผู้ดูแลระบบ · อัปเดตโดยนำเข้าไฟล์ KPI (Excel) ใหม่</p>
@@ -1579,7 +1597,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','onsite','repair','advice','followup','export','kb','videos','replyguide','manual','import','kpi','kpirep','kpidash','activity','users'];
+const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','ledger','srlabor','dealer','links','assistant','onsite','repair','advice','followup','export','kb','videos','replyguide','manual','import','kpi','kpirep','kpidash','kteam','kcx','kperf','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1629,7 +1647,7 @@ function errText(e){
 /* ---------- team members: nickname, role, menus, edit/delete rights ---------- */
 // Share level stays the hard boundary (db rules); these per-person settings shape menus and buttons on top of it.
 const ROLES={admin:'ผู้ดูแล',callcenter:'Call Center',viewer:'ดูอย่างเดียว'};
-const ADMIN_ONLY=['import','users','kpirep','kpidash'];
+const ADMIN_ONLY=['import','users','kpirep','kpidash','kteam','kcx','kperf'];
 const MENU_ALL=VIEWS.filter(v=>v!=='users'&&v!=='kpi'); // admin-only pages, never handed out per user
 const RIGHTS={any:'ทุกเคส',own:'เฉพาะเคสที่ตัวเองรับ',none:'ไม่ได้'};
 const PRESET={
@@ -1715,7 +1733,7 @@ function go(v){
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(['repair','search','intake','import','parts'].includes(v)){ensureDms();ensureNcr()}
   if(['parts','import','product'].includes(v))ensureParts();
-  if(v==='assistant')setAsMode('ask');if(v==='teamdata')renderTopics();if(v==='onsite'){ensureOnsite();renderOnsite()}if(v==='kpirep'){ensureKrep();renderKrep()}if(v==='replyguide'&&window.__rgOpen)window.__rgOpen();if(v==='problems'&&window.__pbOpen)window.__pbOpen();if(v==='manual'&&window.__mnOpen)window.__mnOpen();if(v==='extfollow'&&window.__efOpen)window.__efOpen();if(v==='kpidash'){ensureKd();renderKd()}
+  if(v==='assistant')setAsMode('ask');if(/^(kteam|kcx|kperf)$/.test(v)&&window.renderKM)window.renderKM(v);if(v==='teamdata')renderTopics();if(v==='onsite'){ensureOnsite();renderOnsite()}if(v==='kpirep'){ensureKrep();renderKrep()}if(v==='replyguide'&&window.__rgOpen)window.__rgOpen();if(v==='problems'&&window.__pbOpen)window.__pbOpen();if(v==='manual'&&window.__mnOpen)window.__mnOpen();if(v==='extfollow'&&window.__efOpen)window.__efOpen();if(v==='kpidash'){ensureKd();renderKd()}
   renderTabs();
   refresh(true);
 }
@@ -3834,7 +3852,7 @@ function ensureKpi(){
   S.db.collection('kpi').onSnapshot(s=>{
     K.rows=[];K.conf={};const raw=[];s.docs.forEach(d=>{if(d.id==='settings')K.conf=d.data()||{};else raw.push(d.data())});
     const best=new Map();raw.forEach(x=>{const a=kpiName(x.agent,x.date);if(!a||/^(เจ้าหน้าที่|admin)$/i.test(a))return;const y={...x,agent:a},k=y.date+'|'+a,o=best.get(k);if(!o||String(y.updatedAt||'')>=String(o.updatedAt||''))best.set(k,y)});K.rows=[...best.values()];
-    K.loaded=true;K.err=false;if(S.view==='kpi')renderKpi();if(S.view==='kpidash')renderKd()},
+    K.loaded=true;K.err=false;if(S.view==='kpi')renderKpi();if(S.view==='kpidash')renderKd();if(/^(kteam|kperf)$/.test(S.view)&&window.renderKM)window.renderKM(S.view)},
     ()=>{K.on=false;K.err=true;if(S.view==='kpi')renderKpi()});
 }
 // Working days from the case log: for the staff in logPeople a day counts as worked when they logged at least one case
@@ -4191,7 +4209,7 @@ return d;
 }
 const KD={on:false,d:null,a:null,b:null};
 function ensureKd(){if(KD.on||!S.db||!S.isAdmin)return;KD.on=true;
-S.db.collection('kpidash').onSnapshot(s=>{s.docs.forEach(d=>{if(d.id==='main')KD.d=d.data()||null});if(S.view==='kpidash')renderKd()},()=>{KD.on=false})}
+S.db.collection('kpidash').onSnapshot(s=>{s.docs.forEach(d=>{if(d.id==='main')KD.d=d.data()||null});if(S.view==='kpidash')renderKd();if(/^(kcx|kperf)$/.test(S.view)&&window.renderKM)window.renderKM(S.view)},()=>{KD.on=false})}
 function kdHas(d,m){const g=a=>a&&a[m]!=null;return g(d.ov&&d.ov.cr)||g(d.mo&&d.mo.cr)||(d.kpi||[]).some(k=>g(k.v))||(d.cs&&d.cs.n[m]>0)||(d.tags||[]).some(t=>g(t.v))||(d.voc||[]).some(v=>g(v.v))}
 const kdF=(v,pct,dp)=>{if(v==null)return '-';if(pct)return (v*100).toFixed(1)+'%';const p=Math.pow(10,dp==null?2:dp);return (Math.round(v*p)/p).toLocaleString('th-TH')};
 function kdChip(delta,txt,goodUp){
@@ -6896,6 +6914,7 @@ function refresh(viewOnly){
   if(S.view==='teamdata')renderTopics();if(S.view==='onsite')renderOnsite();if(S.view==='kpirep')renderKrep();if(S.view==='kpidash')renderKd();
   if(S.view==='export'){renderExport();renderRemovals()}
   if(S.view==='kb')renderKB();
+  if(/^(kteam|kcx|kperf)$/.test(S.view)&&window.renderKM)window.renderKM(S.view);
   if(S.view==='fucase'&&window.renderFuCase)window.renderFuCase();
   if(S.view==='notices'&&window.renderUpdAdmin&&!document.querySelector('#upd-admin details'))window.renderUpdAdmin();
   if(S.view==='advice'&&window.renderAdvQA)window.renderAdvQA();
@@ -8301,6 +8320,108 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
       const b=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ติดตามเคส-'+(ui.mode==='day'?ui.day:ui.mode==='month'?ui.month:'ทั้งหมด')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
   }
   window.renderFuCase=render;
+})();
+</script>
+<script>
+/* KPI MANAGEMENT: Team KPI · Customer Experience · Chat & Call Performance (ใช้ข้อมูลที่มีอยู่: เคส S.all, KPI รายคน K.rows, ไฟล์ KPI KD.d, ข้อมูลโทรศัพท์ที่นำเข้า callperf/main) */
+(function(){
+  const TH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  const st={month:''};
+  const ym=()=>st.month||(st.month=new Date().toISOString().slice(0,7));
+  const mlab=m=>{const [y,mo]=m.split('-');return TH[+mo-1]+' '+(+y+543)};
+  const n0=v=>v==null||!isFinite(v)?'-':Math.round(v).toLocaleString('th-TH'),p1=v=>v==null||!isFinite(v)?'-':v.toFixed(1)+'%';
+  const minTxt=s=>s==null?'-':s<60?Math.round(s)+' วินาที':(s/60<60?(Math.round(s/6)/10)+' นาที':(Math.round(s/360)/10)+' ชม.');
+  const TD='style="padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top"';
+  const tbl=(head,rows)=>'<div style="overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff)"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr>'+head.map((h,i)=>'<th '+TD+' align="'+(i?'right':'left')+'">'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+r.map((c,i)=>'<td '+TD+' align="'+(i?'right':'left')+'">'+c+'</td>').join('')+'</tr>').join(''):'<tr><td '+TD+' colspan="'+head.length+'" class="meta">ไม่มีข้อมูลในเดือนนี้</td></tr>')+'</tbody></table></div>';
+  const tile=(l,v,sub,col)=>'<div style="background:var(--surface,#fff);border:1px solid var(--line);border-radius:14px;padding:14px 16px"><div class="meta" style="font-weight:600'+(col?';color:'+col:'')+'">'+l+'</div><div style="font-size:30px;font-weight:800;line-height:1.2;margin:4px 0">'+v+'</div><div class="meta">'+(sub||'')+'</div></div>';
+  const tiles=a=>'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px">'+a.join('')+'</div>';
+  const box=(t,inner,extra)=>'<div class="panel" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><b style="font-size:16px">'+t+'</b>'+(extra||'')+'</div>'+inner+'</div>';
+  const bars=(items,col)=>{const mx=Math.max(1,...items.map(x=>x[1]));return items.map(([l,v])=>'<div style="display:grid;grid-template-columns:minmax(120px,32%) 1fr 60px;gap:8px;align-items:center;margin:5px 0"><span style="font-size:13.5px">'+esc(l)+'</span><div style="background:var(--sunk,#f1f5f2);border-radius:6px;height:14px"><i style="display:block;height:100%;width:'+(v/mx*100).toFixed(0)+'%;background:'+(col||'#0f9145')+';border-radius:6px"></i></div><b style="text-align:right">'+n0(v)+'</b></div>').join('')};
+  const head=()=>'<div style="display:flex;flex-direction:row;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><button type="button" data-kmm="-1">‹</button><input type="month" id="km-month" style="width:auto;max-width:190px" value="'+ym()+'"><button type="button" data-kmm="1">›</button><span class="meta">เดือน '+mlab(ym())+'</span></div>';
+  const cases=m=>(S.all||[]).filter(t=>isoDate(t.contactAt).slice(0,7)===m);
+  const done=t=>statusOf(t)==='done';
+  // ชื่อเจ้าหน้าที่ → ผู้ใช้ในแอป (เทียบชื่อเล่น) → ทีม (ชุดสิทธิ์)
+  const people=()=>Object.entries(S.names||{}).filter(([u,n])=>n&&n.length>=2).map(([u,n])=>({u,n:String(n).trim()}));
+  const uidOf=name=>{const x=String(name||'').replace(/\s+/g,'').toLowerCase();if(!x)return null;let best=null;people().forEach(p=>{const k=p.n.replace(/\s+/g,'').toLowerCase();if(k&&(x===k||x.includes(k)||k.includes(x))&&(!best||k.length>best.k))best={u:p.u,k:k.length}});return best&&best.u};
+  const teamOfUid=u=>{const m=(S.members||{})[u];return (m&&(m.preset||({admin:'ผู้ดูแลระบบ',callcenter:'Call Center',viewer:'ผู้ดูข้อมูล'})[m.role]||m.role))||'Call Center'};
+  const teamOfCase=t=>{const u=t.receiverId||uidOf(t.agentName);return u?teamOfUid(u):'ไม่ระบุทีม'};
+  const staffOf=t=>(t.receiverId&&personName(t.receiverId))||t.agentName||'-';
+  function teamKPI(){
+    const m=ym(),C=cases(m),T={};
+    C.forEach(t=>{const k=teamOfCase(t);const o=T[k]=T[k]||{n:0,d:0,f:0,ppl:new Set()};o.n++;if(done(t))o.d++;else if(statusOf(t)==='follow')o.f++;o.ppl.add(staffOf(t))});
+    const Kr=(typeof K!=='undefined'&&K.rows||[]).filter(r=>String(r.date).slice(0,7)===m),Z={};
+    Kr.forEach(r=>{const u=uidOf(r.agent),k=u?teamOfUid(u):'ไม่ระบุทีม';(Z[k]=Z[k]||[]).push(r)});
+    const teams=[...new Set([...Object.keys(T),...Object.keys(Z)])].sort((a,b)=>((T[b]||{}).n||0)-((T[a]||{}).n||0));
+    const all=C.length,dn=C.filter(done).length;
+    let h=head()+tiles([tile('เคสทั้งหมด',n0(all),'ทุกทีม'),tile('ปิดได้',p1(all?dn/all*100:null),n0(dn)+' เคส','#0f9145'),tile('ทีมที่มีงาน',n0(teams.length),''),tile('ยังติดตาม',n0(C.filter(t=>statusOf(t)==='follow').length),'เคส','#c05621')]);
+    h+=box('ผลงานแยกตามทีม',tbl(['ทีม','คน','เคสรับ','ปิดได้','% ปิด','ยังติดตาม','แชตที่รับ (Zaapi)','ตอบแล้ว','เวลาตอบเฉลี่ย'],teams.map(k=>{const o=T[k]||{n:0,d:0,f:0,ppl:new Set()},z=Z[k]?kpiAgg(Z[k]):null;return ['<b>'+esc(k)+'</b>',n0(o.ppl.size),n0(o.n),n0(o.d),p1(o.n?o.d/o.n*100:null),n0(o.f),z?n0(z.assigned):'-',z?n0(z.replied):'-',z?minTxt(z.replySec):'-']})));
+    h+=box('ทีม · เจ้าหน้าที่',teams.map(k=>{const P={};C.filter(t=>teamOfCase(t)===k).forEach(t=>{const s=staffOf(t);const o=P[s]=P[s]||{n:0,d:0};o.n++;if(done(t))o.d++});const L=Object.entries(P).sort((a,b)=>b[1].n-a[1].n);return L.length?'<div style="margin-bottom:10px"><b>'+esc(k)+'</b>'+bars(L.map(([s,o])=>[s+' (ปิด '+p1(o.n?o.d/o.n*100:null)+')',o.n]))+'</div>':''}).join('')||'<p class="meta">ไม่มีข้อมูล</p>');
+    h+='<p class="meta">ทีม = ชุดสิทธิ์ของผู้ใช้ในหน้า "จัดการผู้ใช้และสิทธิ์" · เคสจาก Log Case จับคู่ชื่อเจ้าหน้าที่กับชื่อที่แสดงในแอป ถ้าจับไม่ได้จะอยู่ใน "ไม่ระบุทีม"</p>';
+    return h;
+  }
+  const CXG=t=>{const c=String(t.category||''),x=c+' '+(t.detail||'');if(/ร้องเรียน|ไม่พอใจ/.test(c))return 'ร้องเรียน';if(/ชื่นชม|ชม|ประทับใจ|ขอบคุณ/.test(c))return 'ชื่นชม';if(/ซ่อม|เคลม/.test(c))return 'แจ้งซ่อม / เคลม';return null};
+  function cx(){
+    const m=ym(),C=cases(m),y=m.slice(0,4),mo=+m.slice(5)-1;
+    const g=k=>C.filter(t=>CXG(t)===k).length;
+    const cat={};C.forEach(t=>{const k=String(t.category||'ไม่ระบุ').trim();cat[k]=(cat[k]||0)+1});
+    const ch={};C.forEach(t=>{const k=String(t.channel||'ไม่ระบุ').trim();ch[k]=(ch[k]||0)+1});
+    const d=(typeof KD!=='undefined'&&KD.d)||null,cs=d&&d.cs,csat=cs&&cs.n[mo]?cs.s[mo]/cs.n[mo]:null;
+    const voc=(d&&d.voc||[]).map(v=>({l:v.l,v:v.v[mo],imp:/^5/.test(v.g)})).filter(v=>v.v);
+    let h=head()+tiles([tile('ลูกค้าติดต่อ',n0(C.length),'เคสในเดือนนี้'),tile('แจ้งซ่อม / เคลม',n0(g('แจ้งซ่อม / เคลม')),'','#1f4e8c'),tile('ร้องเรียน',n0(g('ร้องเรียน')),'จากเคส','#c0392b'),tile('ชื่นชม',n0(g('ชื่นชม')+voc.filter(v=>!v.imp).reduce((a,v)=>a+v.v,0)),'เคส + ความคิดเห็นในไฟล์ KPI','#0f9145'),tile('ความพึงพอใจ (CSAT)',csat==null?'-':csat.toFixed(2)+' / 5',cs&&cs.n[mo]?n0(cs.n[mo])+' คนตอบ':'จากไฟล์ KPI')]);
+    h+=box('หัวข้อที่ลูกค้าติดต่อบ่อย',bars(Object.entries(cat).sort((a,b)=>b[1]-a[1]).slice(0,12)));
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px">'+box('ช่องทางที่ลูกค้าติดต่อ',bars(Object.entries(ch).sort((a,b)=>b[1]-a[1]).slice(0,10),'#1f4e8c'))+
+      box('ความคิดเห็นลูกค้า (ไฟล์ KPI)',voc.length?bars(voc.sort((a,b)=>b.v-a.v).map(v=>[(v.imp?'⚠️ ':'👍 ')+v.l,v.v]),'#8e44ad'):'<p class="meta">ยังไม่มีข้อมูลความคิดเห็นของเดือนนี้ (นำเข้าไฟล์ KPI ที่ KPI Dashboard)</p>')+'</div>';
+    const yr=[...Array(12).keys()].map(i=>{const k=y+'-'+String(i+1).padStart(2,'0'),L=cases(k);return [TH[i],L.filter(t=>CXG(t)==='แจ้งซ่อม / เคลม').length,L.filter(t=>CXG(t)==='ร้องเรียน').length,L.length]});
+    h+=box('แนวโน้มทั้งปี '+(+y+543),tbl(['เดือน','ลูกค้าติดต่อ','แจ้งซ่อม / เคลม','ร้องเรียน'],yr.filter(r=>r[3]).map(r=>[r[0],n0(r[3]),n0(r[1]),n0(r[2])])));
+    h+='<p class="meta">แจ้งซ่อม / ร้องเรียน / ชื่นชม นับจาก "การติดต่อเรื่อง" ของเคส · ข้อมูลประเมินจาก Zaapi (พอใจ / ร้องเรียน / แบบประเมินหลังซ่อม) จะเพิ่มเมื่อได้ไฟล์ตัวอย่าง</p>';
+    return h;
+  }
+  let CALL=null,callBusy=false;
+  async function loadCall(){if(callBusy||CALL)return;callBusy=true;try{const d=await S.db.doc('callperf/main').get();CALL=d.exists?d.data():{rows:[],files:[]}}catch(e){CALL={rows:[],files:[]}}callBusy=false;renderKM('kperf')}
+  function perf(){
+    const m=ym(),mo=+m.slice(5)-1;
+    const Kr=(typeof K!=='undefined'&&K.rows||[]).filter(r=>String(r.date).slice(0,7)===m),A=kpiAgg(Kr);
+    const d=(typeof KD!=='undefined'&&KD.d)||null,fr=d&&d.mo&&d.mo.fr?d.mo.fr[mo]:null,rp=d&&d.mo&&d.mo.rp?d.mo.rp[mo]:null;
+    const P={};Kr.forEach(r=>{(P[r.agent]=P[r.agent]||[]).push(r)});
+    let h=head();
+    h+=box('1. Chat Performance (Zaapi)',tiles([tile('ลูกค้าติดต่อ (แชตที่รับ)',n0(A.assigned),'จาก KPI รายบุคคล'),tile('ตอบแล้ว',n0(A.replied),p1(A.replyRate),'#0f9145'),tile('ยังไม่ได้ตอบ',n0(A.assigned!=null&&A.replied!=null?Math.max(0,A.assigned-A.replied):null),'','#c0392b'),tile('ตอบครั้งแรก (มัธยฐาน)',fr==null?'-':(Math.round(fr*10)/10)+' นาที','จากไฟล์ KPI'),tile('ตอบกลับเฉลี่ย',A.replySec!=null?minTxt(A.replySec):(rp==null?'-':(Math.round(rp*10)/10)+' นาที'),A.replySec!=null?'ถ่วงตามจำนวนแชต':'จากไฟล์ KPI')])+
+      '<b>สถิติแยกตามพนักงาน</b>'+tbl(['พนักงาน','วันทำงาน','แชตที่รับ','ตอบแล้ว','% ตอบ','ปิดแล้ว','เวลาตอบเฉลี่ย','แชต/วัน'],Object.entries(P).map(([a,rs])=>[a,kpiAgg(rs)]).sort((x,y)=>y[1].assigned-x[1].assigned).map(([a,o])=>[esc(a),n0(o.active),n0(o.assigned),n0(o.replied),p1(o.replyRate),n0(o.closed),minTxt(o.replySec),o.perDay==null?'-':o.perDay.toFixed(1)])),
+      Kr.length?'':'<span class="meta">ยังไม่มีข้อมูลแชตเดือนนี้ · นำเข้าได้ที่ Individual KPI</span>');
+    if(!CALL){loadCall();h+=box('2. Call Performance','<p class="meta">กำลังโหลด…</p>')}
+    else{const R=(CALL.rows||[]).filter(r=>String(r.date).slice(0,7)===m),ans=R.filter(r=>r.ans),talk=ans.filter(r=>r.sec>0);
+      const ag={};R.forEach(r=>{const k=r.agent||'-';const o=ag[k]=ag[k]||{n:0,a:0,s:0,c:0};o.n++;if(r.ans){o.a++;if(r.sec>0){o.s+=r.sec;o.c++}}});
+      h+=box('2. Call Performance',(R.length?tiles([tile('สายเรียกเข้า',n0(R.length),''),tile('รับได้',n0(ans.length),'','#0f9145'),tile('ไม่ได้รับ',n0(R.length-ans.length),'','#c0392b'),tile('อัตราการรับสาย',p1(R.length?ans.length/R.length*100:null),''),tile('สนทนาเฉลี่ย',minTxt(talk.length?talk.reduce((a,r)=>a+r.sec,0)/talk.length:null),'')])+
+        tbl(['พนักงาน','สายเข้า','รับได้','% รับสาย','สนทนาเฉลี่ย'],Object.entries(ag).sort((a,b)=>b[1].n-a[1].n).map(([k,o])=>[esc(k),n0(o.n),n0(o.a),p1(o.n?o.a/o.n*100:null),minTxt(o.c?o.s/o.c:null)])):'<p class="meta">ยังไม่มีข้อมูลการโทรของเดือนนี้ · นำเข้าไฟล์ Excel จากระบบโทรศัพท์ (คอลัมน์ที่อ่านได้: วันที่/เวลา, สถานะ เช่น Answered/Missed, ระยะเวลา, เจ้าหน้าที่/Extension)</p>'),
+        '<label style="display:flex;gap:6px;align-items:center"><span class="meta">นำเข้าไฟล์โทรศัพท์</span><input type="file" id="kp-call" accept=".xlsx,.xls,.csv"></label>')+'<div id="kp-msg" class="meta" style="margin:-8px 0 12px"></div>'}
+    h+=box('3. Voice Log <span class="meta" style="font-weight:400">(รองรับในอนาคต)</span>','<ul style="margin:0;line-height:1.8"><li>บันทึกเสียงสนทนา</li><li>ตรวจสอบคุณภาพการสนทนา</li><li>ประเมินมาตรฐานการให้บริการ</li></ul><p class="meta">เปิดใช้ได้เมื่อระบบโทรศัพท์ส่งไฟล์เสียงหรือลิงก์บันทึกเสียงมาได้</p>');
+    return h;
+  }
+  const secOf=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return v<1?Math.round(v*86400):v;const t=String(v).trim();const m=t.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);if(m)return m[3]!=null?(+m[1])*3600+(+m[2])*60+(+m[3]):(+m[1])*60+(+m[2]);const n=parseFloat(t);return isFinite(n)?n:0};
+  async function importCall(f){const msg=document.getElementById('kp-msg');const say=t=>{if(msg)msg.textContent=t};
+    try{say('กำลังอ่านไฟล์…');const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const R=sheetRows(wb.Sheets[wb.SheetNames[0]]);
+      const hi=R.findIndex(r=>r.some(c=>/date|time|วันที่|เวลา/i.test(String(c)))&&r.some(c=>/status|สถานะ|disposition|result|duration|ระยะเวลา/i.test(String(c))));if(hi<0)throw new Error('ไม่พบหัวคอลัมน์ วันที่ และ สถานะ/ระยะเวลา');
+      const H=R[hi].map(c=>String(c).toLowerCase().trim()),col=re=>H.findIndex(h=>re.test(h));
+      const cd=col(/date|วันที่|start|time|เวลา/),cs=col(/status|สถานะ|disposition|result/),cu=col(/duration|talk|ระยะเวลา|billsec|สนทนา/),ca=col(/agent|extension|ext|เจ้าหน้าที่|พนักงาน|destination|answered by|ผู้รับ/),cdir=col(/direction|type|ประเภท/);
+      const rows=[];for(const r of R.slice(hi+1)){const dv=r[cd];if(dv===''||dv==null)continue;if(cdir>=0&&/out/i.test(String(r[cdir])))continue;
+        let dt=typeof dv==='number'?(()=>{const p=XLSX.SSF.parse_date_code(dv);return p.y+'-'+String(p.m).padStart(2,'0')+'-'+String(p.d).padStart(2,'0')})():(kpiDate(String(dv).split(/[ T]/)[0])||String(dv).slice(0,10));
+        const stx=cs>=0?String(r[cs]):'',sec=cu>=0?secOf(r[cu]):0,ans=cs>=0?/answer|รับ|connected|complete|success/i.test(stx)&&!/no ?answer|ไม่ได้รับ|missed|ไม่รับ/i.test(stx):sec>0;
+        rows.push({date:dt,ans,sec,agent:ca>=0?String(r[ca]).trim():''})}
+      if(!rows.length)throw new Error('ไม่พบรายการโทรในไฟล์');
+      const cur=(await S.db.doc('callperf/main').get());const old=cur.exists?cur.data():{rows:[],files:[]};const key=x=>[x.date,x.ans,x.sec,x.agent].join('|');
+      const cnt=new Map();(old.rows||[]).forEach(x=>cnt.set(key(x),(cnt.get(key(x))||0)+1));const seen=new Map(),add=[];rows.forEach(x=>{const k=key(x),n=(seen.get(k)||0)+1;seen.set(k,n);if(n>(cnt.get(k)||0))add.push(x)});
+      CALL={rows:(old.rows||[]).concat(add),files:(old.files||[]).concat([{name:f.name,at:new Date().toISOString(),added:add.length}]),updatedAt:new Date().toISOString()};await S.db.doc('callperf/main').set(CALL);
+      renderKM('kperf');const m2=document.getElementById('kp-msg');if(m2)m2.textContent='นำเข้า '+f.name+': เพิ่ม '+add.length+' สาย · ข้ามที่มีอยู่แล้ว '+(rows.length-add.length);}
+    catch(e){say('นำเข้าไม่สำเร็จ: '+(e&&e.message||e))}}
+  function renderKM(v){
+    const root=document.getElementById({kteam:'kt-root',kcx:'kc-root',kperf:'kp-root'}[v]);if(!root||typeof S==='undefined')return;
+    if(!S.isAdmin){root.innerHTML='<div class="banner warn">หน้านี้ดูได้เฉพาะผู้ดูแลระบบ</div>';return}
+    try{if(typeof ensureKpi==='function')ensureKpi();if(typeof ensureKd==='function')ensureKd()}catch(e){}
+    root.innerHTML=v==='kteam'?teamKPI():v==='kcx'?cx():perf();
+    root.querySelectorAll('[data-kmm]').forEach(b=>b.onclick=()=>{const [y,m]=ym().split('-').map(Number);const d=new Date(y,m-1+(+b.dataset.kmm),1);st.month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderKM(v)});
+    const mi=root.querySelector('#km-month');if(mi)mi.onchange=()=>{if(mi.value){st.month=mi.value;renderKM(v)}};
+    const fi=root.querySelector('#kp-call');if(fi)fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)importCall(f)};
+  }
+  window.renderKM=renderKM;
 })();
 </script>
 </body></html>
