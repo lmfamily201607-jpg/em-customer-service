@@ -8508,8 +8508,8 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const T=new Date(),iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
     const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],mth=x=>TM[+x.slice(5,7)-1]+' '+(+x.slice(0,4)+543);
     const prevM=ym(new Date(T.getFullYear(),T.getMonth()-1,1));
-    const RG=[['t0','วันนี้'],['y1','เมื่อวาน'],['d3','3 วันล่าสุด'],['d7','7 วันล่าสุด'],['d14','14 วันล่าสุด'],['d30','30 วันล่าสุด'],['m1','เดือนนี้'],['M'+prevM,'เดือนที่แล้ว'],['m2','2 เดือนล่าสุด'],['m3','3 เดือนล่าสุด'],['m4','4 เดือนล่าสุด'],['m5','5 เดือนล่าสุด'],['m6','6 เดือนล่าสุด'],['yr','ปีนี้']];
-    st.rg=st.rg||'m1';const N=+st.rg.slice(1)||1;let f,t,pf,pt;
+    const RG=[['d1','1 วัน'],['d3','3 วัน'],['d7','7 วัน'],['d14','14 วัน']];
+    if(!st.rg||!/^(d1|d3|d7|d14|M\d{4}-\d\d)$/.test(st.rg))st.rg='M'+ym(T);const N=+st.rg.slice(1)||1;let f,t,pf,pt;
     const curLab0=()=>{const c=RG.find(x=>x[0]===st.rg);return c?(c[0][0]==='M'?mth(c[0].slice(1)+'-01'):c[1]):(st.rg[0]==='M'?mth(st.rg.slice(1)+'-01'):'')};
     if(st.rg==='t0'||st.rg==='y1'){const a=new Date(T);if(st.rg==='y1')a.setDate(a.getDate()-1);const b=new Date(a);b.setDate(b.getDate()-1);f=t=iso(a);pf=pt=iso(b)}
     else if(st.rg==='yr'){f=T.getFullYear()+'-01-01';t=iso(T);pf=(T.getFullYear()-1)+'-01-01';pt=(T.getFullYear()-1)+t.slice(4)}
@@ -8524,8 +8524,8 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const sel=(id,col,inner)=>'<select id="'+id+'" style="min-width:190px;background:var(--surface,#fff);color:inherit;border:1.5px solid '+col+';border-radius:12px;padding:8px 12px;font-weight:700">'+inner+'</select>';
     const cmpOn=!!st.cmp;
     const hdr='<div class="kbar" style="gap:18px;align-items:flex-start">'+
-      '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12.5px;font-weight:700">ช่วงเวลา</span>'+sel('k5-rg','#14b8a6',RG.map(([k,l])=>'<option value="'+k+'"'+(k===st.rg?' selected':'')+'>'+l+'</option>').join('')+'<optgroup label="เลือกเดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.rg==='M'+m&&!cur?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup>')+'<span style="font-size:12px;color:#64748b">'+lab+'</span></div>'+
-      '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12.5px;font-weight:700">เปรียบเทียบ</span>'+sel('k5-cmp','#7c6fd6','<option value=""'+(cmpOn?'':' selected')+'>ไม่เปรียบเทียบ</option><option value="prev"'+(st.cmp==='prev'?' selected':'')+'>กับช่วงก่อนหน้า</option><optgroup label="กับเดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.cmp==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup>')+'<span style="font-size:12px;color:#64748b">'+(cmpOn?plab:'เลือกเพื่อดูตัวเลขเทียบกัน')+'</span></div>'+((st.rg!=='m1'||cmpOn)?'<button type="button" id="k5-reset" style="align-self:center;margin-top:16px;border:1.5px solid #e2e8f0;background:transparent;border-radius:12px;padding:8px 14px;font-weight:700;color:#475569;cursor:pointer">↺ ล้างตัวกรอง</button>':'')+'</div>';
+      '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12.5px;font-weight:700">ช่วงเวลา</span>'+sel('k5-rg','#14b8a6',RG.map(([k,l])=>'<option value="'+k+'"'+(k===st.rg?' selected':'')+'>'+l+'</option>').join('')+'<optgroup label="เดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.rg==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup>')+'<span style="font-size:12px;color:#64748b">'+lab+'</span></div>'+
+      '<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12.5px;font-weight:700">เปรียบเทียบ</span>'+sel('k5-cmp','#7c6fd6','<option value=""'+(cmpOn?'':' selected')+'>ไม่เปรียบเทียบ</option><option value="prev"'+(st.cmp==='prev'?' selected':'')+'>กับช่วงก่อนหน้า</option><optgroup label="กับเดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.cmp==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup>')+'<span style="font-size:12px;color:#64748b">'+(cmpOn?plab:'เลือกเพื่อดูตัวเลขเทียบกัน')+'</span></div>'+((st.rg!=='M'+ym(T)||cmpOn)?'<button type="button" id="k5-reset" style="align-self:center;margin-top:16px;border:1.5px solid #e2e8f0;background:transparent;border-radius:12px;padding:8px 14px;font-weight:700;color:#475569;cursor:pointer">↺ ล้างตัวกรอง</button>':'')+'</div>';
     return {f,t,pf,pt,inR,inP,lab,plab,hdr,nameA,nameB,cmpOn};
   }
   /* ===== KPI UI (สไตล์การ์ดขาว + teal/purple) ===== */
@@ -8728,7 +8728,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     root.querySelectorAll('[data-kmm]').forEach(b=>b.onclick=()=>{const [y,m]=ym().split('-').map(Number);const d=new Date(y,m-1+(+b.dataset.kmm),1);st.month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderKM(v)});
     const mi=root.querySelector('#km-month');if(mi)mi.onchange=()=>{if(mi.value){st.month=mi.value;renderKM(v)}};
     root.querySelectorAll('[data-k5who]').forEach(a=>a.onclick=e=>{e.preventDefault();st.who=a.dataset.k5who;renderKM(v)});
-    const k5x=root.querySelector('#k5-reset');if(k5x)k5x.onclick=()=>{st.rg='m1';st.cmp='';renderKM(v)};
+    const k5x=root.querySelector('#k5-reset');if(k5x)k5x.onclick=()=>{st.rg='';st.cmp='';renderKM(v)};
     const k5c=root.querySelector('#k5-cmp');if(k5c)k5c.onchange=()=>{st.cmp=k5c.value;renderKM(v)};
     const k5r=root.querySelector('#k5-rg');if(k5r)k5r.onchange=()=>{st.rg=k5r.value;renderKM(v)};
     const k5m=root.querySelector('#k5-month');if(k5m)k5m.onchange=()=>{if(k5m.value){st.rg='M'+k5m.value;renderKM(v)}};
