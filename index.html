@@ -1276,7 +1276,7 @@ a{transition:color .12s}
   </section>
   <section id="v-kcx" hidden>
     <h2>Customer Experience</h2>
-    <p class="sub">แจ้งซ่อม ร้องเรียน ชื่นชม และหัวข้อที่ลูกค้าติดต่อบ่อย จากเคสในแอป + Log Case และผลประเมินในไฟล์ KPI · ดูได้เฉพาะผู้ดูแล</p>
+    <p class="sub">CSAT จากแบบประเมิน Onsite · ร้องเรียน และชื่นชม จาก Log แชท Zaapi · แจ้งซ่อมและหัวข้อที่ลูกค้าติดต่อบ่อย จากเคสในแอป · ดูได้เฉพาะผู้ดูแล</p>
     <div id="kc-root"><p class="meta">กำลังโหลด…</p></div>
   </section>
   <section id="v-kperf" hidden>
@@ -2960,7 +2960,7 @@ async function closeCase(before){const b=$('#m-close');if(!S.uid)return;
   let note='';
   if(b){let box=document.getElementById('m-closebox');
     if(!box){box=document.createElement('div');box.id='m-closebox';box.style.cssText='width:100%;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sunk,#f6faf7)';
-      box.innerHTML='<label for="m-closenote" style="font-weight:700">ผลการปิดงาน <span class="req">*</span></label><textarea id="m-closenote" rows="3" placeholder="เช่น ส่งเงื่อนไขโครงการแล้ว ลูกค้าไม่ตอบกลับ / ซ่อมเสร็จ รับรถแล้ว / แจ้งราคาอะไหล่แล้ว" style="width:100%;margin-top:4px"></textarea><div class="meta" id="m-closemsg">กรอกผลการปิดงาน แล้วกด "ยืนยันจบเคส"</div>';
+      box.innerHTML='<label for="m-closenote" style="font-weight:700">ผลการปิดงาน <span class="req">*</span></label><textarea id="m-closenote" rows="3" placeholder="เช่น ลูกค้าโอนแล้ว ส่งเลขพัสดุแล้ว / ส่งเงื่อนไขโครงการแล้ว ลูกค้าไม่ตอบกลับ / ซ่อมเสร็จ รับรถแล้ว / แจ้งราคาอะไหล่แล้ว" style="width:100%;margin-top:4px"></textarea><div class="meta" id="m-closemsg">กรอกผลการปิดงาน แล้วกด "ยืนยันจบเคส"</div>';
       b.closest('.actions').before(box);b.textContent='ยืนยันจบเคส';b.classList.add('primary');setTimeout(()=>document.getElementById('m-closenote').focus(),50);return}
     note=document.getElementById('m-closenote').value.trim();
     if(!note){document.getElementById('m-closemsg').textContent='กรุณากรอกผลการปิดงานก่อนจบเคส';document.getElementById('m-closenote').focus();return}
@@ -4114,6 +4114,10 @@ function krProxy(f,Y,m){const k=f.a==='r3a'?'r3':f.a==='c1a'?'c1':null;if(!k||!K
 function krCs(Y,m){const c=KR.cs&&KR.cs.m;if(!c)return null;let s=0,n=0;Object.keys(c).forEach(k=>{if(k.slice(0,4)===Y&&(m<0||k.slice(5,7)===String(m+1).padStart(2,'0'))){s+=Number(c[k].s)||0;n+=Number(c[k].n)||0}});return n?{csS:s,csN:n}:null}
 function krParts(Y){const p=KR.pt&&KR.pt.m;if(!p)return '';let s=0;const cells=KR_MON.map((_,i)=>{const v=p[Y+'-'+String(i+1).padStart(2,'0')];if(typeof v!=='number')return '<td class="num">-</td>';s+=v;return '<td class="num">'+v.toLocaleString('th-TH')+'</td>'}).join('');return '<tr style="background:var(--sunk)"><td><b>อ้างอิงจาก Zaapi</b></td><td class="meta">เคสติดแท็ก "สั่งซื้ออะไหล่" (จำนวนเคส ใช้ประกอบข้อ 4 ไม่ใช่อัตราปิดการขาย)</td><td></td>'+cells+'<td class="num">'+(s?s.toLocaleString('th-TH'):'-')+'</td></tr>'}
 function krP4(Y,m){const c=KR.p4&&KR.p4.m;if(!c)return null;let a=0,b=0;Object.keys(c).forEach(k=>{if(k.slice(0,4)===Y&&(m<0||k.slice(5,7)===String(m+1).padStart(2,'0'))){a+=Number(c[k].a)||0;b+=Number(c[k].b)||0}});return b?{p1a:a,p1b:b}:null}
+// KPI 4 อัตโนมัติจากข้อความในเคส: เคสสอบถาม/สั่งซื้ออะไหล่ = ตัวหาร, เคสที่ข้อความแสดงว่าโอนเงิน/ชำระแล้ว (และปิดภายใน 24 ชม. ถ้ามีเวลาปิด) = ขายสำเร็จ
+const P4_ASK=/สั่งซื้ออะไหล่|ราคาอะไหล่/,P4_PAID=/โอน(แล้ว|ให้แล้ว|เรียบร้อย|ยอด|เงินแล้ว)|พร้อมโอน|(ส่ง|แนบ|แจ้ง)?สลิป|ยืนยันการ(รับ)?ชำระ|ได้รับ(ยอด|เงิน|สลิป|การชำระ)|ชำระ(เงิน)?(แล้ว|เรียบร้อย|เสร็จ)|เลขพัสดุ|แจ้งจัดส่ง|จัดส่งสินค้าเรียบร้อย|ขายสำเร็จ|ปิดการขาย/,P4_NEG=/โอนเงินคืน|คืนเงิน|ขอเงินคืน/;
+function p4Paid(t){const x=[t.detail,t.answer,t.note,...(t.remarks||[]).map(r=>r&&r.text)].join(' | ');if(!P4_PAID.test(x)||P4_NEG.test(x))return false;if(t.closedAt&&t.contactAt){const h=(new Date(t.closedAt)-new Date(t.contactAt))/36e5;if(h>24)return false}return true}
+function krP4Case(Y,m){const L=(S.all||[]).filter(t=>{if(!P4_ASK.test(t.category||''))return false;const d=isoDate(t.contactAt);return d.slice(0,4)===Y&&(m<0||d.slice(5,7)===String(m+1).padStart(2,'0'))});return L.length?{p1a:L.filter(p4Paid).length,p1b:L.length}:null}
 function krCell(v,h){if(typeof v!=='number')return esc(v);if(/%|สัดส่วน/.test(h||''))return (v*100).toFixed(1)+'%';return Number.isInteger(v)?v.toLocaleString('th-TH'):(Math.round(v*10)/10).toLocaleString('th-TH')}
 function krRef(){
   const s=KR.z&&KR.z.sheets&&KR.z.sheets.find(x=>/รายเดือน/.test(x.name));if(!s)return '';
@@ -4123,16 +4127,16 @@ function krRef(){
   return defs.filter(d=>d[1]>=0).map(d=>'<tr style="background:var(--sunk)"><td><b>อ้างอิงจาก Zaapi</b></td><td class="meta">'+esc(d[0])+'</td><td></td>'+byM.map(r=>'<td class="num">'+(r&&typeof r[d[1]]==='number'&&r[d[1]]>0?d[2](r[d[1]]):'-')+'</td>').join('')+'<td></td></tr>').join('')}
 function renderKrep(){
   if(!S.isAdmin){$('#kr-gate').innerHTML=S.me?'<div class="banner warn">หน้านี้ดูได้เฉพาะผู้ดูแลระบบ</div>':'<div class="empty">กำลังตรวจสิทธิ์…</div>';$('#kr-body').hidden=true;return}
-  $('#kr-gate').innerHTML='';$('#kr-body').hidden=false;ensureKrep();
+  $('#kr-gate').innerHTML='';$('#kr-body').hidden=false;ensureKrep();if(window.CXD&&!CXD.at&&!CXD.busy&&window.cxLoad)cxLoad();
   const ys=$('#kr-y'),cy=new Date().getFullYear();ys.innerHTML=[cy-1,cy,cy+1].map(y=>'<option'+(y===KR.y?' selected':'')+'>'+y+'</option>').join('');
   const Y=String(KR.y);
   // 1) KPI metrics from KPI 4 data
   const R=K4.rows.filter(r=>r.date.startsWith(Y+'-')),mon=m=>R.filter(r=>r.date.slice(5,7)===String(m+1).padStart(2,'0'));
   $('#kr-s1').innerHTML='<div class="panel" style="margin-top:12px"><h3>ส่วนที่ 1: ตัวชี้วัดประสิทธิภาพหลัก (KPI) · ปี '+Y+'</h3><div class="tbl-wrap"><table><thead><tr><th>หัวข้อ KPI</th><th>สูตรการคำนวณ</th><th>เป้าหมาย</th>'+KR_MON.map(m=>'<th>'+m+'</th>').join('')+'<th>เฉลี่ยทั้งปี (YTD)</th></tr></thead><tbody>'
-    +K4F.map(f=>{const cell=(rs,m)=>{const o=k4sum(rs);if(!rs.length&&f.a==='p1a'){const c=krP4(Y,m);if(c)return '<td class="num'+k4cls(f,c)+'" title="กรอกรายเดือนในหน้านี้ · ปิดขาย '+c.p1a+' จาก '+c.p1b+' เคส">'+k4v(f,c)+'</td>'}if(!rs.length&&f.a==='csS'){const c=krCs(Y,m);if(c)return '<td class="num'+k4cls(f,c)+'" title="จากแบบประเมิน Onsite (Google Form) '+c.csN+' คน">'+k4v(f,c)+' <span class="meta">('+c.csN+')</span></td>'}if(!rs.length){const p=krProxy(f,Y,m);if(p!=null)return '<td class="num" style="font-style:italic;color:var(--muted)" title="ค่าประมาณจากตัวเลขรายวันรายคน ไม่ใช่สูตรเต็ม">≈'+(p*100).toFixed(1)+'%</td>'}return '<td class="num'+k4cls(f,o)+'">'+(rs.length?k4v(f,o):'-')+'</td>'};
+    +K4F.map(f=>{const cell=(rs,m)=>{const o=k4sum(rs);if(!rs.length&&f.a==='p1a'){const c=krP4(Y,m);if(c)return '<td class="num'+k4cls(f,c)+'" title="กรอกรายเดือนในหน้านี้ · ปิดขาย '+c.p1a+' จาก '+c.p1b+' เคส">'+k4v(f,c)+'</td>';const a=krP4Case(Y,m);if(a)return '<td class="num'+k4cls(f,a)+'" title="นับจากข้อความในเคส: โอนเงิน/ชำระแล้ว '+a.p1a+' จากเคสสอบถาม/สั่งซื้ออะไหล่ '+a.p1b+' เคส">'+k4v(f,a)+' <span class="meta">('+a.p1a+'/'+a.p1b+')</span></td>'}if(!rs.length&&f.a==='csS'){const c=krCs(Y,m)||(window.cxCsatMonth&&window.cxCsatMonth(Y,m));if(c)return '<td class="num'+k4cls(f,c)+'" title="จากแบบประเมิน Onsite (Google Form) '+c.csN+' คน">'+k4v(f,c)+' <span class="meta">('+c.csN+')</span></td>'}if(!rs.length){const p=krProxy(f,Y,m);if(p!=null)return '<td class="num" style="font-style:italic;color:var(--muted)" title="ค่าประมาณจากตัวเลขรายวันรายคน ไม่ใช่สูตรเต็ม">≈'+(p*100).toFixed(1)+'%</td>'}return '<td class="num'+k4cls(f,o)+'">'+(rs.length?k4v(f,o):'-')+'</td>'};
       return '<tr><td><b>'+esc(f.t)+'</b></td><td class="meta">'+esc(f.f)+'</td><td class="num"><b>'+(f.pct?f.g+'%':f.g.toFixed(2))+'</b></td>'+KR_MON.map((_,m)=>cell(mon(m),m)).join('')+cell(R,-1)+'</tr>'}).join('')
     +krRef()+krParts(Y)
-    +'</tbody></table></div><p class="meta">เขียว = ผ่านเป้าหมาย แดง = ต่ำกว่าเป้าหมาย · กรอกตัวเลขรายวันได้ที่ KPI รายบุคคล แท็บ 5 · CSAT มาจากแบบประเมิน Onsite (ตัวเลขในวงเล็บ = จำนวนผู้ประเมิน) · ตัวเอียงสีเทา (≈) = ค่าประมาณจากตัวเลขรายวันรายคนในไฟล์ (ไม่ใช่สูตรเต็ม) · แถวสีเทา "อ้างอิงจาก Zaapi" ดึงจากไฟล์ที่นำเข้า (ค่ากลางรายเดือน ไม่ใช่สูตร KPI จึงไม่เทียบเป้า)</p></div>';
+    +'</tbody></table></div><p class="meta">เขียว = ผ่านเป้าหมาย แดง = ต่ำกว่าเป้าหมาย · กรอกตัวเลขรายวันได้ที่ KPI รายบุคคล แท็บ 5 · CSAT มาจากแบบประเมิน Onsite (ตัวเลขในวงเล็บ = จำนวนผู้ประเมิน) · ข้อ 4 ถ้าไม่ได้กรอกเอง นับจากข้อความในเคส: เคสสอบถาม/สั่งซื้ออะไหล่ที่มีคำว่า โอนแล้ว / สลิป / ยืนยันการชำระ / เลขพัสดุ ฯลฯ = ขายสำเร็จ (ในวงเล็บ = สำเร็จ/ทั้งหมด) · ตัวเอียงสีเทา (≈) = ค่าประมาณจากตัวเลขรายวันรายคนในไฟล์ (ไม่ใช่สูตรเต็ม) · แถวสีเทา "อ้างอิงจาก Zaapi" ดึงจากไฟล์ที่นำเข้า (ค่ากลางรายเดือน ไม่ใช่สูตร KPI จึงไม่เทียบเป้า)</p></div>';
   // 1.1) monthly input for KPI 4 (parts sales closed in 24h)
   {const pm=(KR.p4&&KR.p4.m)||{};$('#kr-s1').insertAdjacentHTML('beforeend','<div class="panel" style="margin-top:12px"><h3>กรอกข้อมูลข้อ 4 รายเดือน · ปี '+Y+'</h3><p class="meta">กรอกจำนวนเคสต่อเดือน ระบบคิด % ให้ในตารางด้านบน (ถ้ากรอกรายวันรายคนแล้ว จะใช้ตัวเลขรายวันแทน)</p><div class="tbl-wrap"><table><thead><tr><th>รายการ</th>'+KR_MON.map(m=>'<th>'+m+'</th>').join('')+'</tr></thead><tbody>'+[['a','เคสที่ปิดการขายอะไหล่ใน 24 ชม.'],['b','เคสสอบถามอะไหล่ทั้งหมด']].map(([k,l])=>'<tr><td>'+l+'</td>'+KR_MON.map((_,m)=>{const v=(pm[Y+'-'+String(m+1).padStart(2,'0')]||{})[k];return '<td><input type="number" min="0" style="width:64px" data-p4="'+k+'" data-m="'+m+'" value="'+(v??'')+'" aria-label="'+l+' '+KR_MON[m]+'"></td>'}).join('')+'</tr>').join('')+'</tbody></table></div></div>');
     $('#kr-s1').querySelectorAll('input[data-p4]').forEach(inp=>inp.onchange=async()=>{const m=Number(inp.dataset.m),key=Y+'-'+String(m+1).padStart(2,'0'),k=inp.dataset.p4,cur={...((KR.p4&&KR.p4.m)||{})},o={...(cur[key]||{})};if(inp.value==='')delete o[k];else o[k]=Math.max(0,Number(inp.value)||0);if(o.a>o.b&&o.b!=null){toast('เคสที่ปิดขายต้องไม่มากกว่าเคสสอบถามทั้งหมด');renderKrep();return}cur[key]=o;try{await S.db.doc('kpirep/p4').set({m:cur,updatedAt:new Date().toISOString()});toast('บันทึกแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ: '+errText(e))}})}
@@ -5831,8 +5835,8 @@ if(Date.now()-last>=HOUR&&!document.getElementById('ov')){if(n)show()}}catch(e){
     const b=$('zp-body');if(!b)return;
     if(err){b.innerHTML='<div class="card">โหลดข้อมูลไม่สำเร็จ: '+esc2(err)+'</div>';return}
     if(!snap){b.innerHTML='<div class="card">'+(loading?'กำลังโหลด…':'ยังไม่มีข้อมูล')+'</div>';return}
-    const T=snap.tot||{},age=Date.now()-snap.at,stale=age>3*3600e3;
-    let h='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0"><span>ข้อมูลช่วง <b>'+esc2(snap.range)+'</b> (7 วันล่าสุดใน Zaapi)</span><span style="color:'+(stale?'#d92d20':'#667085')+'">· อัปเดตล่าสุด '+fmtAt(snap.at)+(stale?' (เก่ากว่า 3 ชม. — ตัวดึงข้อมูลอัตโนมัติอาจหยุดทำงาน)':'')+'</span><button class="btn" id="zp-r" type="button">รีเฟรช</button></div>';
+    const T=snap.tot||{},age=Date.now()-snap.at,stale=age>2*86400e3;
+    let h='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0"><span>ข้อมูลช่วง <b>'+esc2(snap.range)+'</b> (7 วันล่าสุดใน Zaapi)</span><span style="color:'+(stale?'#d92d20':'#667085')+'">· อัปเดตล่าสุด '+fmtAt(snap.at)+(stale?' (ข้อมูลเก่า — ให้ดึงจาก Zaapi Analytics ใหม่)':'')+'</span><button class="btn" id="zp-r" type="button">รีเฟรช</button></div>';
     const tile=(l,v,c)=>'<div style="background:#fff;border:1px solid #e4e7ec;border-radius:12px;padding:12px 14px"><div style="font-size:12px;color:#667085">'+l+'</div><div style="font-size:24px;font-weight:700;color:'+(c||'#1d2939')+'">'+v+'</div></div>';
     h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px">'+
       tile('ทิกเก็ตที่สร้าง',N(T.created))+tile('ทิกเก็ตที่ปิดแล้ว',N(T.closed))+tile('ข้อความที่ได้รับ / ส่ง',N(T.recv)+' / '+N(T.sent))+
@@ -5854,7 +5858,7 @@ if(Date.now()-last>=HOUR&&!document.getElementById('ov')){if(n)show()}}catch(e){
     h+='<p style="font-size:12px;color:#667085;margin-top:10px">ข้อมูลมาจาก Zaapi Analytics (ฝ่ายบริการลูกค้า + ทีม) ไม่เก็บชื่อหรือข้อความของลูกค้า · ค่ากลางตอบครั้งแรกรวมข้อความนอกเวลาทำการ</p>';
     b.innerHTML=h;$('zp-r').onclick=()=>load(true);
   }
-  function mount(){const sec=$('v-kpidash');if(!sec||$('zp-wrap'))return;const w=document.createElement('div');w.id='zp-wrap';w.style.marginTop='28px';w.innerHTML='<h2>ประสิทธิภาพแชท Zaapi</h2><p class="sub">การตอบกลับและการทำงานของทีม ดึงจาก Zaapi Analytics อัตโนมัติทุก 2 ชั่วโมง</p><div id="zp-body"></div>';sec.appendChild(w)}
+  function mount(){const sec=$('v-kpidash');if(!sec||$('zp-wrap'))return;const w=document.createElement('div');w.id='zp-wrap';w.style.marginTop='28px';w.innerHTML='<h2>ประสิทธิภาพแชท Zaapi</h2><p class="sub">การตอบกลับและการทำงานของทีม ดึงจากหน้า Zaapi Analytics (ฝ่ายบริการลูกค้า + ทีม) 7 วันล่าสุด</p><div id="zp-body"></div>';sec.appendChild(w)}
   setInterval(()=>{mount();const v=$('v-kpidash');if(v&&!v.hidden&&S.uid&&S.isAdmin)load(false)},1500);
 })();
 /*KPITABS*/
@@ -8361,21 +8365,65 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   }
   const CXG=t=>{const c=String(t.category||''),x=c+' '+(t.detail||'');if(/ร้องเรียน|ไม่พอใจ/.test(c))return 'ร้องเรียน';if(/ชื่นชม|ชม|ประทับใจ|ขอบคุณ/.test(c))return 'ชื่นชม';if(/ซ่อม|เคลม/.test(c))return 'แจ้งซ่อม / เคลม';return null};
   function cx(){
-    const m=ym(),C=cases(m),y=m.slice(0,4),mo=+m.slice(5)-1;
-    const g=k=>C.filter(t=>CXG(t)===k).length;
+    if(!CXD.at&&!CXD.busy){cxLoad();return head()+'<p class="meta">กำลังโหลด…</p>'}
+    const c=CXD.cfg||{},m=ym(),y=m.slice(0,4),mo=+m.slice(5),C=cases(m);
+    if(c.syncedAt==null||Date.now()-new Date(c.syncedAt)>3600e3){if(!CXD.auto&&(c.csat||c.praise||c.complaint)){CXD.auto=true;setTimeout(cxSync,50)}}
+    const PR=((CXD.pr&&CXD.pr.rows)||[]),CP=((CXD.cp&&CXD.cp.rows)||[]),CSR=((CXD.cs&&CXD.cs.rows)||[]);
+    const prM=PR.filter(r=>r[0].slice(0,7)===m),cpM=CP.filter(r=>r[0].slice(0,7)===m),csM=y==='2026'?CSR.filter(r=>r[0]===mo):[];
+    const csV=csM.map(csOv).filter(x=>x!=null),csA=csV.length?csV.reduce((a,b)=>a+b,0)/csV.length:null,csOk=csV.filter(x=>x>=4).length;
+    const g=k=>C.filter(t=>CXG(t)===k).length,high=cpM.filter(r=>/สูง/.test(r[6]));
+    let h=head()+'<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><button type="button" id="cx-sync">🔄 ดึงข้อมูลจาก Google Sheet</button><span class="meta">'+esc(CXD.msg||(c.syncedAt?'ดึงล่าสุด '+fmt(c.syncedAt):'ยังไม่เคยดึง'))+' · แหล่งข้อมูล: แบบประเมิน Onsite (CSAT), Log คำชื่นชม และ Log ข้อร้องเรียน จากแชท Zaapi</span></div>';
+    h+=tiles([tile('ความพึงพอใจ (CSAT)',csA==null?'-':csA.toFixed(2)+' / 5',csV.length?n0(csV.length)+' คนประเมิน · เป้า 4.50 '+(csA>=4.5?'✅ ผ่าน':'❌ ไม่ผ่าน'):'ยังไม่มีแบบประเมินเดือนนี้',csA==null?'':csA>=4.5?'#0f9145':'#c0392b'),
+      tile('ชื่นชม',n0(prM.length),'ข้อความจากแชท Zaapi','#0f9145'),tile('ร้องเรียน',n0(cpM.length),high.length?'รุนแรงสูง '+high.length+' ครั้ง':'จากแชท Zaapi','#c0392b'),
+      tile('ลูกค้าติดต่อ',n0(C.length),'เคสในแอปเดือนนี้'),tile('แจ้งซ่อม / เคลม',n0(g('แจ้งซ่อม / เคลม')),'จากเคส','#1f4e8c')]);
+    const cnt=(L,i)=>{const o={};L.forEach(r=>{const k=r[i]||'ไม่ระบุ';o[k]=(o[k]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px">'+
+      box('ข้อร้องเรียนแยกหมวด',cpM.length?bars(cnt(cpM,4).slice(0,10),'#c0392b')+'<div class="meta" style="margin-top:6px">ความรุนแรง: '+cnt(cpM,6).map(([k,v])=>esc(k)+' '+v).join(' · ')+'</div>':'<p class="meta">ไม่มีข้อร้องเรียนในเดือนนี้</p>')+
+      box('คำชื่นชมแยกหมวด',prM.length?bars(cnt(prM,4).slice(0,10)):'<p class="meta">ไม่มีข้อมูลในเดือนนี้</p>')+'</div>';
+    if(high.length)h+=box('⚠️ ข้อร้องเรียนรุนแรงสูง (ล่าสุด)',tbl(['วันที่','ช่องทาง','หมวด','ข้อความลูกค้า'],high.slice(-10).reverse().map(r=>[esc(r[0].slice(8)+'/'+r[0].slice(5,7)+' '+r[1]),esc(r[2]),esc(r[4]),'<span style="white-space:normal">'+esc(r[7])+'</span>'])));
+    if(csM.length){const crit=['การรับแจ้งและประสานงาน','การให้ข้อมูลเกี่ยวกับการซ่อม','การนัดหมายเข้าบริการ','การเข้าบริการตามเวลานัดหมาย','ความสุภาพ/ความรู้ของช่าง','คำแนะนำหลังการซ่อม'],F2=csM.filter(r=>r[1]===2);
+      h+=box('CSAT รายหัวข้อ (แบบประเมินหลังซ่อม '+F2.length+' ฉบับ)',crit.map((l,i)=>{const v=F2.map(r=>r[2][i]).filter(x=>typeof x==='number');const a=v.length?v.reduce((p,c)=>p+c,0)/v.length:null;return '<div style="display:grid;grid-template-columns:minmax(150px,40%) 1fr 50px;gap:8px;align-items:center;margin:5px 0"><span style="font-size:13.5px">'+l+'</span><div style="background:var(--sunk,#f1f5f2);border-radius:6px;height:14px"><i style="display:block;height:100%;width:'+(a?a/5*100:0).toFixed(0)+'%;background:'+(a>=4.5?'#0f9145':a>=4?'#f59e0b':'#c0392b')+';border-radius:6px"></i></div><b style="text-align:right">'+(a==null?'-':a.toFixed(2))+'</b></div>'}).join('')+'<div class="meta" style="margin-top:6px">พอใจ (4–5 คะแนน) '+p1(csV.length?csOk/csV.length*100:null)+' · ใช้งานได้ไม่ปกติหลังซ่อม '+csM.filter(r=>r[4]).length+' ราย</div>')}
     const cat={};C.forEach(t=>{const k=String(t.category||'ไม่ระบุ').trim();cat[k]=(cat[k]||0)+1});
-    const ch={};C.forEach(t=>{const k=String(t.channel||'ไม่ระบุ').trim();ch[k]=(ch[k]||0)+1});
-    const d=(typeof KD!=='undefined'&&KD.d)||null,cs=d&&d.cs,csat=cs&&cs.n[mo]?cs.s[mo]/cs.n[mo]:null;
-    const voc=(d&&d.voc||[]).map(v=>({l:v.l,v:v.v[mo],imp:/^5/.test(v.g)})).filter(v=>v.v);
-    let h=head()+tiles([tile('ลูกค้าติดต่อ',n0(C.length),'เคสในเดือนนี้'),tile('แจ้งซ่อม / เคลม',n0(g('แจ้งซ่อม / เคลม')),'','#1f4e8c'),tile('ร้องเรียน',n0(g('ร้องเรียน')),'จากเคส','#c0392b'),tile('ชื่นชม',n0(g('ชื่นชม')+voc.filter(v=>!v.imp).reduce((a,v)=>a+v.v,0)),'เคส + ความคิดเห็นในไฟล์ KPI','#0f9145'),tile('ความพึงพอใจ (CSAT)',csat==null?'-':csat.toFixed(2)+' / 5',cs&&cs.n[mo]?n0(cs.n[mo])+' คนตอบ':'จากไฟล์ KPI')]);
-    h+=box('หัวข้อที่ลูกค้าติดต่อบ่อย',bars(Object.entries(cat).sort((a,b)=>b[1]-a[1]).slice(0,12)));
-    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px">'+box('ช่องทางที่ลูกค้าติดต่อ',bars(Object.entries(ch).sort((a,b)=>b[1]-a[1]).slice(0,10),'#1f4e8c'))+
-      box('ความคิดเห็นลูกค้า (ไฟล์ KPI)',voc.length?bars(voc.sort((a,b)=>b.v-a.v).map(v=>[(v.imp?'⚠️ ':'👍 ')+v.l,v.v]),'#8e44ad'):'<p class="meta">ยังไม่มีข้อมูลความคิดเห็นของเดือนนี้ (นำเข้าไฟล์ KPI ที่ KPI Dashboard)</p>')+'</div>';
-    const yr=[...Array(12).keys()].map(i=>{const k=y+'-'+String(i+1).padStart(2,'0'),L=cases(k);return [TH[i],L.filter(t=>CXG(t)==='แจ้งซ่อม / เคลม').length,L.filter(t=>CXG(t)==='ร้องเรียน').length,L.length]});
-    h+=box('แนวโน้มทั้งปี '+(+y+543),tbl(['เดือน','ลูกค้าติดต่อ','แจ้งซ่อม / เคลม','ร้องเรียน'],yr.filter(r=>r[3]).map(r=>[r[0],n0(r[3]),n0(r[1]),n0(r[2])])));
-    h+='<p class="meta">แจ้งซ่อม / ร้องเรียน / ชื่นชม นับจาก "การติดต่อเรื่อง" ของเคส · ข้อมูลประเมินจาก Zaapi (พอใจ / ร้องเรียน / แบบประเมินหลังซ่อม) จะเพิ่มเมื่อได้ไฟล์ตัวอย่าง</p>';
+    h+=box('หัวข้อที่ลูกค้าติดต่อบ่อย (เคสในแอป)',bars(Object.entries(cat).sort((a,b)=>b[1]-a[1]).slice(0,12)));
+    const yr=[...Array(12).keys()].map(i=>{const k=y+'-'+String(i+1).padStart(2,'0'),L=cases(k),cv=y==='2026'?CSR.filter(r=>r[0]===i+1).map(csOv).filter(x=>x!=null):[],ca=cv.length?cv.reduce((a,b)=>a+b,0)/cv.length:null;
+      return [TH[i],L.length,L.filter(t=>CXG(t)==='แจ้งซ่อม / เคลม').length,CP.filter(r=>r[0].slice(0,7)===k).length,PR.filter(r=>r[0].slice(0,7)===k).length,ca,cv.length]});
+    h+=box('แนวโน้มทั้งปี '+(+y+543),tbl(['เดือน','ลูกค้าติดต่อ (เคส)','แจ้งซ่อม / เคลม','ร้องเรียน','ชื่นชม','CSAT (เป้า 4.50)'],yr.filter(r=>r[1]||r[3]||r[4]||r[6]).map(r=>[r[0],n0(r[1]),n0(r[2]),n0(r[3]),n0(r[4]),r[5]==null?'-':'<b style="color:'+(r[5]>=4.5?'#0f9145':'#c0392b')+'">'+r[5].toFixed(2)+'</b> <span class="meta">('+r[6]+')</span>'])));
+    h+='<p class="meta">CSAT = ผลรวมคะแนนความพึงพอใจโดยรวม ÷ จำนวนผู้ประเมิน (แบบประเมินเดิมใช้ค่าเฉลี่ยรายหัวข้อ) นับตามเดือนที่เข้าซ่อม · ร้องเรียน/ชื่นชม นับจาก Log ที่สรุปจากแชท Zaapi · ดึงข้อมูลแบบเพิ่มอย่างเดียว ไม่ลบหรือแก้ของเดิม</p>';
     return h;
   }
+
+  /* ข้อมูลประสบการณ์ลูกค้าจาก Google Sheet: แบบประเมิน Onsite (CSAT), Log คำชื่นชม, Log ข้อร้องเรียน (เพิ่มอย่างเดียว ไม่ลบของเดิม) */
+  const CXD={cfg:null,pr:null,cp:null,cs:null,at:0,busy:false,msg:''};
+  const MONE={Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+  function csvParse(t){const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!=='\r')f+=c}if(f!==''||r.length){r.push(f);R.push(r)}return R}
+  const gsheet=async id=>{const r=await fetch('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq?tqx=out:csv&headers=1');if(!r.ok)throw new Error('อ่าน Google Sheet ไม่ได้ ('+r.status+')');return csvParse(await r.text())};
+  const dmy=v=>{const m=String(v).match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(!m)return '';let y=+m[3];if(y<100)y+=2000;if(y>2400)y-=543;return y+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0')};
+  const csN=x=>{const n=parseFloat(String(x).trim());return isFinite(n)?n:null};
+  const csC=x=>{x=String(x).replace(/\s+/g,' ').trim();return /^(ไม่มี\S*|-+|\.+|ไม่|no|none|n\/a)$/i.test(x)?'':x};
+  const csCh=x=>{x=String(x).trim();if(!x)return '';if(x==='Onsite')return 'O';if(/^HomePro/.test(x))return 'H';if(/^line$/i.test(x))return 'L';if(/^Showroom/.test(x))return 'S';if(x==='Dealer')return 'D';return 'X'};
+  function csRow(r){r=r.concat(Array(30).fill('')).slice(0,30);const m=String(r[2]).match(/-(\w{3})-/)||String(r[0]).match(/-(\w{3})-/)||String(r[0]).match(/^(\d{1,2})\/(\d{1,2})\//);
+    const mo=m?(MONE[m[1]]||+m[2]||null):null;if(!mo)return null;const v2=[18,19,20,21,22,23,25].some(i=>String(r[i]).trim());
+    if(v2){const ok=String(r[24]).trim();return [mo,2,[18,19,20,21,22,23].map(i=>csN(r[i])),csN(r[25]),!ok||/^✅/.test(ok)?'':(/🔴/.test(ok)?'bad':'part'),csCh(r[9]),csC(r[26]),csC(r[27]),csC(r[28])]}
+    const sc=[3,4,5,6,7].map(i=>csN(r[i]));if(sc.every(x=>x==null))return null;return [mo,1,sc,null,'',csCh(r[9]),csC(r[8]),'','']}
+  const csKey=r=>JSON.stringify([r[0],r[1],r[2],r[3]]);
+  function addOnly(old,neu,key){const cnt=new Map();old.forEach(x=>{const k=key(x);cnt.set(k,(cnt.get(k)||0)+1)});const seen=new Map(),add=[];neu.forEach(x=>{const k=key(x),n=(seen.get(k)||0)+1;seen.set(k,n);if(n>(cnt.get(k)||0))add.push(x)});return add}
+  async function cxLoad(){if(CXD.busy)return;CXD.busy=true;try{const g=async p=>{const d=await S.db.doc(p).get();return d.exists?d.data():null};
+    CXD.cfg=await g('cxlog/config');CXD.pr=await g('cxlog/praise');CXD.cp=await g('cxlog/complaint');CXD.cs=await g('audit/_csat/onsite');CXD.at=Date.now()}catch(e){CXD.msg='โหลดข้อมูลไม่สำเร็จ: '+(e&&e.message||e)}CXD.busy=false;if(/^(kcx|kperf)$/.test(S.view))renderKM(S.view);if(S.view==='kpirep'&&typeof renderKrep==='function')renderKrep()}
+  async function cxSync(){const c=CXD.cfg||{};if(!c.csat&&!c.praise&&!c.complaint){CXD.msg='ยังไม่ได้ตั้งค่า Google Sheet';return}
+    CXD.msg='กำลังดึงข้อมูลจาก Google Sheet…';renderKM('kcx');const out=[],now=new Date().toISOString();
+    try{
+      if(c.csat){const R=(await gsheet(c.csat)).slice(1).map(csRow).filter(Boolean);const cur=(await S.db.doc('audit/_csat/onsite').get());const o=cur.exists?cur.data():{rows:[]};const add=addOnly(o.rows||[],R,csKey);
+        if(add.length){const rows=(o.rows||[]).concat(add);await S.db.doc('audit/_csat/onsite').set({...o,rows,n:rows.length,updatedAt:Date.now(),src:o.src||'Google Sheet: ประเมิน Onsite (Responses)'})}out.push('แบบประเมิน +'+add.length)}
+      if(c.praise){const R=(await gsheet(c.praise)).slice(1).filter(r=>dmy(r[1])).map(r=>[dmy(r[1]),String(r[2]).trim(),String(r[3]).trim(),String(r[4]).trim(),String(r[5]).trim(),String(r[6]).trim(),String(r[7]).trim()]);
+        const cur=await S.db.doc('cxlog/praise').get();const o=cur.exists?cur.data():{rows:[]};const add=addOnly(o.rows||[],R,x=>x.join('|'));if(add.length)await S.db.doc('cxlog/praise').set({rows:(o.rows||[]).concat(add),updatedAt:now});out.push('คำชื่นชม +'+add.length)}
+      if(c.complaint){const R=(await gsheet(c.complaint)).slice(1).filter(r=>dmy(r[1])).map(r=>[dmy(r[1]),String(r[2]).trim(),String(r[3]).trim(),String(r[4]).trim(),String(r[5]).trim(),String(r[6]).trim(),String(r[7]).trim(),String(r[8]).trim()]);
+        const cur=await S.db.doc('cxlog/complaint').get();const o=cur.exists?cur.data():{rows:[]};const add=addOnly(o.rows||[],R,x=>x.join('|'));if(add.length)await S.db.doc('cxlog/complaint').set({rows:(o.rows||[]).concat(add),updatedAt:now});out.push('ข้อร้องเรียน +'+add.length)}
+      await S.db.doc('cxlog/config').set({...c,syncedAt:now});CXD.msg='ดึงข้อมูลแล้ว: '+out.join(' · ')+' (ข้อมูลเดิมไม่ถูกลบ)'}
+    catch(e){CXD.msg='ดึงข้อมูลไม่สำเร็จ: '+(e&&e.message||e)}
+    CXD.at=0;await cxLoad()}
+  window.cxSync=cxSync;window.CXD=CXD;window.cxLoad=cxLoad;
+  const csOv=r=>r[3]!=null?r[3]:(()=>{const a=(r[2]||[]).filter(x=>typeof x==='number');return a.length?a.reduce((p,c)=>p+c,0)/a.length:null})();
+  window.cxCsatMonth=(Y,m)=>{const rows=(CXD.cs&&CXD.cs.rows)||[];if(String(Y)!=='2026')return null;const v=rows.filter(r=>m<0||r[0]===m+1).map(csOv).filter(x=>x!=null);return v.length?{csS:v.reduce((a,b)=>a+b,0),csN:v.length}:null};
   let CALL=null,callBusy=false;
   async function loadCall(){if(callBusy||CALL)return;callBusy=true;try{const d=await S.db.doc('callperf/main').get();CALL=d.exists?d.data():{rows:[],files:[]}}catch(e){CALL={rows:[],files:[]}}callBusy=false;renderKM('kperf')}
   function perf(){
@@ -8419,6 +8467,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     root.innerHTML=v==='kteam'?teamKPI():v==='kcx'?cx():perf();
     root.querySelectorAll('[data-kmm]').forEach(b=>b.onclick=()=>{const [y,m]=ym().split('-').map(Number);const d=new Date(y,m-1+(+b.dataset.kmm),1);st.month=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderKM(v)});
     const mi=root.querySelector('#km-month');if(mi)mi.onchange=()=>{if(mi.value){st.month=mi.value;renderKM(v)}};
+    const sy=root.querySelector('#cx-sync');if(sy)sy.onclick=()=>cxSync();
     const fi=root.querySelector('#kp-call');if(fi)fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)importCall(f)};
   }
   window.renderKM=renderKM;
