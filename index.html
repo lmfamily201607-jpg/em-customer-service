@@ -8442,49 +8442,117 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const inR=d=>{d=String(d).slice(0,10);return d>=f&&d<=t},inP=d=>{d=String(d).slice(0,10);return d>=pf&&d<=pt};
     const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],mth=x=>TM[+x.slice(5,7)-1]+' '+(+x.slice(0,4)+543);const lab=(f.slice(0,7)===t.slice(0,7)?mth(f):mth(f)+' – '+mth(t))+' ('+f.slice(8)+'/'+f.slice(5,7)+' – '+t.slice(8)+'/'+t.slice(5,7)+')';
     const mOpts=[...Array(12).keys()].map(k=>{const d=new Date(T.getFullYear(),T.getMonth()-k,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')});
-    const hdr='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'+RG.map(([k,l])=>'<button type="button" data-k5rg="'+k+'" style="padding:6px 12px;border-radius:999px;'+(k===st.rg?'background:#0f9145;color:#fff;border-color:#0f9145':'')+'">'+l+'</button>').join('')+'<select id="k5-month" style="width:auto;padding:6px 10px;border-radius:999px'+(st.rg[0]==='M'?';background:#0f9145;color:#fff':'')+'"><option value="">เลือกเดือน…</option>'+mOpts.map(m=>'<option value="'+m+'"'+(st.rg==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</select><b style="margin-left:8px">ช่วงที่แสดง: '+lab+'</b></div>';
+    const hdr='<div class="kbar">'+RG.map(([k,l])=>'<button type="button" data-k5rg="'+k+'" class="'+(k===st.rg?'on':'')+'">'+l+'</button>').join('')+'<select id="k5-month" class="'+(st.rg[0]==='M'?'on':'')+'"><option value="">📅 เลือกเดือน</option>'+mOpts.map(m=>'<option value="'+m+'"'+(st.rg==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</select><span class="rng">ช่วงที่แสดง: '+lab+'</span></div>';
     return {f,t,pf,pt,inR,inP,lab,hdr};
   }
+  /* ===== KPI UI (สไตล์การ์ดขาว + teal/purple) ===== */
+  const KC={teal:'#14b8a6',tealD:'#0d9488',pur:'#7c6fd6',purD:'#5b4bc4',blue:'#3b82f6',red:'#ef4444',amb:'#f59e0b',gray:'#cbd5e1',grn:'#10b981'};
+  const KPAL=[KC.teal,KC.pur,KC.blue,KC.amb,'#ec4899','#94a3b8','#22c55e','#f97316'];
+  (function(){if(document.getElementById('k5ui-css'))return;const st=document.createElement('style');st.id='k5ui-css';st.textContent=`
+  .k5u{--kc-bg:var(--surface,#fff);--kc-bd:rgba(15,23,42,.07);--kc-mut:#64748b;font-size:14px}
+  .k5u .kbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--kc-bg);border:1px solid var(--kc-bd);border-radius:16px;padding:10px 12px;margin-bottom:16px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+  .k5u .kbar button{border:1px solid var(--kc-bd);background:transparent;border-radius:999px;padding:6px 13px;font-weight:600;color:inherit;cursor:pointer}
+  .k5u .kbar button.on{background:${KC.teal};border-color:${KC.teal};color:#fff}
+  .k5u .kbar select{width:auto;border-radius:999px;padding:6px 12px;border:1px solid var(--kc-bd);font-weight:600}
+  .k5u .kbar select.on{background:${KC.pur};color:#fff;border-color:${KC.pur}}
+  .k5u .kbar .rng{margin-left:auto;font-weight:700;color:${KC.tealD}}
+  .k5u .kgrid{display:grid;gap:16px;margin-bottom:16px}
+  .k5u .g5{grid-template-columns:repeat(5,minmax(0,1fr))}.k5u .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.k5u .g3{grid-template-columns:repeat(3,minmax(0,1fr))}.k5u .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media(max-width:1100px){.k5u .g5{grid-template-columns:repeat(3,1fr)}.k5u .g3,.k5u .g4{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:700px){.k5u .g5,.k5u .g2,.k5u .g3,.k5u .g4{grid-template-columns:1fr}}
+  .k5u .kc{background:var(--kc-bg);border:1px solid var(--kc-bd);border-radius:18px;padding:16px 18px;box-shadow:0 2px 10px rgba(15,23,42,.05);min-width:0}
+  .k5u .kc h3{margin:0 0 10px;font-size:15.5px;font-weight:800;display:flex;align-items:center;gap:10px}
+  .k5u .kc h3 .ico{width:32px;height:32px;border-radius:50%;display:inline-grid;place-items:center;font-size:15px;color:#fff;flex:none}
+  .k5u .kc .sub{color:var(--kc-mut);font-size:12.5px;margin:-6px 0 10px}
+  .k5u .kt{position:relative;overflow:hidden}
+  .k5u .kt .l{font-size:12.5px;font-weight:700;color:var(--kc-mut);display:flex;align-items:center;gap:8px}
+  .k5u .kt .l .ico{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-size:13px}
+  .k5u .kt .v{font-size:28px;font-weight:800;margin:8px 0 2px;line-height:1.1;letter-spacing:-.5px}
+  .k5u .kt .d{font-size:12px;font-weight:700}.k5u .up{color:${KC.grn}}.k5u .dn{color:${KC.red}}.k5u .nt{color:var(--kc-mut)}
+  .k5u .kt svg{position:absolute;right:14px;top:50px;opacity:.9}
+  .k5u .pc .mini{grid-template-columns:1fr 1fr}.k5u .mini.m5{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:900px){.k5u .mini.m5{grid-template-columns:repeat(3,1fr)}}
+  .k5u .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:12px}
+  .k5u .mini div{background:rgba(20,184,166,.07);border-radius:12px;padding:9px 11px}.k5u .mini b{display:block;font-size:18px}.k5u .mini span{font-size:11.5px;color:var(--kc-mut);font-weight:600}
+  .k5u .lg{display:flex;flex-direction:column;gap:6px;font-size:13px}.k5u .lg div{display:flex;align-items:center;gap:8px}.k5u .lg i{width:10px;height:10px;border-radius:3px;flex:none}.k5u .lg b{margin-left:auto}
+  .k5u .hb{display:grid;grid-template-columns:minmax(90px,38%) 1fr 48px;gap:8px;align-items:center;margin:6px 0;font-size:13px}.k5u .hb .tr{background:rgba(100,116,139,.12);border-radius:6px;height:12px;overflow:hidden}.k5u .hb .tr i{display:block;height:100%;border-radius:6px}.k5u .hb b{text-align:right}
+  .k5u table.kx{width:100%;border-collapse:collapse;font-size:13px}.k5u table.kx th{font-size:11.5px;color:var(--kc-mut);text-align:right;padding:8px;font-weight:700;border-bottom:1px solid var(--kc-bd);white-space:nowrap}.k5u table.kx th:first-child,.k5u table.kx td:first-child{text-align:left}.k5u table.kx td{padding:8px;text-align:right;border-bottom:1px solid var(--kc-bd)}
+  .k5u table.kx tr.sel td{background:rgba(124,111,214,.09)}.k5u .tw{overflow-x:auto}
+  .k5u .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
+  .k5u .av{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:800;flex:none}
+  .k5u .pc{cursor:pointer;transition:transform .12s}.k5u .pc:hover{transform:translateY(-2px)}.k5u .pc.on{outline:2px solid ${KC.pur}}
+  .k5u .empty{color:var(--kc-mut);font-size:13px;padding:18px 0;text-align:center}
+  .k5u .foot{color:var(--kc-mut);font-size:12px;margin-top:4px}
+  `;document.head.appendChild(st)})();
+  const kSpark=(v,col,w=70,h=26)=>{v=v.map(x=>x||0);if(v.length<2)return '';const mx=Math.max(1,...v),mn=Math.min(...v);const X=i=>2+(w-4)*i/(v.length-1),Y=a=>h-3-(h-6)*(a-mn)/Math.max(1e-9,mx-mn);const p=v.map((a,i)=>X(i).toFixed(1)+','+Y(a).toFixed(1)).join(' ');return '<svg width="'+w+'" height="'+h+'"><polyline fill="none" stroke="'+col+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="'+p+'"/></svg>'};
+  function kBars(labels,series,opt){opt=opt||{};const W=620,H=opt.h||200,pl=38,pb=24,pt=10,n=labels.length;if(!n)return '<div class="empty">ไม่มีข้อมูล</div>';const mx=Math.max(1,...series.flatMap(s=>s.v.map(x=>x||0)));const top=Math.ceil(mx*1.1);const gw=(W-pl-8)/n,bw=Math.max(3,Math.min(26,gw*0.8/series.length));
+    let o='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">';for(let g=0;g<=4;g++){const y=pt+(H-pt-pb)*(1-g/4);o+='<line x1="'+pl+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="rgba(100,116,139,.15)"/><text x="'+(pl-5)+'" y="'+(y+4)+'" font-size="10" fill="#94a3b8" text-anchor="end">'+Math.round(top*g/4).toLocaleString('th-TH')+'</text>'}
+    const step=Math.ceil(n/12);labels.forEach((l,i)=>{const cx=pl+gw*i+gw/2;series.forEach((s,k)=>{const v=s.v[i]||0,bh=(H-pt-pb)*v/top,x=cx-bw*series.length/2+bw*k;o+='<rect x="'+x.toFixed(1)+'" y="'+(H-pb-bh).toFixed(1)+'" width="'+(bw-1.5).toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="3" fill="'+s.c+'"><title>'+l+' · '+s.n+' '+v.toLocaleString('th-TH')+'</title></rect>'});if(i%step===0)o+='<text x="'+cx+'" y="'+(H-6)+'" font-size="10" fill="#94a3b8" text-anchor="middle">'+l+'</text>'});
+    return o+'</svg>'+(series.length>1?'<div style="display:flex;gap:14px;justify-content:center;font-size:12px;margin-top:4px">'+series.map(s=>'<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+s.c+';margin-right:5px"></i>'+s.n+'</span>').join('')+'</div>':'')}
+  function kLine(labels,series,opt){opt=opt||{};const W=620,H=opt.h||170,pl=38,pb=24,pt=10,n=labels.length;if(n<2)return kBars(labels,series,opt);const mx=Math.max(1,...series.flatMap(s=>s.v.map(x=>x||0)));const top=Math.ceil(mx*1.15);const X=i=>pl+(W-pl-10)*i/(n-1),Y=v=>pt+(H-pt-pb)*(1-(v||0)/top);
+    let o='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto"><defs>'+series.map((s,k)=>'<linearGradient id="kg'+k+s.c.slice(1)+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+s.c+'" stop-opacity=".25"/><stop offset="1" stop-color="'+s.c+'" stop-opacity="0"/></linearGradient>').join('')+'</defs>';
+    for(let g=0;g<=4;g++){const y=pt+(H-pt-pb)*(1-g/4);o+='<line x1="'+pl+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="rgba(100,116,139,.15)"/><text x="'+(pl-5)+'" y="'+(y+4)+'" font-size="10" fill="#94a3b8" text-anchor="end">'+Math.round(top*g/4).toLocaleString('th-TH')+'</text>'}
+    const step=Math.ceil(n/12);labels.forEach((l,i)=>{if(i%step===0)o+='<text x="'+X(i)+'" y="'+(H-6)+'" font-size="10" fill="#94a3b8" text-anchor="middle">'+l+'</text>'});
+    series.forEach((s,k)=>{const p=s.v.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' L');o+='<path d="M'+p+' L'+X(n-1)+','+Y(0)+' L'+X(0)+','+Y(0)+'Z" fill="url(#kg'+k+s.c.slice(1)+')"/><path d="M'+p+'" fill="none" stroke="'+s.c+'" stroke-width="2.4" stroke-linejoin="round"/>'});
+    return o+'</svg>'+(series.length>1?'<div style="display:flex;gap:14px;justify-content:center;font-size:12px;margin-top:4px">'+series.map(s=>'<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+s.c+';margin-right:5px"></i>'+s.n+'</span>').join('')+'</div>':'')}
+  function kDonut(parts,center,sub){const tot=parts.reduce((a,p)=>a+p.v,0);if(!tot)return '<div class="empty">ไม่มีข้อมูล</div>';const R=58,C=2*Math.PI*R;let off=0,o='<div style="display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center"><svg viewBox="0 0 150 150" style="width:150px;height:150px"><g transform="rotate(-90 75 75)"><circle cx="75" cy="75" r="'+R+'" fill="none" stroke="rgba(100,116,139,.12)" stroke-width="22"/>';
+    parts.forEach(p=>{const len=C*p.v/tot;o+='<circle cx="75" cy="75" r="'+R+'" fill="none" stroke="'+p.c+'" stroke-width="22" stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'"><title>'+p.l+' '+p.v+'</title></circle>';off+=len});
+    o+='</g><text x="75" y="72" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor">'+center+'</text><text x="75" y="92" text-anchor="middle" font-size="11" fill="#94a3b8">'+(sub||'')+'</text></svg><div class="lg">'+parts.map(p=>'<div><i style="background:'+p.c+'"></i>'+esc(p.l)+'<b>'+n0(p.v)+' <span style="color:#94a3b8;font-weight:600">'+Math.round(p.v/tot*100)+'%</span></b></div>').join('')+'</div></div>';return o}
+  const kHB=(items,col)=>{const mx=Math.max(1,...items.map(x=>x[1]));return items.map(([l,v],i)=>'<div class="hb"><span title="'+esc(l)+'" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(l)+'</span><div class="tr"><i style="width:'+(v/mx*100).toFixed(0)+'%;background:'+(col||KPAL[i%KPAL.length])+'"></i></div><b>'+n0(v)+'</b></div>').join('')};
+  const kDelta=(a,b,lowGood)=>{if(!b)return '<span class="d nt">ไม่มีข้อมูลช่วงก่อน</span>';const p=(a-b)/b*100,good=lowGood?p<=0:p>=0;return '<span class="d '+(good?'up':'dn')+'">'+(p>=0?'▲ ':'▼ ')+Math.abs(p).toFixed(1)+'%</span> <span class="d nt">vs ช่วงก่อน</span>'};
+  const kTile=(ico,col,l,v,d,sp)=>'<div class="kc kt"><div class="l"><span class="ico" style="background:'+col+'">'+ico+'</span>'+l+'</div><div class="v">'+v+'</div>'+(d||'')+(sp||'')+'</div>';
+  const kCard=(ico,col,title,inner,sub,extra)=>'<div class="kc"><h3><span class="ico" style="background:'+col+'">'+ico+'</span>'+title+(extra?'<span style="margin-left:auto;font-weight:600;font-size:12px">'+extra+'</span>':'')+'</h3>'+(sub?'<div class="sub">'+sub+'</div>':'')+inner+'</div>';
+  function kBuckets(f,t){const a=new Date(f+'T00:00:00'),b=new Date(t+'T00:00:00'),days=Math.round((b-a)/864e5)+1;const out=[];if(days<=45){for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');out.push({k,l:d.getDate()+'/'+(d.getMonth()+1),m:x=>String(x).slice(0,10)===k})}}else{const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];for(let d=new Date(a.getFullYear(),a.getMonth(),1);d<=b;d.setMonth(d.getMonth()+1)){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');out.push({k,l:TM[d.getMonth()],m:x=>String(x).slice(0,7)===k})}}return out}
   function k5(){
     if(!CXD.at&&!CXD.busy)cxLoad();if(!CALL)loadCall();if(!ZT.at&&!ZT.busy)ztLoad();
     const c=CXD.cfg||{};if(CXD.at&&(c.syncedAt==null||Date.now()-new Date(c.syncedAt)>3600e3)&&!CXD.auto&&(c.praise||c.complaint)){CXD.auto=true;setTimeout(cxSync,50)}
-    const R0=rng(),{f,t,pf,pt,inR,inP,lab}=R0;
-    const Kr=(typeof K!=='undefined'&&K.rows||[]).filter(r=>inR(r.date)),A=kpiAgg(Kr),lastD=Kr.filter(r=>r.assigned>0).map(r=>String(r.date)).sort().pop();
-    const R=(CALL&&CALL.rows||[]).filter(r=>inR(r.date)),ans=R.filter(r=>r.ans),talk=ans.filter(r=>r.sec>0);
+    const R0=rng(),{f,t,inR,inP}=R0,B=kBuckets(f,t);
+    const Kall=(typeof K!=='undefined'&&K.rows||[]),Kr=Kall.filter(r=>inR(r.date)),Kp=Kall.filter(r=>inP(r.date)),A=kpiAgg(Kr),Ap=kpiAgg(Kp),lastD=Kr.filter(r=>r.assigned>0).map(r=>String(r.date)).sort().pop();
+    const CR=(CALL&&CALL.rows)||[],R=CR.filter(r=>inR(r.date)),Rp=CR.filter(r=>inP(r.date)),ans=R.filter(r=>r.ans),talk=ans.filter(r=>r.sec>0);
     const PR=(CXD.pr&&CXD.pr.rows)||[],CP=(CXD.cp&&CXD.cp.rows)||[],prM=PR.filter(r=>inR(r[0])),cpM=CP.filter(r=>inR(r[0])),prP=PR.filter(r=>inP(r[0])).length,cpP=CP.filter(r=>inP(r[0])).length;
-    const C=(S.all||[]).filter(x=>inR(isoDate(x.contactAt))),cat={},ztag={};let over3=0,zDays=0;
-    Object.entries((ZT.d&&ZT.d.d)||{}).forEach(([d,o])=>{if(!inR(d))return;zDays++;Object.entries(o).forEach(([k,n])=>{if(k==='>3นาที'){over3+=n;return}if(/^(messenger_ads|post_comment|ad_id\.|Online Customer)/.test(k))return;ztag[k]=(ztag[k]||0)+n})});
-    const useZ=Object.keys(ztag).length>0;if(!useZ)C.forEach(t=>{const k=String(t.category||'ไม่ระบุ').trim();cat[k]=(cat[k]||0)+1});const top=Object.entries(useZ?ztag:cat).sort((a,b)=>b[1]-a[1]);const topN=top.reduce((a,b)=>a+b[1],0);
+    const TD=(ZT.d&&ZT.d.d)||{},tagOf=(test)=>{const o={};let over3=0;Object.entries(TD).forEach(([d,x])=>{if(!test(d))return;Object.entries(x).forEach(([k,n])=>{if(k==='>3นาที'){over3+=n;return}if(/^(messenger_ads|post_comment|ad_id\.|Online Customer|โอนเงินแล้ว|รอโอนเงิน|รออนุมัติ|รอทำใบเสนอ|ข้อมูลครบ|ไม่มีข้อมูล|เร่งด่วน|ติดตามยอด|ลูกค้าใหม่ไม่พิมพ์|โต$|ชมพู่$)/.test(k))return;o[k]=(o[k]||0)+n})});return {o,over3}};
+    const TG=tagOf(inR),TGp=tagOf(inP),useZ=Object.keys(TG.o).length>0;
+    const C=(S.all||[]).filter(x=>inR(isoDate(x.contactAt))),cat={};if(!useZ)C.forEach(x=>{const k=String(x.category||'ไม่ระบุ').trim();cat[k]=(cat[k]||0)+1});
+    const top=Object.entries(useZ?TG.o:cat).sort((a,b)=>b[1]-a[1]),topN=top.reduce((a,b)=>a+b[1],0),topP=Object.values(TGp.o).reduce((a,b)=>a+b,0);
     const cnt=(L,i)=>{const o={};L.forEach(r=>{const k=r[i]||'ไม่ระบุ';o[k]=(o[k]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
-    const vs=(a,b)=>b?'ช่วงก่อนหน้า '+n0(b)+' ('+(a>=b?'+':'')+((a-b)/b*100).toFixed(0)+'%)':'';
-    let h=R0.hdr;
-    h+=tiles([tile('1. Chat · แชตที่รับ',n0(A.assigned),'ตอบแล้ว '+p1(A.replyRate)+(lastD&&lastD<t?' · ข้อมูลถึง '+lastD.slice(8)+'/'+lastD.slice(5,7):''),'#0f9145'),
-      tile('2. Call · สายเข้า',R.length?n0(R.length):'-',R.length?'รับได้ '+p1(ans.length/R.length*100):'ยังไม่มีข้อมูล','#1f4e8c'),
-      tile('3. ข้อร้องเรียน',n0(cpM.length),vs(cpM.length,cpP),'#c0392b'),tile('4. คำชื่นชม',n0(prM.length),vs(prM.length,prP),'#0f9145'),
-      tile('5. หัวข้อถามบ่อย',top.length?esc(top[0][0]):'-',top.length?n0(top[0][1])+' จาก '+n0(topN)+(useZ?' (แท็ก Zaapi)':' เคส'):'','#8e44ad')]);
-    const P={};Kr.forEach(r=>{(P[r.agent]=P[r.agent]||[]).push(r)});const z=(window.__zpSnap)||null;
-    h+=box('1. Chat Performance (Zaapi)','<div class="meta" style="margin-bottom:8px">แชตที่รับ '+n0(A.assigned)+' · ตอบแล้ว '+n0(A.replied)+' ('+p1(A.replyRate)+') · ปิดแล้ว '+n0(A.closed)+' · เวลาตอบเฉลี่ย '+minTxt(A.replySec)+(zDays?' · ตอบเกิน 3 นาที (แท็ก Zaapi) '+n0(over3)+' แชต':'')+'</div>'+
-      tbl(['พนักงาน','แชตที่รับ','ตอบแล้ว','% ตอบ','ปิดแล้ว','เวลาตอบเฉลี่ย'],Object.entries(P).map(([a,rs])=>[a,kpiAgg(rs)]).filter(([a,o])=>o.assigned).sort((x,y)=>y[1].assigned-x[1].assigned).map(([a,o])=>[esc(a),n0(o.assigned),n0(o.replied),p1(o.replyRate),n0(o.closed),minTxt(o.replySec)])));
-    h+=box('2. Call Performance',(R.length?tiles([tile('สายเข้า',n0(R.length),''),tile('รับสาย',n0(ans.length),p1(ans.length/R.length*100),'#0f9145'),tile('ไม่ได้รับ',n0(R.length-ans.length),'','#c0392b'),tile('สนทนาเฉลี่ย',minTxt(talk.length?talk.reduce((a,r)=>a+r.sec,0)/talk.length:null),'')]):'<p class="meta">ยังไม่มีข้อมูลการโทรในช่วงนี้ · นำเข้าไฟล์ Excel จากระบบโทรศัพท์ (วันที่/เวลา, สถานะ Answered/Missed, ระยะเวลา, เจ้าหน้าที่)</p>'),'<label style="display:flex;gap:6px;align-items:center"><span class="meta">นำเข้าไฟล์โทรศัพท์</span><input type="file" id="kp-call" accept=".xlsx,.xls,.csv"></label>')+'<div id="kp-msg" class="meta" style="margin:-8px 0 12px"></div>';
-    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px">'+
-      box('3. Customer Complaint · '+n0(cpM.length)+' เรื่อง',cpM.length?bars(cnt(cpM,4).slice(0,8),'#c0392b')+'<div class="meta" style="margin-top:6px">ความรุนแรง: '+cnt(cpM,6).map(([k,v])=>esc(k)+' '+v).join(' · ')+'</div>':'<p class="meta">ไม่มีข้อร้องเรียนในช่วงนี้</p>')+
-      box('4. Customer Compliment · '+n0(prM.length)+' ข้อความ',prM.length?bars(cnt(prM,4).slice(0,8)):'<p class="meta">ไม่มีข้อมูลในช่วงนี้</p>')+'</div>';
-    h+=box('5. Customer Inquiry · หัวข้อที่ลูกค้าสอบถามบ่อย'+(useZ?' (แท็ก Zaapi)':' (เคสในแอป)'),top.length?bars(top.slice(0,10),'#8e44ad'):'<p class="meta">ไม่มีข้อมูลในช่วงนี้</p>');
-    h+='<p class="meta">Chat: Zaapi Analytics รายคนรายวัน · Call: ไฟล์จากระบบโทรศัพท์ · ร้องเรียน/ชื่นชม: Log จากแชท Zaapi (Google Sheet ดึงอัตโนมัติ) '+(c.syncedAt?'ดึงล่าสุด '+fmt(c.syncedAt):'')+' · หัวข้อถามบ่อย: แท็กลูกค้าใน Zaapi'+(ZT.d&&ZT.d.updatedAt?' (ดึงล่าสุด '+fmt(ZT.d.updatedAt)+')':'')+'</p>';
+    const serK=B.map(b=>kpiAgg(Kr.filter(r=>b.m(r.date))));
+    let h='<div class="k5u">'+R0.hdr;
+    h+='<div class="kgrid g5">'+
+      kTile('💬',KC.teal,'Chat · แชตที่รับ',n0(A.assigned),kDelta(A.assigned,Ap.assigned),kSpark(serK.map(x=>x.assigned),KC.teal))+
+      kTile('📞',KC.blue,'Call · สายเข้า',R.length?n0(R.length):'–',R.length?kDelta(R.length,Rp.length):'<span class="d nt">ยังไม่มีข้อมูลการโทร</span>')+
+      kTile('⚠️',KC.red,'ข้อร้องเรียน',n0(cpM.length),kDelta(cpM.length,cpP,true),kSpark(B.map(b=>cpM.filter(r=>b.m(r[0])).length),KC.red))+
+      kTile('💚',KC.pur,'คำชื่นชม',n0(prM.length),kDelta(prM.length,prP),kSpark(B.map(b=>prM.filter(r=>b.m(r[0])).length),KC.pur))+
+      kTile('🔎',KC.amb,'ลูกค้าสอบถาม',n0(topN),useZ?kDelta(topN,topP):'<span class="d nt">จากเคสในแอป</span>',kSpark(B.map(b=>Object.entries(TD).filter(([d])=>b.m(d)).reduce((a,[d,x])=>a+Object.entries(x).filter(([k])=>TG.o[k]!=null).reduce((s,[,n])=>s+n,0),0)),KC.amb))+'</div>';
+    // 1 Chat
+    const P={};Kr.forEach(r=>{(P[r.agent]=P[r.agent]||[]).push(r)});const PL=Object.entries(P).map(([a,rs])=>[a,kpiAgg(rs)]).filter(([,o])=>o.assigned).sort((x,y)=>y[1].assigned-x[1].assigned);
+    h+='<div class="kgrid g2">'+kCard('💬',KC.teal,'1. Chat Performance',
+      '<div class="mini m5"><div><span>แชตที่รับ</span><b>'+n0(A.assigned)+'</b></div><div><span>ตอบแล้ว</span><b>'+p1(A.replyRate)+'</b></div><div><span>ปิดแล้ว</span><b>'+n0(A.closed)+'</b></div><div><span>เวลาตอบเฉลี่ย</span><b>'+minTxt(A.replySec)+'</b></div><div><span>ตอบเกิน 3 นาที</span><b>'+n0(TG.over3)+'</b></div></div>'+
+      kBars(B.map(b=>b.l),[{n:'แชตที่รับ',c:KC.teal,v:serK.map(x=>x.assigned)},{n:'ตอบแล้ว',c:KC.pur,v:serK.map(x=>x.replied)}]),'Zaapi · '+(lastD?'ข้อมูลถึง '+lastD.slice(8)+'/'+lastD.slice(5,7):'ยังไม่มีข้อมูล'))+
+      kCard('👥',KC.pur,'แชตแยกตามพนักงาน',PL.length?kDonut(PL.slice(0,7).map(([a,o],i)=>({l:a,v:o.assigned,c:KPAL[i%KPAL.length]})),n0(A.assigned),'แชตทั้งหมด'):'<div class="empty">ไม่มีข้อมูล</div>','ดูรายละเอียดที่เมนู KPI รายบุคคล')+'</div>';
+    // 2 Call + 5 Inquiry
+    h+='<div class="kgrid g2">'+kCard('📞',KC.blue,'2. Call Performance',(R.length?kDonut([{l:'รับสาย',v:ans.length,c:KC.teal},{l:'ไม่ได้รับ',v:R.length-ans.length,c:KC.red}],p1(ans.length/R.length*100),'อัตรารับสาย')+'<div class="mini" style="margin-top:12px"><div><span>สายเข้า</span><b>'+n0(R.length)+'</b></div><div><span>สนทนาเฉลี่ย</span><b>'+minTxt(talk.length?talk.reduce((a,r)=>a+r.sec,0)/talk.length:null)+'</b></div></div>':'<div class="empty">ยังไม่มีข้อมูลการโทรในช่วงนี้<br>นำเข้าไฟล์ Excel จากระบบโทรศัพท์ (วันที่/เวลา, สถานะ, ระยะเวลา, เจ้าหน้าที่)</div>')+'<div id="kp-msg" class="foot"></div>','สายเข้า · รับสาย · ไม่ได้รับ','<label style="cursor:pointer;color:'+KC.blue+'">⬆ นำเข้าไฟล์<input type="file" id="kp-call" accept=".xlsx,.xls,.csv" hidden></label>')+
+      kCard('🔎',KC.amb,'5. Customer Inquiry',top.length?kDonut(top.slice(0,6).map(([l,v],i)=>({l,v,c:KPAL[i%KPAL.length]})).concat(top.length>6?[{l:'อื่น ๆ',v:top.slice(6).reduce((a,b)=>a+b[1],0),c:KC.gray}]:[]),n0(topN),'ครั้ง'):'<div class="empty">ไม่มีข้อมูล</div>',useZ?'หัวข้อที่ลูกค้าสอบถามบ่อย · แท็กลูกค้าใน Zaapi':'หัวข้อที่ลูกค้าสอบถามบ่อย · เคสในแอป')+'</div>';
+    // 3 Complaint + 4 Compliment
+    const sev=cnt(cpM,6),sevC={'สูง':KC.red,'กลาง':KC.amb,'ต่ำ':KC.teal};
+    h+='<div class="kgrid g2">'+kCard('⚠️',KC.red,'3. Customer Complaint',cpM.length?'<div class="mini">'+sev.map(([k,v])=>'<div style="background:'+(sevC[k]||KC.gray)+'1a"><span>รุนแรง'+esc(k)+'</span><b style="color:'+(sevC[k]||'inherit')+'">'+n0(v)+'</b></div>').join('')+'</div>'+kHB(cnt(cpM,4).slice(0,7),KC.red)+'<div style="margin-top:10px">'+kLine(B.map(b=>b.l),[{n:'ข้อร้องเรียน',c:KC.red,v:B.map(b=>cpM.filter(r=>b.m(r[0])).length)}],{h:130})+'</div>':'<div class="empty">ไม่มีข้อร้องเรียนในช่วงนี้</div>',n0(cpM.length)+' เรื่อง · จากแชต Zaapi')+
+      kCard('💚',KC.pur,'4. Customer Compliment',prM.length?kHB(cnt(prM,4).slice(0,7),KC.pur)+'<div style="margin-top:10px">'+kLine(B.map(b=>b.l),[{n:'คำชื่นชม',c:KC.pur,v:B.map(b=>prM.filter(r=>b.m(r[0])).length)}],{h:130})+'</div>':'<div class="empty">ไม่มีคำชื่นชมในช่วงนี้</div>',n0(prM.length)+' ข้อความ · จากแชต Zaapi')+'</div>';
+    h+='<div class="foot">Chat และหัวข้อสอบถาม: Zaapi Analytics'+(ZT.d&&ZT.d.updatedAt?' (แท็กดึงล่าสุด '+fmt(ZT.d.updatedAt)+')':'')+' · ร้องเรียน/ชื่นชม: Log จากแชต Zaapi '+(c.syncedAt?'(ดึงล่าสุด '+fmt(c.syncedAt)+')':'')+' · Call: ไฟล์จากระบบโทรศัพท์</div></div>';
     return h;
   }
   function k5p(){
-    const R0=rng(),{inR,lab}=R0;const Kr=(typeof K!=='undefined'&&K.rows||[]).filter(r=>inR(r.date));
-    const P={};Kr.forEach(r=>{(P[r.agent]=P[r.agent]||[]).push(r)});
+    const R0=rng(),{f,t,inR,inP}=R0,B=kBuckets(f,t);const Kall=(typeof K!=='undefined'&&K.rows||[]),Kr=Kall.filter(r=>inR(r.date));
+    const P={},Pp={};Kr.forEach(r=>{(P[r.agent]=P[r.agent]||[]).push(r)});Kall.filter(r=>inP(r.date)).forEach(r=>{(Pp[r.agent]=Pp[r.agent]||[]).push(r)});
     const L=Object.entries(P).map(([a,rs])=>[a,kpiAgg(rs),rs]).filter(([a,o])=>o.assigned||o.messages).sort((x,y)=>y[1].assigned-x[1].assigned);
-    st.who=st.who&&P[st.who]?st.who:(L[0]&&L[0][0])||'';
-    let h=R0.hdr;
-    h+=box('ผลงานรายบุคคล (Zaapi)',tbl(['พนักงาน','วันทำงาน','แชตที่รับ','ตอบแล้ว','% ตอบ','ปิดแล้ว','% ปิด','ข้อความที่ส่ง','เวลาตอบเฉลี่ย','เวลาปิดเฉลี่ย','แชต/วัน'],
-      L.map(([a,o])=>['<a href="#" data-k5who="'+esc(a)+'"'+(a===st.who?' style="font-weight:800"':'')+'>'+esc(a)+'</a>',n0(o.active),n0(o.assigned),n0(o.replied),p1(o.replyRate),n0(o.closed),p1(o.closeRate),n0(o.messages),minTxt(o.replySec),minTxt(o.closeSec),o.perDay==null?'-':o.perDay.toFixed(1)])));
-    if(st.who){const rs=P[st.who].slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-      h+=box('รายวัน · '+esc(st.who),tbl(['วันที่','แชตที่รับ','ตอบแล้ว','ปิดแล้ว','ข้อความที่ส่ง','เวลาตอบ','เวลาปิด'],rs.filter(r=>r.assigned!=null).map(r=>[String(r.date).slice(8)+'/'+String(r.date).slice(5,7),n0(r.assigned),n0(r.replied),n0(r.closed),n0(r.messages),minTxt(r.replySec),minTxt(r.closeSec)])))}
-    h+='<p class="meta">ข้อมูลจาก Zaapi Analytics → ทีม (รายคนรายวัน) · กดชื่อเพื่อดูรายวัน · % ตอบเกิน 100% ได้ เมื่อคนนั้นตอบแชตที่มอบหมายให้คนอื่น</p>';
-    return h;
+    st.who=st.who&&P[st.who]?st.who:(L[0]&&L[0][0])||'';const col=a=>KPAL[Math.abs([...a].reduce((h,c)=>h*31+c.codePointAt(0),7))%KPAL.length];
+    let h='<div class="k5u">'+R0.hdr;
+    if(!L.length)return h+'<div class="kc"><div class="empty">ไม่มีข้อมูลในช่วงนี้</div></div></div>';
+    h+='<div class="kgrid g4">'+L.map(([a,o])=>{const op=Pp[a]?kpiAgg(Pp[a]):{};return '<div class="kc pc'+(a===st.who?' on':'')+'" data-k5who="'+esc(a)+'"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span class="av" style="background:'+col(a)+'">'+esc([...a][0].toUpperCase())+'</span><div><b style="font-size:15px">'+esc(a)+'</b><div class="foot" style="margin:0">ทำงาน '+n0(o.active)+' วัน · '+(o.perDay==null?'-':o.perDay.toFixed(1))+' แชต/วัน</div></div></div>'+
+      '<div class="mini" style="margin:0"><div><span>แชตที่รับ</span><b>'+n0(o.assigned)+'</b>'+(op.assigned?kDelta(o.assigned,op.assigned).replace(' <span class="d nt">vs ช่วงก่อน</span>',''):'')+'</div><div><span>ตอบแล้ว</span><b>'+p1(o.replyRate)+'</b></div><div><span>ปิดแล้ว</span><b>'+p1(o.closeRate)+'</b></div><div><span>เวลาตอบ</span><b style="color:'+(o.replySec!=null&&o.replySec<=180?KC.grn:o.replySec!=null&&o.replySec>1800?KC.red:'inherit')+'">'+minTxt(o.replySec)+'</b></div></div></div>'}).join('')+'</div>';
+    const rs=P[st.who]||[],ser=B.map(b=>kpiAgg(rs.filter(r=>b.m(r.date)))),o=kpiAgg(rs);
+    h+='<div class="kgrid g2">'+kCard('📈',KC.teal,'แนวโน้ม · '+esc(st.who),kBars(B.map(b=>b.l),[{n:'แชตที่รับ',c:KC.teal,v:ser.map(x=>x.assigned)},{n:'ตอบแล้ว',c:KC.pur,v:ser.map(x=>x.replied)},{n:'ปิดแล้ว',c:KC.blue,v:ser.map(x=>x.closed)}]),'ข้อความที่ส่ง '+n0(o.messages)+' · เวลาปิดเฉลี่ย '+minTxt(o.closeSec))+
+      kCard('🏆',KC.pur,'เทียบทุกคน · แชตที่รับ',kHB(L.slice(0,10).map(([a,x])=>[a,x.assigned]),null),'กดการ์ดด้านบนเพื่อเลือกพนักงาน')+'</div>';
+    h+=kCard('📋',KC.blue,'ผลงานทุกคน','<div class="tw"><table class="kx"><thead><tr><th>พนักงาน</th><th>วันทำงาน</th><th>แชตที่รับ</th><th>ตอบแล้ว</th><th>% ตอบ</th><th>ปิดแล้ว</th><th>% ปิด</th><th>ข้อความที่ส่ง</th><th>เวลาตอบ</th><th>เวลาปิด</th></tr></thead><tbody>'+
+      L.map(([a,x])=>'<tr class="'+(a===st.who?'sel':'')+'" data-k5who="'+esc(a)+'" style="cursor:pointer"><td><span class="av" style="width:24px;height:24px;font-size:11px;margin-right:6px;background:'+col(a)+'">'+esc([...a][0].toUpperCase())+'</span>'+esc(a)+'</td><td>'+n0(x.active)+'</td><td>'+n0(x.assigned)+'</td><td>'+n0(x.replied)+'</td><td>'+p1(x.replyRate)+'</td><td>'+n0(x.closed)+'</td><td>'+p1(x.closeRate)+'</td><td>'+n0(x.messages)+'</td><td>'+minTxt(x.replySec)+'</td><td>'+minTxt(x.closeSec)+'</td></tr>').join('')+'</tbody></table></div>','ข้อมูลจาก Zaapi Analytics → ทีม · % ตอบเกิน 100% ได้ เมื่อตอบแชตที่มอบหมายให้คนอื่น');
+    return h+'</div>';
   }
   function perf(){
     const m=ym(),mo=+m.slice(5)-1;
