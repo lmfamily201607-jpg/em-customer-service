@@ -1327,7 +1327,7 @@ a{transition:color .12s}
 #v-users .u-card .u-c1{word-break:normal!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.84rem}#v-users .u-card .u-c1>*{flex:none}
 #v-users .u-card .u-c6{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}#v-users .u-card>.u-head>[data-u-more]{grid-column:6;justify-self:end;margin-top:-6px}
 #v-users .u-card{padding:7px 0!important}
-.u-addrow{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:10px;align-items:end}.u-addrow .f{margin:0}.u-addrow input,.u-addrow select{width:100%}@media(max-width:760px){.u-addrow{grid-template-columns:1fr}}
+.u-addrow{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:10px;align-items:end}.u-addrow .f{margin:0}.u-addrow>:not(.f):not(#u-add-btn){display:none!important}.u-addrow input,.u-addrow select{width:100%}@media(max-width:760px){.u-addrow{grid-template-columns:1fr}}
 #v-users:not(.rp-show) #rp-box{display:none!important}#v-users:not(.u-showall) .u-card.u-unreg{display:none}
 .u-more-row{padding:10px 0;font-size:.85rem}
 #u-list{background:#fff;border:1px solid var(--line,#e2e8e4);border-radius:14px;padding:4px 14px;margin-bottom:14px;overflow-x:auto}
@@ -6455,7 +6455,7 @@ function uNewData(){const P=window.RP?window.RP.items():[];const it=P.find(x=>x.
   if(!it)return {...PRESET.callcenter,role:'callcenter',nick,updatedAt:now,updatedBy:S.uid};
   return {role:window.RP.roleOfPreset(it),menus:[...(it.menus||[])],edit:it.edit,del:it.del,exp:!!it.exp,preset:it.name,nick,updatedAt:now,updatedBy:S.uid}}
 function uAddUi(){const sel=$('#u-role-new'),P=window.RP?window.RP.items():[];if(sel&&P.length&&sel.options.length!==P.length){const cur=sel.value;sel.innerHTML=P.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');const cc=P.find(x=>/call/i.test(x.name));sel.value=cur&&P.some(x=>x.id===cur)?cur:(cc?cc.id:P[0].id)}
-  const lg=$('#u-legend');if(lg&&P.length){const h=P.map(x=>'<b>'+esc(x.name)+'</b>: '+(x.menus||[]).slice(0,5).map(v=>esc(VIEW_NAME(v))).join(' · ')+((x.menus||[]).length>5?' และอีก '+((x.menus||[]).length-5)+' เมนู':'')+' · แก้ไข'+esc(RIGHTS[x.edit]||'')).join('<br>')+'<br><span class="meta">เปลี่ยนสิทธิ์รายคน: เลือกในช่อง "สิทธิ์" ของคนนั้นในตารางด้านล่าง · ปรับเมนูละเอียดได้ที่ "ตั้งเมนูเอง ›"</span>';if(lg.dataset.h!==h){lg.dataset.h=h;lg.innerHTML=h}}}
+  const DESC={'ผู้ดูแล':'ทุกอย่าง + นำเข้าไฟล์ ลบข้อมูล จัดการผู้ใช้','Callcenter':'รับเรื่อง แก้ไขเคส รายงาน','Admin Service':'งานบริการ Dealer ค่าแรง ติดตามงาน (แก้/ลบเฉพาะเคสตัวเอง)','ช่างวิเคราะห์':'ค้นหาประวัติ วิเคราะห์อาการเสีย ราคาอะไหล่ ประกัน (ไม่รับเรื่อง)','SHOWROOM':'ดูข้อมูลสินค้า ประกัน ราคาอะไหล่ ค่าแรง (แก้ไขไม่ได้)','ฝ่ายขาย':'ดูข้อมูลสินค้า ข้อร้องเรียน ราคาอะไหล่ ตัวแทนจำหน่าย (แก้ไขไม่ได้)'};const lg=$('#u-legend');if(lg&&P.length){const h=P.map(x=>'<b>'+esc(x.name)+'</b>: '+esc(DESC[x.name]||((x.menus||[]).length+' เมนู · แก้ไข'+(RIGHTS[x.edit]||'')))).join('<br>')+'<br><span class="meta">เปลี่ยนสิทธิ์รายคน: เลือกในช่อง "สิทธิ์" ของคนนั้นในตารางด้านล่าง · ปรับเมนูละเอียดได้ที่ "ตั้งเมนูเอง ›"</span>';if(lg.dataset.h!==h){lg.dataset.h=h;lg.innerHTML=h}}}
 setInterval(()=>{if(S.view==='users')uAddUi()},1000);
 $('#u-add-btn').onclick=async()=>{clearTimeout(uSearchT);const q=$('#u-q').value.trim().toLowerCase();
   if(!q||!S.user){uRender();return}
