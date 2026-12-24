@@ -8555,11 +8555,11 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],mth=x=>TM[+x.slice(5,7)-1]+' '+(+x.slice(0,4)+543);
     const prevM=ym(new Date(T.getFullYear(),T.getMonth()-1,1));
     const RG=[['d1','1 วัน'],['d3','3 วัน'],['d7','7 วัน'],['d14','14 วัน']];
-    if(!st.rg||!/^(d1|d3|d7|d14|M\d{4}-\d\d)$/.test(st.rg))st.rg='M'+ym(T);const N=+st.rg.slice(1)||1;let f,t,pf,pt;
-    const curLab0=()=>{const c=RG.find(x=>x[0]===st.rg);return c?(c[0][0]==='M'?mth(c[0].slice(1)+'-01'):c[1]):(st.rg[0]==='M'?mth(st.rg.slice(1)+'-01'):'')};
+    if(!st.rg||!/^(d1|d3|d7|d14|M\d{4}-\d\d(~\d{4}-\d\d)?)$/.test(st.rg))st.rg='M'+ym(T);const mA=st.rg[0]==='M'?st.rg.slice(1,8):'',mB=st.rg[0]==='M'?(st.rg.slice(9)||mA):'';const N=+st.rg.slice(1)||1;let f,t,pf,pt;
+    const curLab0=()=>{const c=RG.find(x=>x[0]===st.rg);return c?c[1]:(st.rg[0]==='M'?(mA===mB?mth(mA+'-01'):TM[+mA.slice(5)-1]+(mA.slice(0,4)!==mB.slice(0,4)?' '+(+mA.slice(0,4)+543):'')+' – '+mth(mB+'-01')):'')};
     if(st.rg==='t0'||st.rg==='y1'){const a=new Date(T);if(st.rg==='y1')a.setDate(a.getDate()-1);const b=new Date(a);b.setDate(b.getDate()-1);f=t=iso(a);pf=pt=iso(b)}
     else if(st.rg==='yr'){f=T.getFullYear()+'-01-01';t=iso(T);pf=(T.getFullYear()-1)+'-01-01';pt=(T.getFullYear()-1)+t.slice(4)}
-    else if(st.rg[0]==='M'){const [yy,mm]=st.rg.slice(1).split('-').map(Number);const a=new Date(yy,mm-1,1),b=new Date(yy,mm,0),c=new Date(yy,mm-2,1),e=new Date(yy,mm-1,0);f=iso(a);t=iso(b>T?T:b);pf=iso(c);pt=iso(e)}
+    else if(st.rg[0]==='M'){const [yy,mm]=mA.split('-').map(Number),[y2,m2]=mB.split('-').map(Number),n=(y2-yy)*12+(m2-mm)+1;const a=new Date(yy,mm-1,1),b=new Date(y2,m2,0),c=new Date(yy,mm-1-n,1),e=new Date(yy,mm-1,0);f=iso(a);t=iso(b>T?T:b);pf=iso(c);pt=iso(e)}
     else if(st.rg[0]==='d'){const a=new Date(T);a.setDate(a.getDate()-N+1);const b=new Date(a);b.setDate(b.getDate()-1);const c=new Date(a);c.setDate(c.getDate()-N);f=iso(a);t=iso(T);pf=iso(c);pt=iso(b)}
     else{const a=new Date(T.getFullYear(),T.getMonth()-N+1,1),c=new Date(T.getFullYear(),T.getMonth()-2*N+1,1),b=new Date(a);b.setDate(0);f=iso(a);t=iso(T);pf=iso(c);pt=iso(b)}
     if(st.cmp&&st.cmp[0]==='M'){const [cy,cm]=st.cmp.slice(1).split('-').map(Number);const a=new Date(cy,cm-1,1),b=new Date(cy,cm,0);pf=iso(a);pt=iso(b>T?T:b)}
@@ -8569,12 +8569,12 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const cur=RG.find(x=>x[0]===st.rg);const curLab=cur?cur[1]:(st.rg[0]==='M'?mth(st.rg.slice(1)+'-01'):'');
     const sel=(id,col,inner)=>'<select id="'+id+'" style="min-width:190px;background:var(--surface,#fff);color:inherit;border:1.5px solid '+col+';border-radius:12px;padding:8px 12px;font-weight:700">'+inner+'</select>';
     const cmpOn=!!st.cmp;
-    const isM=st.rg[0]==='M',curM=isM?st.rg.slice(1):ym(T),mi=mOpts.indexOf(curM);
+    const isM=st.rg[0]==='M',curM=isM?mA:ym(T),curB=isM?mB:curM,mi=mOpts.indexOf(curM),mj=mOpts.indexOf(curB);
     const segB=(k,l)=>'<button type="button" data-k5rg="'+k+'" style="border:0;border-radius:10px;padding:8px 16px;font-weight:700;cursor:pointer;'+((k===st.rg)||(k==='MON'&&isM)?'background:#fff;color:#0d9488;box-shadow:0 2px 6px rgba(15,23,42,.12)':'background:transparent;color:#475569')+'">'+l+'</button>';
     const stepB=(dir,dis)=>'<button type="button" '+(dis?'disabled ':'')+'data-k5step="'+dir+'" style="width:38px;height:38px;border-radius:12px;border:1.5px solid #e2e8f0;background:var(--surface,#fff);font-weight:800;cursor:'+(dis?'default;opacity:.35':'pointer')+'">'+(dir>0?'‹':'›')+'</button>';
     const hdr='<div class="kbar" style="gap:14px;align-items:center">'+
       '<div style="display:inline-flex;gap:4px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:14px;padding:4px">'+RG.map(([k,l])=>segB(k,l)).join('')+segB('MON','รายเดือน')+'</div>'+
-      (isM?'<div style="display:flex;align-items:center;gap:6px">'+stepB(1,mi>=mOpts.length-1)+sel('k5-rg','#14b8a6',mOpts.map(m=>'<option value="M'+m+'"'+(curM===m?' selected':'')+'>'+mth(m+'-01')+'</option>').join(''))+stepB(-1,mi<=0)+'</div>':'')+
+      (isM?'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+stepB(1,mi>=mOpts.length-1)+sel('k5-rg','#14b8a6',mOpts.map(m=>'<option value="'+m+'"'+(curM===m?' selected':'')+'>'+mth(m+'-01')+'</option>').join(''))+'<span style="font-weight:700;color:#64748b">ถึง</span>'+sel('k5-rg2','#14b8a6',mOpts.filter(m=>m>=curM).map(m=>'<option value="'+m+'"'+(curB===m?' selected':'')+'>'+mth(m+'-01')+'</option>').join(''))+stepB(-1,mj<=0)+'</div>':'')+
       '<span style="font-size:12.5px;color:#64748b;font-weight:600">📅 '+lab+'</span>'+
       '<div style="display:flex;align-items:center;gap:8px;margin-left:auto"><span style="font-size:12.5px;font-weight:700">เปรียบเทียบ</span>'+sel('k5-cmp','#7c6fd6','<option value=""'+(cmpOn?'':' selected')+'>ไม่เปรียบเทียบ</option><option value="prev"'+(st.cmp==='prev'?' selected':'')+'>กับช่วงก่อนหน้า</option><optgroup label="กับเดือน">'+mOpts.map(m=>'<option value="M'+m+'"'+(st.cmp==='M'+m?' selected':'')+'>'+mth(m+'-01')+'</option>').join('')+'</optgroup>')+(cmpOn?'<span style="font-size:12px;color:#7c6fd6">'+plab+'</span>':'')+((st.rg!=='M'+ym(T)||cmpOn)?'<button type="button" id="k5-reset" style="border:1.5px solid #e2e8f0;background:transparent;border-radius:12px;padding:8px 12px;font-weight:700;color:#475569;cursor:pointer">↺ ล้าง</button>':'')+'</div></div>';
     return {f,t,pf,pt,inR,inP,lab,plab,hdr,nameA,nameB,cmpOn};
@@ -8657,7 +8657,18 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   function kBuckets(f,t){const a=new Date(f+'T00:00:00'),b=new Date(t+'T00:00:00'),days=Math.round((b-a)/864e5)+1;const out=[];if(days<=45){for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');out.push({k,l:d.getDate()+'/'+(d.getMonth()+1),m:x=>String(x).slice(0,10)===k})}}else{const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];for(let d=new Date(a.getFullYear(),a.getMonth(),1);d<=b;d.setMonth(d.getMonth()+1)){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');out.push({k,l:TM[d.getMonth()],m:x=>String(x).slice(0,7)===k})}}return out}
   // รวมข้อมูล Zaapi ฝ่ายบริการลูกค้า รายวัน ตามช่วงที่เลือก (ค่ามัธยฐานรายวัน เฉลี่ยถ่วงด้วยจำนวนทิกเก็ต)
   function zAgg(inR,f,t){
-    {const m=f&&f.slice(0,7),M=(ZS.sm||{})[m];if(M&&f.slice(8)==='01'&&t&&t.slice(0,7)===m&&M.to>=t){const heat=(M.heat||[]).map(r=>r.slice());return {tot:M.tot,heat,ch:M.ch||[],days:Math.round((new Date(t+'T00:00:00')-new Date(f+'T00:00:00'))/864e5)+1,monthly:true}}}
+    if(f&&t&&f.slice(8)==='01'){const ms=[];let [y,m]=f.slice(0,7).split('-').map(Number);for(let g=0;g<36;g++){const k=y+'-'+String(m).padStart(2,'0');if(k>t.slice(0,7))break;ms.push(k);m++;if(m>12){m=1;y++}}
+      const SM=ZS.sm||{},last=ms[ms.length-1],endOf=k=>{const [a,b]=k.split('-').map(Number);const d=new Date(a,b,0);return k+'-'+String(d.getDate()).padStart(2,'0')};
+      if(ms.length&&ms.every(k=>SM[k]&&SM[k].tot&&(k===last?SM[k].to>=t:SM[k].to>=endOf(k)))){
+        const days=Math.round((new Date(t+'T00:00:00')-new Date(f+'T00:00:00'))/864e5)+1;
+        if(ms.length===1){const M=SM[ms[0]];return {tot:M.tot,heat:(M.heat||[]).map(r=>r.slice()),ch:M.ch||[],days,monthly:true}}
+        const SUMK=['created','closed','sent','recv','newC','oldC','noReply','once'],MED=['firstS','respS','closeS'],tot={},w={};SUMK.forEach(k=>tot[k]=0);MED.forEach(k=>w[k]=[0,0]);let heat=null;const CH={};
+        ms.forEach(k=>{const M=SM[k],x=M.tot||{};SUMK.forEach(q=>tot[q]+=x[q]||0);MED.forEach(q=>{if(x[q]!=null){w[q][0]+=x[q]*(x.created||1);w[q][1]+=(x.created||1)}});
+          (M.heat||[]).forEach((r,i)=>{if(!heat)heat=(M.heat||[]).map(z=>[z[0],0,0,0,0,0,0,0]);for(let j=1;j<8;j++)heat[i][j]+=+r[j]||0});
+          (M.ch||[]).forEach(c=>{const key=c.n+'|'+(c.p||'');const o=CH[key]=CH[key]||{n:c.n,p:c.p,_w:{}};['created','closed','sent','recv','noReply','once'].forEach(q=>o[q]=(o[q]||0)+(c[q]||0));MED.forEach(q=>{if(c[q]!=null){const a=o._w[q]=o._w[q]||[0,0];a[0]+=c[q]*(c.created||1);a[1]+=(c.created||1)}})})});
+        MED.forEach(q=>tot[q]=w[q][1]?w[q][0]/w[q][1]:null);
+        const ch=Object.values(CH).map(o=>{const r={...o};MED.forEach(q=>{const a=o._w[q];r[q]=a&&a[1]?a[0]/a[1]:null});delete r._w;return r});
+        return {tot,heat:heat||[],ch,days,monthly:true,months:ms.length}}}
     const D=ZS.sd||{},days=Object.keys(D).filter(d=>inR(d)).sort();if(!days.length)return null;
     const SUM=['created','closed','sent','recv','newC','oldC','noReply','once'],tot={},w={firstS:[0,0],respS:[0,0],closeS:[0,0]};SUM.forEach(k=>tot[k]=0);
     const heat=['00:00-03:00','03:00-06:00','06:00-09:00','09:00-12:00','12:00-15:00','15:00-18:00','18:00-21:00','21:00-00:00'].map(l=>[l,0,0,0,0,0,0,0]),CH={};
@@ -8721,7 +8732,7 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
        kHB(cats.slice(0,6),KC.amb,Object.fromEntries(cats.slice(0,6).map(([k])=>[k,drill('ข้อเสนอแนะ · '+k,sg.filter(x=>(x[5]||'ไม่ระบุ')===k).slice().reverse(),sRow)])))+'</div>'+
        '<div style="max-height:300px;overflow:auto">'+sg.slice().reverse().map(sRow).join('')+'</div></div>'
        :'<div class="empty">ไม่มีข้อเสนอแนะในช่วงนี้</div>',n0(sg.length)+' เรื่อง · จาก Log เสียงลูกค้า (แชต Zaapi)')+'</div>'}
-    {const za=zAgg(inR,f,t),nDays=Math.round((new Date(t+'T00:00:00')-new Date(f+'T00:00:00'))/864e5)+1,z=za?{tot:za.tot,heat:za.heat,ch:za.ch,range:(()=>{const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],th=d=>+d.slice(8)+' '+TM[+d.slice(5,7)-1]+' '+String(+d.slice(0,4)+543).slice(2),fr=za.monthly?f:za.from,to=za.monthly?t:za.to;return '📅 ข้อมูลวันที่ '+th(fr)+(to!==fr?' – '+th(to):'')+(za.monthly?' (รวมทั้งเดือนจาก Zaapi)':'')+(za.days<nDays?' · ⚠️ มี '+za.days+' จาก '+nDays+' วันที่เลือก ('+th(f)+' – '+th(t)+')':' · ครบ '+za.days+' วัน')})()}:null;
+    {const za=zAgg(inR,f,t),nDays=Math.round((new Date(t+'T00:00:00')-new Date(f+'T00:00:00'))/864e5)+1,z=za?{tot:za.tot,heat:za.heat,ch:za.ch,range:(()=>{const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],th=d=>+d.slice(8)+' '+TM[+d.slice(5,7)-1]+' '+String(+d.slice(0,4)+543).slice(2),fr=za.monthly?f:za.from,to=za.monthly?t:za.to;return '📅 ข้อมูลวันที่ '+th(fr)+(to!==fr?' – '+th(to):'')+(za.monthly?(za.months>1?' (รวม '+za.months+' เดือนจาก Zaapi · เวลาเป็นค่าเฉลี่ยถ่วงจำนวนทิกเก็ต)':' (รวมทั้งเดือนจาก Zaapi)'):'')+(za.days<nDays?' · ⚠️ มี '+za.days+' จาก '+nDays+' วันที่เลือก ('+th(f)+' – '+th(t)+')':' · ครบ '+za.days+' วัน')})()}:null;
     if(!z)h+='<div class="kgrid" style="grid-template-columns:1fr">'+kCard('🕒',KC.gray,'6–7. ช่วงเวลา / ลูกค้าใหม่-เดิม / แยกช่องทาง','<div class="empty">ยังไม่มีข้อมูลจาก Zaapi ของช่วง '+esc(R0.lab)+'<br>ระบบกำลังดึงข้อมูลย้อนหลังรายวัน และดึงเพิ่มทุกวันเวลา 17:30</div>','')+'</div>';
     if(z){const T0=z.tot||{},hm=z.heat||[],mx=Math.max(1,...hm.flatMap(r=>r.slice(1).map(v=>v||0)));
       const durC=(l,v,good,bad,ico)=>'<div class="kc kt"><div class="l"><span class="ico" style="background:'+(v==null?KC.gray:v<=good?KC.grn:v<=bad?KC.amb:KC.red)+'">'+ico+'</span>'+l+'</div><div class="v" style="color:'+(v==null?'inherit':v<=good?'#059669':v<=bad?'#b45309':'#dc2626')+'">'+minTxt(v)+'</div><span class="d nt">'+(za&&za.monthly?'ค่ามัธยฐานทั้งเดือน':'เฉลี่ยจากค่ามัธยฐานรายวัน')+' · เกณฑ์ดี ≤ '+minTxt(good)+'</span></div>';
@@ -8822,8 +8833,9 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const k5x=root.querySelector('#k5-reset');if(k5x)k5x.onclick=()=>{st.rg='';st.cmp='';renderKM(v)};
     const k5c=root.querySelector('#k5-cmp');if(k5c)k5c.onchange=()=>{st.cmp=k5c.value;renderKM(v)};
     root.querySelectorAll('[data-k5rg]').forEach(b=>b.onclick=()=>{const k=b.dataset.k5rg;if(k==='MON'){if(st.rg[0]!=='M'){const T=new Date();st.rg='M'+T.getFullYear()+'-'+String(T.getMonth()+1).padStart(2,'0')}}else st.rg=k;renderKM(v)});
-    root.querySelectorAll('[data-k5step]').forEach(b=>b.onclick=()=>{const [y,m]=st.rg.slice(1).split('-').map(Number);const d=new Date(y,m-1+(+b.dataset.k5step===1?-1:1),1);st.rg='M'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderKM(v)});
-    const k5r=root.querySelector('#k5-rg');if(k5r)k5r.onchange=()=>{st.rg=k5r.value;renderKM(v)};
+    const k5ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),k5sh=(x,k)=>{const [y,m]=x.split('-').map(Number);return k5ym(new Date(y,m-1+k,1))};
+    root.querySelectorAll('[data-k5step]').forEach(b=>b.onclick=()=>{const a=st.rg.slice(1,8),z=st.rg.slice(9)||a,k=+b.dataset.k5step===1?-1:1,cap=k5ym(new Date());let a2=k5sh(a,k),z2=k5sh(z,k);if(z2>cap){return}st.rg='M'+a2+(z2!==a2?'~'+z2:'');renderKM(v)});
+    const k5r=root.querySelector('#k5-rg'),k5r2=root.querySelector('#k5-rg2');const k5set=()=>{let a=k5r.value,z=k5r2?k5r2.value:a;if(z<a)z=a;st.rg='M'+a+(z!==a?'~'+z:'');renderKM(v)};if(k5r)k5r.onchange=()=>{if(k5r2&&k5r2.value<k5r.value)k5r2.value=k5r.value;k5set()};if(k5r2)k5r2.onchange=k5set;
     const k5m=root.querySelector('#k5-month');if(k5m)k5m.onchange=()=>{if(k5m.value){st.rg='M'+k5m.value;renderKM(v)}};
     const sy=root.querySelector('#cx-sync');if(sy)sy.onclick=()=>cxSync();
     const fi=root.querySelector('#kp-call');if(fi)fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)importCall(f)};
