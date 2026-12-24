@@ -1323,9 +1323,9 @@ a{transition:color .12s}
 .u-tabs a.on{background:#2563eb;color:#fff}.u-tabs a:not(.on):hover,.u-tabs button:hover{background:#eef2f7}
 #u-add{background:#f2f7ff;border:1px solid #cfe0fb}
 .u-legend{margin-top:10px;font-size:.84rem;line-height:1.7;color:#374151}
-#v-users .u-thead,#v-users .u-card>.u-head{grid-template-columns:minmax(210px,1.7fr) minmax(90px,.8fr) 150px 140px 100px minmax(260px,auto)!important;min-width:0!important}
+#v-users .u-thead,#v-users .u-card>.u-head{grid-template-columns:minmax(150px,1.6fr) minmax(70px,.7fr) 140px 115px 90px auto!important;min-width:0!important}
 #v-users .u-card .u-c1{word-break:normal!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.84rem}#v-users .u-card .u-c1>*{flex:none}
-#v-users .u-card .u-c6{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}#v-users .u-card>.u-head>[data-u-more]{grid-column:6;justify-self:end;margin-top:-6px}
+#v-users .u-card .u-c6{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}#v-users .u-card .u-c6 .link{white-space:nowrap;font-size:.84rem}
 #v-users .u-card{padding:7px 0!important}
 .u-addrow{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:10px;align-items:end}.u-addrow .f{margin:0}.u-addrow>:not(.f):not(#u-add-btn){display:none!important}.u-addrow input,.u-addrow select{width:100%}@media(max-width:760px){.u-addrow{grid-template-columns:1fr}}
 #v-users:not(.rp-show) #rp-box{display:none!important}#v-users:not(.u-showall) .u-card.u-unreg{display:none}
@@ -4872,7 +4872,7 @@ setInterval(()=>{if(S.view!=='warranty')return;const km=document.getElementById(
 const st=document.createElement('style');st.textContent='.u-card:not(.u-open)>.meta,.u-card:not(.u-open) .u-menus,.u-card:not(.u-open) .f:has([data-k="edit"]),.u-card:not(.u-open) .f:has([data-k="del"]),.u-card:not(.u-open) .f:has([data-k="nick"]),.u-card:not(.u-open) .f:has([data-k="role"]),.u-card:not(.u-open) [data-u-save]{display:none!important}';document.head.appendChild(st);
 document.addEventListener('change',e=>{const w=e.target.closest&&e.target.closest('.rp-sel');if(!w||!e.target.value)return;const card=w.closest('.u-card');const sel=e.target.selectedOptions[0];const rs=card.querySelector('[data-k="role"]');if(rs&&sel)rs.value=/ผู้ดูแล/.test(sel.textContent)?'admin':'callcenter';setTimeout(()=>{const b=card&&card.querySelector('[data-u-save]');if(b)b.click()},80)});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-u-more]');if(!b)return;const c=b.closest('.u-card');c.classList.toggle('u-open');b.textContent=c.classList.contains('u-open')?'ซ่อนรายละเอียด':'ตั้งเมนูเอง ›'});
-setInterval(()=>{document.querySelectorAll('#u-list .u-card .u-head').forEach(h=>{if(!h.querySelector('[data-u-more]')){const b=document.createElement('button');b.type='button';b.className='link';b.setAttribute('data-u-more','');b.textContent=h.closest('.u-card').classList.contains('u-open')?'ซ่อนรายละเอียด':'ตั้งเมนูเอง ›';h.appendChild(b)}})},1000);
+setInterval(()=>{document.querySelectorAll('#u-list .u-card .u-head').forEach(h0=>{const h=h0.querySelector('.u-c6')||h0;if(!h0.querySelector('[data-u-more]')){const b=document.createElement('button');b.type='button';b.className='link';b.setAttribute('data-u-more','');b.textContent=h.closest('.u-card').classList.contains('u-open')?'ซ่อนรายละเอียด':'ตั้งเมนูเอง ›';h.insertBefore(b,h.querySelector('[data-u-del]'))}})},1000);
 })();
 (function(){
 const st=document.createElement('style');st.textContent='.sum-plain{display:none!important;background:#ecf7ee;border-left:5px solid #10893e;border-radius:10px;padding:12px 16px;margin:10px 0;font-size:16px;line-height:1.7}.sum-plain b{color:#0b6b30}.sum-plain .sp-t{font-weight:700;margin-bottom:2px}';document.head.appendChild(st);
