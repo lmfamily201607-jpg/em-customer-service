@@ -796,9 +796,41 @@ a{transition:color .12s}
     <p class="sub">วางกะรายเดือนของทีม · ผู้ดูแลระบบเลือกกะแล้วคลิกช่องเพื่อใส่ · ทุกคนดูได้ว่าวันไหนใครเข้ากะอะไร</p>
     <div id="sh-root"><div class="empty">กำลังโหลด…</div></div>
   </section>
+  
+<style id="prx-css">
+.prx-ban{background:linear-gradient(135deg,#0f172a,#1e3a8a 55%,#0f172a);color:#fff;border-radius:18px;padding:24px 26px;margin-bottom:16px;box-shadow:0 10px 25px rgba(15,23,42,.18)}
+.prx-ban h3{margin:10px 0 4px;font-size:24px;color:#fff}.prx-ban p{margin:0 0 14px;color:#cbd5e1;font-size:13.5px}
+.prx-tag{display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(37,99,235,.3);border:1px solid rgba(96,165,250,.35);color:#bfdbfe;font-size:12px}
+.prx-row{display:flex;gap:10px;flex-wrap:wrap}.prx-row input{flex:1;min-width:240px;padding:13px 14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;font-size:15px}
+.prx-row select{padding:13px 14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#e2e8f0}
+.prx-ex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:12px;color:#94a3b8}.prx-ex button,.prx-tools button{padding:4px 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-family:monospace;cursor:pointer}
+.prx-tools{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}.prx-tools button{font-family:inherit;padding:7px 12px}.prx-tools button.b{background:#2563eb;border-color:#2563eb;color:#fff}
+.prx-hit{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;background:linear-gradient(90deg,#10b981,#0d9488,#047857);color:#fff;border-radius:18px;padding:22px 24px;margin-bottom:16px;box-shadow:0 8px 20px rgba(4,120,87,.2)}
+.prx-pill{display:inline-block;background:rgba(255,255,255,.2);padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600}.prx-pill.dk{background:rgba(15,23,42,.4);font-family:monospace}
+.prx-rev{margin:10px 0 6px;font-size:28px;font-weight:800;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.prx-rev b{background:#fff;color:#065f46;padding:4px 16px;border-radius:12px;font-weight:900}
+.prx-sub{color:#d1fae5;font-size:14px}.prx-sub b{color:#fff}.prx-sub .mono{background:rgba(6,95,70,.5);padding:2px 8px;border-radius:6px}
+.prx-range{background:rgba(15,23,42,.4);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px;min-width:280px;font-size:12.5px}
+.prx-rh{display:flex;justify-content:space-between;color:#a7f3d0;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:4px;margin-bottom:6px}.prx-range .mono div{display:flex;justify-content:space-between;gap:10px;margin:3px 0}.prx-range .mono span{color:#cbd5e1}
+.prx-cp{display:flex;gap:6px;margin-top:10px}.prx-cp button{flex:1;padding:6px;border-radius:6px;border:0;background:rgba(255,255,255,.22);color:#fff;font-weight:600;cursor:pointer}.prx-cp button.dk{background:#1e293b}
+.prx-miss{background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;border-radius:16px;padding:18px 20px;margin-bottom:16px}.prx-miss div{font-size:12px;color:#e11d48;margin-top:2px}
+.prx-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}@media(max-width:800px){.prx-stats{grid-template-columns:1fr 1fr}}
+.prx-stats>div{background:var(--surface,#fff);border:1px solid #e2e8f0;border-radius:12px;padding:14px;display:flex;gap:12px;align-items:center}.prx-stats i{font-style:normal;width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+.prx-stats span{font-size:12px;color:#64748b;display:flex;flex-direction:column}.prx-stats b{font-size:20px;color:inherit}
+.prx-tbl{background:var(--surface,#fff);border:1px solid #e2e8f0;border-radius:16px;overflow:hidden}.prx-th{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:14px 18px;border-bottom:1px solid #e2e8f0;background:rgba(248,250,252,.6)}
+.prx-th button{padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;margin-left:6px;cursor:pointer;font-size:12px}
+.prx-tbl .pr-w{border:0;border-radius:0}.prx-tbl thead th{background:#f1f5f9;font-size:11.5px;text-transform:uppercase}.prx-m{padding:3px 9px;border-radius:6px;border:1px solid #e2e8f0;background:#f1f5f9;font-size:12px;font-weight:700}
+.prx-mod{position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px}.prx-mod[hidden]{display:none}
+.prx-box{background:var(--surface,#fff);border-radius:16px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.prx-mh{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:10px;margin-bottom:10px}.prx-mh button{border:0;background:none;font-size:18px;cursor:pointer}
+.prx-box textarea{width:100%;margin:8px 0}.prx-mb{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.prx-bok,.prx-bno{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:8px;margin:4px 0;font-size:12.5px}.prx-bok{background:#ecfdf5;border:1px solid #a7f3d0}.prx-bno{background:#fff1f2;border:1px solid #fecdd3;color:#9f1239}
+.prx-bok .rvb{background:#059669;color:#fff;padding:2px 8px;border-radius:6px}
+#pr-f{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px}#pr-f label{font-size:12px;color:#475569;display:flex;flex-direction:column;gap:4px}@media(max-width:700px){#pr-f{grid-template-columns:1fr}}
+@media print{.prx-ban,.prx-stats,.prx-th button,.prx-mod{display:none!important}}
+</style>
   <section id="v-partrev" hidden>
     <h2>Part Catalog Rev (เลขตัวถัง)</h2>
-    <p class="sub">พิมพ์เลขตัวถัง (VIN) ดูวันที่ขายออก ขายให้ใคร และ Part Catalog Revision ที่ต้องใช้ ในหน้าเดียว · พิมพ์เลข Lot หรือตัวเลขท้ายก็ได้</p>
+    <p class="sub">ระบบค้นหาเวอร์ชัน Part Catalog จากเลขตัวถัง และ Lot</p>
     <div id="pr-root"><div class="empty">กำลังโหลด…</div></div>
   </section>
   <section id="v-repairtrack" hidden>
@@ -7617,7 +7649,7 @@ function match(q,model){q=String(q||'').trim().toUpperCase();if(!q)return [];con
     if(c.length>=10&&qn!=null){const sp=pre(r.start),ep=pre(r.end),a=num(r.start),b=num(r.end);return (qp===sp||qp===ep)&&a!=null&&b!=null&&qn>=a&&qn<=b}
     if(/^\d+$/.test(c)&&qn!=null){const a=num(r.start),b=num(r.end);if(a!=null&&b!=null&&qn>=a&&qn<=b)return true}
     return String(r.lot).toUpperCase().includes(q)||String(r.rev).toUpperCase().replace(/\s/g,'')===q.replace(/\s/g,'')||String(r.start).includes(c)||String(r.end).includes(c)})}
-window.partRevOf=function(vin){const c=String(vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<10)return null;const m=match(c);return m.length?m[0]:null};
+window.partRevOf=function(vin){const c=String(vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<10)return null;const m=fm(c);return m.length?m[0]:null};
 window.partRevHtml=function(vin){const r=window.partRevOf(vin);return r?'<div class="pr-mini">🔧 Part Catalog <b>'+E(r.rev)+'</b> · '+E(r.model)+' · Lot '+E(r.lot)+' · '+E(r.version)+'</div>':''};
 async function load(){if(window.vehLoad)window.vehLoad();if(P.busy)return;P.busy=true;try{if(typeof S!=='undefined'&&S.db){const d=await S.db.doc('partrev/list').get();if(d.exists&&Array.isArray((d.data()||{}).rows)){const x=d.data();P.rows=x.rows;P.src='แก้ไขล่าสุด '+String(x.updatedAt||'').slice(0,10)+(x.byName?' โดย '+x.byName:'')}}}catch(e){}P.busy=false;P.t=Date.now();window.renderPartRev()}
 async function save(list,msg){if(!S.isAdmin||!S.db){toast('เฉพาะผู้ดูแลระบบ');return}try{const o={rows:list,updatedAt:new Date().toISOString(),by:S.uid,byName:typeof personName==='function'?personName(S.uid):''};await S.db.doc('audit/_partrev/b'+Date.now()).set({rows:rows(),at:o.updatedAt,by:o.byName});await S.db.doc('partrev/list').set(o);P.rows=list;P.src='แก้ไขล่าสุด '+o.updatedAt.slice(0,10)+(o.byName?' โดย '+o.byName:'');toast(msg);window.renderPartRev()}catch(e){toast('บันทึกไม่สำเร็จ: '+errText(e))}}
@@ -7639,37 +7671,66 @@ window.vehSaleHtml=function(q){const c=String(q||'').toUpperCase().replace(/[^A-
     +(r[3]>1?'<div class="meta">ขายมาแล้ว '+r[3]+' ครั้ง · ครั้งแรก '+E(thd(r[1]))+'</div>':'')+(ret?'<div style="color:#b42318;font-weight:600">⚠ เคยรับคืน '+r[4]+' ครั้ง · ล่าสุด '+E(thd(r[5]))+'</div>':'')+'</div>'
     +'<div class="mono" style="font-size:12.5px;line-height:1.7">เอกสาร '+E(r[11]||'-')+'<br>SO '+E(r[12]||'-')+'<br>Lot '+E(r[13]||'-')+(r[14]?'<br>มอเตอร์/อื่นๆ '+E(r[14]):'')+(tk?'<br>เรื่องในแอป '+tk+' เรื่อง':'')+'</div></div>'};
   return L.length===1?one(L[0]):'<div class="meta" style="margin-bottom:6px">พบ '+L.length+' เลขตัวถังที่มี "'+E(c)+'"</div>'+L.map(one).join('')};
+// หน้าตาตามไฟล์ "Part Catalog Rev Finder" และใช้วิธีค้นหาเดียวกับไฟล์นั้น (findMatches)
+function fm(query,model){if(!query||!String(query).trim())return [];const q=String(query).trim().toUpperCase(),cq=q.replace(/[^A-Z0-9]/g,'');const td=s=>{const m=String(s).match(/(\d+)$/);return m?parseInt(m[1],10):null},px=s=>String(s).replace(/(\d+)$/,'').toUpperCase();
+  return rows().filter(it=>{if(model&&model!=='ALL'&&it.model!==model)return false;
+    if(String(it.lot).toUpperCase().includes(q))return true;if(String(it.rev).toUpperCase().includes(q))return true;
+    if(String(it.start).toUpperCase().includes(q)||String(it.end).toUpperCase().includes(q))return true;
+    const n=td(cq),p=px(cq),sn=td(it.start),sp=px(it.start),en=td(it.end),ep=px(it.end);
+    if(p&&(p.length>=11?(p===sp||p===ep):sp.includes(p))){if(n!==null&&sn!==null&&en!==null&&n>=sn&&n<=en)return true}
+    if(/^\d+$/.test(q)&&n!==null&&sn!==null&&en!==null&&n>=sn&&n<=en)return true;return false})}
 window.renderPartRev=function(){const root=document.getElementById('pr-root');if(!root)return;if(!P.t&&!P.busy){load();}
-  const keep=document.activeElement&&document.activeElement.id==='pr-q';const R=rows(),models=[...new Set(R.map(r=>r.model))];
-  const hits=P.q.trim()?match(P.q,P.m):[];const hs=new Set(hits);const best=hits[0];
-  const show=P.q.trim()?hits:R.filter(r=>!P.m||r.model===P.m);
-  const sale=window.vehSaleHtml?window.vehSaleHtml(P.q):'';
-  const card=!P.q.trim()?'':best?`<div class="pr-hit"><div><div class="meta">พบ ${hits.length} รายการ · รุ่น <b>${E(best.model)}</b></div><div style="margin:6px 0">Part Revision <span class="rev">${E(best.rev)}</span></div><div>Lot <b class="mono">${E(best.lot)}</b> · ระบบเบรก <b>${E(best.version)}</b></div></div>
-    <div class="mono" style="font-size:13px">เริ่ม ${E(best.start)}<br>ถึง&nbsp;&nbsp; ${E(best.end)}<div style="margin-top:8px;display:flex;gap:6px"><button type="button" data-prc="${E(best.rev)}">คัดลอก Rev</button><button type="button" data-prc="${E('รุ่น '+best.model+' | Lot '+best.lot+' | '+best.version+' | Part Catalog '+best.rev+' | เลขตัวถัง '+best.start+' - '+best.end)}">คัดลอกทั้งหมด</button></div></div></div>`
-    :`<div class="pr-miss">Part Catalog: ไม่พบช่วงเลขตัวถัง/Lot "${E(P.q)}" ในตาราง Part Catalog — ผู้ดูแลเพิ่ม Lot ได้ที่ฟอร์มด้านล่าง</div>`;
+  const keep=document.activeElement&&document.activeElement.id==='pr-q';const R=rows(),models=[...new Set(R.map(r=>r.model))];const M=P.m||'ALL';
+  const q=P.q||'',hits=q.trim()?fm(q,M):[],best=hits[0];
+  const show=q.trim()?hits:R.filter(r=>M==='ALL'||r.model===M);
+  const revs=R.map(r=>parseInt(String(r.rev).replace(/\D/g,''),10)).filter(n=>!isNaN(n));const latest=revs.length?'Rev. '+String(Math.max(...revs)).padStart(2,'0'):'-';
+  const sale=window.vehSaleHtml?window.vehSaleHtml(q):'';
+  const card=!q.trim()?'':best?`<div class="prx-hit"><div class="prx-hit-l"><div><span class="prx-pill">✔ พบข้อมูลที่ตรงกัน (${hits.length} รายการ)</span> <span class="prx-pill dk">Model: ${E(best.model)}</span></div>
+      <div class="prx-rev"><span>Part Revision:</span> <b>${E(best.rev)}</b></div><div class="prx-sub">เลข Lot: <b class="mono">${E(best.lot)}</b> | ระบบเบรก: <b>${E(best.version)}</b></div></div>
+      <div class="prx-range"><div class="prx-rh"><span>ช่วงเลขตัวถัง (Frame Range):</span><span>▥</span></div><div class="mono"><div><span>เริ่ม:</span><b>${E(best.start)}</b></div><div><span>ถึง:</span><b>${E(best.end)}</b></div></div>
+      <div class="prx-cp"><button type="button" data-prc="${E(best.rev)}">⧉ ก๊อปปี้ Rev</button><button type="button" class="dk" data-prc="${E('Model: '+best.model+' | Lot: '+best.lot+' | Rev: '+best.rev+' | Range: '+best.start+' - '+best.end)}">⇪ ก๊อปปี้ทั้งหมด</button></div></div></div>`
+    :`<div class="prx-miss"><b>ไม่พบข้อมูลเทียบสำหรับ "${E(q)}"</b><div>กรุณาตรวจสอบความถูกต้องของเลขตัวถัง หรือลองเปลี่ยนคำค้นหาเป็นเลข Lot หรือตัวเลขท้าย</div></div>`;
   const f=P.edit>=0?R[P.edit]:{};
-  root.innerHTML=`<div class="pr-s"><input id="pr-q" type="search" placeholder="เช่น MPPAA2KEAPA000150 · KC24001 · 000350" value="${E(P.q)}" autocomplete="off"><select id="pr-m"><option value="">ทุกรุ่น</option>${models.map(m=>`<option${m===P.m?' selected':''}>${E(m)}</option>`).join('')}</select><button type="button" id="pr-bt">📋 ค้นหลายรายการ</button><button type="button" id="pr-csv">⬇ CSV</button></div>
-   <div id="pr-bw" ${P.bt?'':'hidden'} style="margin:8px 0 12px;padding:12px;border:1px solid var(--line,#e2e8f0);border-radius:12px"><div class="meta" style="margin-bottom:6px">วางเลขตัวถังหรือเลข Lot บรรทัดละ 1 รายการ</div><textarea id="pr-bi" rows="5" style="width:100%;font-family:monospace" placeholder="MPPAA2KEAPA000150&#10;KC24001">${E(P.bq||'')}</textarea><div style="margin-top:6px"><button type="button" class="primary" id="pr-bgo">ค้นหา</button> <button type="button" id="pr-bcp">คัดลอกผล</button></div><div id="pr-bo" style="margin-top:8px">${(P.bres||[]).map(([q,r])=>r?`<div class="mono" style="padding:5px 8px;border-radius:8px;background:#ecfdf5;margin:3px 0;display:flex;justify-content:space-between;gap:8px"><span><b>${E(q)}</b> <span class="meta">(${E(r.model)} · Lot ${E(r.lot)})</span></span><b style="color:#047857">${E(r.rev)}</b></div>`:`<div class="mono" style="padding:5px 8px;border-radius:8px;background:#fef2f2;margin:3px 0;color:#b42318">${E(q)} — ไม่พบ</div>`).join('')}</div></div>${sale}${card}
-   <div class="pr-w"><table><thead><tr><th>รุ่น</th><th>Lot</th><th>ระบบเบรก</th><th>เลขตัวถังเริ่ม</th><th>เลขตัวถังสิ้นสุด</th><th>Part Revision</th>${S.isAdmin?'<th></th>':''}</tr></thead><tbody>
-   ${show.map(r=>{const i=R.indexOf(r);return `<tr class="${hs.has(r)&&r===best?'on':''}"><td><b>${E(r.model)}</b></td><td class="mono">${E(r.lot)}</td><td><span class="bk${/cbs/i.test(r.version)?'':' s'}">${E(r.version)}</span></td><td class="mono">${E(r.start)}</td><td class="mono">${E(r.end)}</td><td><span class="rv">${E(r.rev)}</span></td>${S.isAdmin?`<td><button type="button" class="link" data-pre="${i}">แก้</button> <button type="button" class="link" data-prd="${i}" style="color:var(--bad,#d92d20)">ลบ</button></td>`:''}</tr>`}).join('')||'<tr><td colspan="7" class="empty">ไม่มีรายการ</td></tr>'}</tbody></table></div>
-   ${S.isAdmin?`<form id="pr-f"><b style="grid-column:1/-1">${P.edit>=0?'แก้ไข Lot '+E(f.lot):'เพิ่ม Lot ใหม่'}</b>
-     <input name="model" placeholder="รุ่น เช่น LEGEND" value="${E(f.model||'')}" required list="pr-ml"><datalist id="pr-ml">${models.map(m=>`<option value="${E(m)}">`).join('')}</datalist>
-     <input name="lot" placeholder="เลข Lot" value="${E(f.lot||'')}" required><input name="version" placeholder="ระบบเบรก เช่น CBS brake" value="${E(f.version||'')}" required>
-     <input name="start" placeholder="เลขตัวถังเริ่ม" value="${E(f.start||'')}" required class="mono"><input name="end" placeholder="เลขตัวถังสิ้นสุด" value="${E(f.end||'')}" required class="mono"><input name="rev" placeholder="Rev.00" value="${E(f.rev||'')}" required>
-     <div style="display:flex;gap:8px;grid-column:1/-1"><button type="submit" class="primary">บันทึก</button>${P.edit>=0?'<button type="button" id="pr-cancel">ยกเลิก</button>':''}</div></form>`:''}
-   <p class="meta" style="margin-top:8px">${window.__vehIdx?'ข้อมูลการขาย '+window.__vehIdx.size.toLocaleString()+' คัน'+(window.__vehMeta&&window.__vehMeta.file?' จาก '+E(window.__vehMeta.file):'')+' · ':''}Part Catalog ${R.length} Lot · ${E(P.src||'ข้อมูลเริ่มต้นจากไฟล์ BOM REVISION FOR SERVICE')} · พิมพ์เลขตัวถังในหน้ารับเรื่องลูกค้า ระบบจะบอก Part Catalog Rev ให้ด้วย</p>`;
+  root.innerHTML=`<div class="prx">
+   <div class="prx-ban"><span class="prx-tag">⚡ ค้นหาด่วน ไม่ต้องเปิดไฟล์ไล่หาเอง</span><h3>ระบุเลขตัวถัง (Frame No.) หรือ เลข Lot</h3><p>พิมพ์เลขตัวถังเต็ม, ตัวเลขท้ายของเลขตัวถัง หรือชื่อ Lot เพื่อค้นหา Part Catalog Revision ที่ถูกต้องทันที</p>
+    <div class="prx-row"><input id="pr-q" type="search" placeholder="เช่น MPPAA2KEAPA000150 หรือ VT1001 หรือ 000150..." value="${E(q)}" autocomplete="off"><select id="pr-m"><option value="ALL">ทุกรุ่น (All Models)</option>${models.map(m=>`<option${m===M?' selected':''}>${E(m)}</option>`).join('')}</select></div>
+    <div class="prx-ex"><span>💡 ตัวอย่างคลิกเพื่อลอง:</span>${['MPPAA2KEAPA000150','KC24001','000350','CT24002-1'].map(x=>`<button type="button" data-prx="${x}">${x}</button>`).join('')}</div>
+    <div class="prx-tools"><button type="button" id="pr-bt">☑ ค้นหาหลายรายการ (Batch)</button>${S.isAdmin?'<button type="button" id="pr-dm" class="b">🗄 จัดการข้อมูล</button>':''}</div></div>
+   ${sale}${card}
+   <div class="prx-stats"><div><i style="background:#eff6ff;color:#2563eb">#</i><span>จำนวน Lot ทั้งหมด<b>${R.length}</b></span></div><div><i style="background:#ecfdf5;color:#059669">🏍</i><span>จำนวนรุ่น (Models)<b>${models.length}</b></span></div><div><i style="background:#fffbeb;color:#d97706">⑂</i><span>เวอร์ชันล่าสุด<b>${E(latest)}</b></span></div><div><i style="background:#faf5ff;color:#9333ea">✔</i><span>สถานะฐานข้อมูล<b style="color:#059669;font-size:14px">พร้อมใช้งาน</b></span></div></div>
+   <div class="prx-tbl"><div class="prx-th"><div><b>▦ ตารางเทียบเลขตัวถังทั้งหมด (Catalog Reference Table)</b><div class="meta">แสดงข้อมูลการเทียบช่วงเลขตัวถังและเวอร์ชัน Part Catalog ล่าสุด</div></div><div><button type="button" id="pr-csv">⬇ ส่งออก CSV</button><button type="button" id="pr-print">🖨 พิมพ์</button></div></div>
+    <div class="pr-w"><table><thead><tr><th>รุ่น (MODEL)</th><th>เลข LOT</th><th>ระบบเบรก (VERSION)</th><th>เลขตัวถังเริ่มต้น (START)</th><th>เลขตัวถังสิ้นสุด (END)</th><th style="text-align:center">PART REVISION</th>${S.isAdmin?'<th style="text-align:right">จัดการ</th>':''}</tr></thead><tbody>
+    ${show.map(r=>{const i=R.indexOf(r);return `<tr class="${r===best?'on':''}"><td><span class="prx-m">${E(r.model)}</span></td><td class="mono" style="color:#1e40af;font-weight:600">${E(r.lot)}</td><td><span class="bk${/cbs/i.test(r.version)?'':' s'}">${E(r.version)}</span></td><td class="mono" style="font-size:12px">${E(r.start)}</td><td class="mono" style="font-size:12px">${E(r.end)}</td><td style="text-align:center"><span class="rv">${E(r.rev)}</span></td>${S.isAdmin?`<td style="text-align:right;white-space:nowrap"><button type="button" class="link" data-pre="${i}" title="แก้ไข">✎</button> <button type="button" class="link" data-prd="${i}" title="ลบ" style="color:var(--bad,#d92d20)">🗑</button></td>`:''}</tr>`}).join('')}</tbody></table>
+    ${show.length?'':'<div class="empty">📂 ไม่พบข้อมูลที่ตรงกับเงื่อนไขการค้นหา</div>'}</div></div>
+   <p class="meta" style="margin-top:8px">${E(P.src||'ข้อมูลเริ่มต้นจากไฟล์ BOM REVISION FOR SERVICE')} · พิมพ์เลขตัวถังในหน้ารับเรื่องลูกค้า ระบบจะบอก Part Catalog Rev ให้ด้วย</p>
+   <div class="prx-mod" id="pr-bw" ${P.bt?'':'hidden'}><div class="prx-box"><div class="prx-mh"><b>☑ ค้นหาหลายรายการพร้อมกัน (Batch Lookup)</b><button type="button" data-prx-close="bt">✕</button></div><div class="meta">วางรายชื่อเลขตัวถัง หรือ เลข Lot โดยแยกด้วยบรรทัดใหม่ (1 รายการต่อ 1 บรรทัด):</div>
+     <textarea id="pr-bi" rows="6" class="mono" placeholder="MPPAA2KEAPA000150&#10;KC24001&#10;CT24002-1&#10;MPPAA2KEASA000450">${E(P.bq||'')}</textarea><div class="prx-mb"><button type="button" data-prx-close="bt">ยกเลิก</button><button type="button" id="pr-bcp">คัดลอกผล</button><button type="button" class="primary" id="pr-bgo">ประมวลผลค้นหา</button></div>
+     <div id="pr-bo">${P.bres?'<div class="meta" style="margin:8px 0 4px;font-weight:700">ผลลัพธ์การค้นหา:</div>'+P.bres.map(([x,r])=>r?`<div class="prx-bok"><span class="mono"><b>${E(x)}</b> <span class="meta">(${E(r.model)} | ${E(r.lot)})</span></span><b class="rvb">${E(r.rev)}</b></div>`:`<div class="prx-bno"><span class="mono">${E(x)}</span><span>✕ ไม่พบข้อมูล</span></div>`).join(''):''}</div></div></div>
+   ${S.isAdmin?`<div class="prx-mod" id="pr-dw" ${P.dm||P.edit>=0?'':'hidden'}><div class="prx-box"><div class="prx-mh"><b>🗄 จัดการข้อมูล Part Catalog (Add / Edit Data)</b><button type="button" data-prx-close="dm">✕</button></div>
+     <form id="pr-f"><b style="grid-column:1/-1">${P.edit>=0?'แก้ไขรายการ Lot: '+E(f.lot):'เพิ่มรายการ Lot ใหม่'}</b>
+     <label>รุ่น (Model)<input name="model" value="${E(f.model||'')}" required list="pr-ml"></label><datalist id="pr-ml">${models.map(m=>`<option value="${E(m)}">`).join('')}</datalist>
+     <label>เลข LOT<input name="lot" placeholder="เช่น VT1001" value="${E(f.lot||'')}" required></label><label>ระบบเบรก (Version)<input name="version" placeholder="เช่น Single Brake หรือ CBS brake" value="${E(f.version||'')}" required></label>
+     <label>เลขตัวถังเริ่มต้น (Frame Start)<input name="start" placeholder="เช่น MPPAA2KEAPA000000" value="${E(f.start||'')}" required class="mono"></label><label>เลขตัวถังสิ้นสุด (Frame End)<input name="end" placeholder="เช่น MPPAA2KEAPA000029" value="${E(f.end||'')}" required class="mono"></label><label>Part Catalog Revision<input name="rev" placeholder="เช่น Rev.00" value="${E(f.rev||'')}" required></label>
+     <div class="prx-mb" style="grid-column:1/-1"><button type="button" id="pr-cancel">ล้างฟอร์ม</button><button type="submit" class="primary">💾 บันทึกข้อมูล</button></div></form>
+     <div class="meta" style="margin-top:8px">ทุกครั้งที่บันทึก ระบบสำรองข้อมูลชุดเดิมไว้ก่อน</div></div></div>`:''}
+  </div>`;
   const qi=root.querySelector('#pr-q');let tm;qi.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{P.q=qi.value;window.renderPartRev()},180)};if(keep){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}
-  root.querySelector('#pr-m').onchange=e=>{P.m=e.target.value;window.renderPartRev()};
-  root.querySelector('#pr-bt').onclick=()=>{P.bt=!P.bt;window.renderPartRev()};
-  root.querySelector('#pr-bgo').onclick=()=>{P.bq=root.querySelector('#pr-bi').value;P.bres=P.bq.split(/\n/).map(x=>x.trim()).filter(Boolean).map(q=>[q,match(q)[0]||null]);window.renderPartRev()};
-  root.querySelector('#pr-bcp').onclick=async()=>{const t=(P.bres||[]).map(([q,r])=>q+'\t'+(r?r.model+'\t'+r.lot+'\t'+r.rev:'ไม่พบ')).join('\n');try{await navigator.clipboard.writeText(t);toast('คัดลอกแล้ว วางใน Excel ได้')}catch(e){toast('คัดลอกไม่ได้')}};
-  root.querySelector('#pr-csv').onclick=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const csv='\uFEFFModel,Lot,Version,Frame Start,Frame End,Part Catalog Revision\n'+R.map(r=>[r.model,r.lot,r.version,r.start,r.end,r.rev].map(q).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='part_catalog_rev_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-  root.querySelectorAll('[data-prc]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.prc);toast('คัดลอกแล้ว')}catch(e){toast('คัดลอกไม่ได้')}});
-  root.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{P.edit=+b.dataset.pre;window.renderPartRev();root.querySelector('#pr-f').scrollIntoView({block:'center'})});
-  root.querySelectorAll('[data-prd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.prd,r=R[i];if(!confirm('ลบ Lot '+r.lot+' ('+r.model+' '+r.rev+') ?'))return;save(R.filter((_,j)=>j!==i),'ลบแล้ว')});
-  const fm=root.querySelector('#pr-f');if(fm){fm.onsubmit=e=>{e.preventDefault();const o={};['model','lot','version','start','end','rev'].forEach(k=>o[k]=String(fm.elements[k].value||'').trim());o.model=o.model.toUpperCase();o.start=o.start.toUpperCase();o.end=o.end.toUpperCase();
+  root.querySelector('#pr-m').onchange=e=>{P.m=e.target.value==='ALL'?'':e.target.value;window.renderPartRev()};
+  root.querySelectorAll('[data-prx]').forEach(b=>b.onclick=()=>{P.q=b.dataset.prx;window.renderPartRev()});
+  root.querySelectorAll('[data-prc]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.prc);toast('คัดลอกแล้ว!')}catch(e){toast('คัดลอกไม่ได้')}});
+  root.querySelector('#pr-bt').onclick=()=>{P.bt=true;window.renderPartRev()};
+  const dm=root.querySelector('#pr-dm');if(dm)dm.onclick=()=>{P.dm=true;window.renderPartRev()};
+  root.querySelectorAll('[data-prx-close]').forEach(b=>b.onclick=()=>{if(b.dataset.prxClose==='bt')P.bt=false;else{P.dm=false;P.edit=-1}window.renderPartRev()});
+  root.querySelectorAll('.prx-mod').forEach(m=>m.onclick=e=>{if(e.target===m){P.bt=false;P.dm=false;P.edit=-1;window.renderPartRev()}});
+  root.querySelector('#pr-bgo').onclick=()=>{P.bq=root.querySelector('#pr-bi').value;const L=P.bq.split(/\n/).map(x=>x.trim()).filter(Boolean);if(!L.length){toast('กรุณากรอกข้อมูลอย่างน้อย 1 บรรทัด');return}P.bres=L.map(x=>[x,fm(x)[0]||null]);window.renderPartRev()};
+  root.querySelector('#pr-bcp').onclick=async()=>{const t=(P.bres||[]).map(([x,r])=>x+'\t'+(r?r.model+'\t'+r.lot+'\t'+r.rev:'ไม่พบข้อมูล')).join('\n');try{await navigator.clipboard.writeText(t);toast('คัดลอกแล้ว วางใน Excel ได้')}catch(e){toast('คัดลอกไม่ได้')}};
+  root.querySelector('#pr-csv').onclick=()=>{const c=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const csv='\uFEFFModel,Lot,Version,Frame Start,Frame End,Part Catalog Revision\n'+R.map(r=>[r.model,r.lot,r.version,r.start,r.end,r.rev].map(c).join(',')).join('\n')+'\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='part_catalog_revisions_'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+  root.querySelector('#pr-print').onclick=()=>window.print();
+  root.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{P.edit=+b.dataset.pre;P.dm=true;window.renderPartRev()});
+  root.querySelectorAll('[data-prd]').forEach(b=>b.onclick=()=>{const i=+b.dataset.prd,r=R[i];if(!confirm('คุณต้องการลบรายการนี้ใช่หรือไม่?\nLot '+r.lot+' ('+r.model+' '+r.rev+')'))return;save(R.filter((_,j)=>j!==i),'ลบรายการสำเร็จ')});
+  const fmm=root.querySelector('#pr-f');if(fmm){fmm.onsubmit=e=>{e.preventDefault();const o={};['model','lot','version','start','end','rev'].forEach(k=>o[k]=String(fmm.elements[k].value||'').trim());o.model=o.model.toUpperCase();o.start=o.start.toUpperCase();o.end=o.end.toUpperCase();
     if(num(o.start)==null||num(o.end)==null||num(o.start)>num(o.end)){toast('เลขตัวถังเริ่ม/สิ้นสุดไม่ถูกต้อง');return}
-    const L=R.slice();if(P.edit>=0)L[P.edit]=o;else L.push(o);const was=P.edit>=0;P.edit=-1;save(L,was?'แก้ไขแล้ว':'เพิ่ม Lot แล้ว')};const c=root.querySelector('#pr-cancel');if(c)c.onclick=()=>{P.edit=-1;window.renderPartRev()}}
+    const L=R.slice();if(P.edit>=0)L[P.edit]=o;else L.push(o);const was=P.edit>=0;P.edit=-1;P.dm=false;save(L,was?'อัปเดตข้อมูลสำเร็จ':'เพิ่มรายการ Lot ใหม่เรียบร้อย')};root.querySelector('#pr-cancel').onclick=()=>{P.edit=-1;window.renderPartRev()}}
 };
 
 setTimeout(()=>{try{load()}catch(e){}},4000);
