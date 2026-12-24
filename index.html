@@ -7630,6 +7630,7 @@ window.vehSaleOf=function(q){const M=window.__vehIdx;if(!M)return null;const c=S
   const out=[];for(const [k,r] of M){if(k.includes(c)){out.push(r);if(out.length>=8)break}}return out};
 window.vehSaleHtml=function(q){const c=String(q||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<6||!/[A-Z]/.test(c)&&c.length<8)return '';
   if(!window.__vehIdx)return '<div class="meta" style="margin-bottom:10px">'+(VBusy?'กำลังโหลดข้อมูลการขายรถ…':'ยังไม่มีข้อมูลการขายรถ — ผู้ดูแลนำเข้าไฟล์ Item Ledger Entries ที่เมนูนำเข้าข้อมูล')+'</div>';
+  if(!window.__vehIdx.size)return '';
   const L=window.vehSaleOf(c)||[];if(!L.length)return '<div class="pr-miss">ไม่พบเลขตัวถัง "'+E(q)+'" ในข้อมูลการขาย ('+window.__vehIdx.size.toLocaleString()+' คัน)</div>';
   const one=r=>{const ret=r[4]>0;const tk=(typeof S!=='undefined'&&S.all||[]).filter(t=>String(t.vin||'').toUpperCase().replace(/[^A-Z0-9]/g,'')===r[0]).length;
     return '<div class="pr-hit" style="background:#eff8ff;border-color:#b2ddff;color:#0b2540"><div><div class="meta">ข้อมูลการขาย · <span class="mono">'+E(r[0])+'</span></div>'
