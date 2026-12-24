@@ -1323,6 +1323,10 @@ a{transition:color .12s}
 .u-tabs a.on{background:#2563eb;color:#fff}.u-tabs a:not(.on):hover,.u-tabs button:hover{background:#eef2f7}
 #u-add{background:#f2f7ff;border:1px solid #cfe0fb}
 .u-legend{margin-top:10px;font-size:.84rem;line-height:1.7;color:#374151}
+#v-users .u-thead,#v-users .u-card>.u-head{grid-template-columns:minmax(210px,1.7fr) minmax(90px,.8fr) 150px 140px 100px minmax(260px,auto)!important;min-width:0!important}
+#v-users .u-card .u-c1{word-break:normal!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.84rem}#v-users .u-card .u-c1>*{flex:none}
+#v-users .u-card .u-c6{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}#v-users .u-card>.u-head>[data-u-more]{grid-column:6;justify-self:end;margin-top:-6px}
+#v-users .u-card{padding:7px 0!important}
 .u-addrow{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:10px;align-items:end}.u-addrow .f{margin:0}.u-addrow input,.u-addrow select{width:100%}@media(max-width:760px){.u-addrow{grid-template-columns:1fr}}
 #v-users:not(.rp-show) #rp-box{display:none!important}#v-users:not(.u-showall) .u-card.u-unreg{display:none}
 .u-more-row{padding:10px 0;font-size:.85rem}
@@ -6377,7 +6381,7 @@ function renderUsers(){
   if(!S.isAdmin){$('#u-list').innerHTML='';return}
   const ids=knownIds().sort((a,b)=>personStats(b).month-personStats(a).month||personName(a).localeCompare(personName(b),'th'));
   if(document.activeElement?.closest?.('#u-list'))return; // live updates wait until the admin leaves the form
-  $('#u-list').innerHTML=(ids.length?'<div class="u-thead"><span>ชื่อผู้ใช้ / อีเมล</span><span>ชื่อที่แสดง</span><span>ชุดสิทธิ์</span><span>เข้าระบบล่าสุด</span><span>สถานะ</span><span></span></div>':'')+(ids.length?ids.map(id=>{
+  $('#u-list').innerHTML=(ids.length?'<div class="u-thead"><span>ชื่อผู้ใช้ / อีเมล</span><span>ชื่อที่แสดง</span><span>สิทธิ์</span><span>เข้าระบบล่าสุด</span><span>สถานะ</span><span></span></div>':'')+(ids.length?ids.map(id=>{
     const m=S.members[id]||{},p=memberPerm(id),st=personStats(id),real=S.names[id]||'';
     const em=(S.emails||{})[id]||'';
     return `<div class="u-card${S.members[id]?'':' u-unreg'}" data-uid="${esc(id)}">
