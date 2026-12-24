@@ -1306,12 +1306,12 @@ a{transition:color .12s}
 
   <!-- Users -->
   <section id="v-users" hidden>
-    <div class="u-tabs"><a class="on" href="#users">👥 ผู้ใช้</a><a href="#activity">🕘 ประวัติการทำงาน</a><a href="#import">🗂 นำเข้า / สำรองข้อมูล</a><button type="button" class="u-tab-sets" onclick="var b=document.getElementById('rp-box');if(b)b.scrollIntoView({behavior:'smooth'})">🛡 ชุดสิทธิ์</button></div>
+    <div class="u-tabs"><a class="on" href="#users">👥 ผู้ใช้</a><a href="#activity">🕘 ประวัติการทำงาน</a><a href="#import">🗂 นำเข้า / สำรองข้อมูล</a><button type="button" class="u-tab-sets" onclick="var v=document.getElementById('v-users');v.classList.toggle('rp-show');var b=document.getElementById('rp-box');if(b&&v.classList.contains('rp-show'))b.scrollIntoView({behavior:'smooth'})">🛡 ตั้งค่าชุดสิทธิ์</button></div>
     <h2 style="margin-top:6px">จัดการผู้ใช้</h2>
     <div class="banner info" style="margin-bottom:14px;display:none">สิทธิ์หลักบังคับจากการแชร์ของหน้านี้: <b>Editor</b> = ผู้ดูแล (นำเข้าข้อมูล แก้คลังข้อมูล กู้คืน จัดการผู้ใช้) · <b>Contributor</b> = Call Center (รับเรื่อง แก้ไข) · <b>Viewer</b> = ดูอย่างเดียว การตั้งค่าในหน้านี้ใช้จัดเมนูและปุ่มของแต่ละคนภายในแอปเพิ่มจากนั้น</div>
     <div id="u-gate"></div>
     <div class="panel" id="u-pend" style="margin-bottom:14px" hidden></div>
-    <div class="panel" id="u-add" style="margin-bottom:14px"><div class="f"><label for="u-q">เพิ่มผู้ใช้ (ค้นชื่อ/อีเมล หรือพิมพ์อีเมลเพื่อเพิ่มล่วงหน้า)</label><div style="display:flex;gap:8px"><input id="u-q" type="search" autocomplete="off" placeholder="ชื่อหรืออีเมล เช่น แนน หรือ name@gmail.com" style="flex:1"><button type="button" class="primary" id="u-add-btn">+ เพิ่มผู้ใช้</button></div></div><div id="u-res" class="mini" style="margin-top:8px"></div><div class="u-legend"><b>1. ผู้ดูแล</b>: ทุกอย่าง + นำเข้าไฟล์ ลบข้อมูล จัดการผู้ใช้<br><b>2. Callcenter</b>: รับเรื่อง แก้ไขเคส รายงาน<br><b>3. Admin Service</b>: งานบริการ Dealer ค่าแรง ติดตามงาน (แก้/ลบเฉพาะเคสตัวเอง)<br><b>4. ช่างวิเคราะห์</b>: ค้นหาประวัติ วิเคราะห์อาการเสีย ราคาอะไหล่ ประกัน (ไม่รับเรื่อง)<br><span class="meta">คนที่สมัครใหม่จะขึ้นในกล่อง "รออนุมัติ" · ตั้งเมนูรายคนได้ที่ "ตั้งเมนูเอง ›" ท้ายแถว</span></div></div>
+    <div class="panel" id="u-add" style="margin-bottom:14px"><div class="u-addrow"><div class="f"><label for="u-q">อีเมล / ชื่อผู้ใช้</label><input id="u-q" type="search" autocomplete="off" placeholder="name@lifesmoving.co.th"></div><div class="f"><label for="u-nick-new">ชื่อที่แสดง</label><input id="u-nick-new" autocomplete="off" placeholder="เช่น แนน"></div><div class="f"><label for="u-role-new">สิทธิ์</label><select id="u-role-new"></select></div><button type="button" class="primary" id="u-add-btn">+ เพิ่มผู้ใช้</button></div><div id="u-res" class="mini" style="margin-top:8px"></div><div class="u-legend" id="u-legend"></div></div>
     <div id="u-list"></div>
   </section>
 </main>
@@ -1323,6 +1323,9 @@ a{transition:color .12s}
 .u-tabs a.on{background:#2563eb;color:#fff}.u-tabs a:not(.on):hover,.u-tabs button:hover{background:#eef2f7}
 #u-add{background:#f2f7ff;border:1px solid #cfe0fb}
 .u-legend{margin-top:10px;font-size:.84rem;line-height:1.7;color:#374151}
+.u-addrow{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:10px;align-items:end}.u-addrow .f{margin:0}.u-addrow input,.u-addrow select{width:100%}@media(max-width:760px){.u-addrow{grid-template-columns:1fr}}
+#v-users:not(.rp-show) #rp-box{display:none!important}#v-users:not(.u-showall) .u-card.u-unreg{display:none}
+.u-more-row{padding:10px 0;font-size:.85rem}
 #u-list{background:#fff;border:1px solid var(--line,#e2e8e4);border-radius:14px;padding:4px 14px;margin-bottom:14px;overflow-x:auto}
 .u-thead,.u-card>.u-head{display:grid;grid-template-columns:minmax(170px,1.4fr) minmax(110px,1fr) 150px 150px 110px 200px 100px;gap:10px;align-items:center}
 .u-thead{font-weight:700;font-size:.85rem;padding:10px 0;border-bottom:1px solid #e5e7eb}
@@ -6358,7 +6361,7 @@ async function renderPending(){
   const box=$('#u-pend');if(!box)return;
   if(!S.isAdmin||!S.user||!S.user.pending){box.hidden=true;return}
   let list=[];try{list=await S.user.pending()}catch(e){}
-  if(!list.length){box.hidden=false;box.innerHTML='<h3 style="margin:0 0 4px">รออนุมัติ</h3><div class="meta">ไม่มีคนรออนุมัติ</div>';return}
+  if(!list.length){box.hidden=true;return}
   box.hidden=false;
   box.innerHTML='<h3 style="margin:0 0 8px">รออนุมัติ ('+list.length+' คน)</h3>'+list.map(x=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #0001"><span style="flex:1">${esc(x.name)}</span><button type="button" class="primary" data-ok="${esc(x.id)}">อนุมัติ</button></div>`).join('');
   box.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{const id=b.dataset.ok;b.disabled=true;b.textContent='กำลังอนุมัติ...';
@@ -6377,7 +6380,7 @@ function renderUsers(){
   $('#u-list').innerHTML=(ids.length?'<div class="u-thead"><span>ชื่อผู้ใช้ / อีเมล</span><span>ชื่อที่แสดง</span><span>ชุดสิทธิ์</span><span>เข้าระบบล่าสุด</span><span>สถานะ</span><span></span></div>':'')+(ids.length?ids.map(id=>{
     const m=S.members[id]||{},p=memberPerm(id),st=personStats(id),real=S.names[id]||'';
     const em=(S.emails||{})[id]||'';
-    return `<div class="u-card" data-uid="${esc(id)}">
+    return `<div class="u-card${S.members[id]?'':' u-unreg'}" data-uid="${esc(id)}">
       <div class="u-head"><span class="u-c1 mono" style="display:inline-flex;align-items:center;gap:8px">${avatarHtml(id,real||em,30)}${esc(em||real||id.slice(0,8))}${id===S.uid?' <span class="meta">(คุณ)</span>':''}</span><span class="u-c2">${esc(m.nick||real||'-')}</span><span class="u-c3">${(()=>{const P=window.RP?window.RP.items():[];if(!P.length)return `<select data-u-role aria-label="สิทธิ์">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}"${k===p.role?' selected':''}>${v}</option>`).join('')}</select>`;const cur=P.find(x=>x.name===m.preset);return `<select data-u-preset aria-label="ชุดสิทธิ์">${cur?'':`<option value="" selected>— เลือกชุดสิทธิ์ —</option>`}${P.map(x=>`<option value="${esc(x.id)}"${cur&&cur.id===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>${cur?'':`<span class="meta" style="display:block;font-size:.72rem">ตอนนี้: ${esc(ROLES[p.role]||p.role)} (ตั้งเอง)</span>`}`})()}</span><span class="u-c4 meta">${esc(st.seen?fmt(st.seen):'-')}</span><span class="u-c5">${S.members[id]?'<span class="u-st on">ใช้งานอยู่</span>':'<span class="u-st wait">รอลงทะเบียน</span>'}</span><span class="u-c6"><button type="button" class="link" data-u-nick>แก้ไขชื่อ</button>${em?'<button type="button" class="link u-blue" data-u-pw>ตั้งรหัสผ่านใหม่</button>':''}${id!==S.uid?'<button type="button" class="link" data-u-del style="color:var(--bad,#b42318)">ลบผู้ใช้</button>':''}</span></div>
       <div class="meta">วันนี้ ${st.today} เคส · เดือนนี้ ${st.month} เคส · ค้างติดตาม ${st.open} เคส · รับเรื่องล่าสุด ${esc(fmt(st.last))}${st.seen?` · เปิดแอปล่าสุด ${esc(fmt(st.seen))}`:''} <button type="button" class="link" data-u-work="${esc(id)}">ดูงาน ›</button></div>
       <div class="u-grid">
@@ -6390,7 +6393,7 @@ function renderUsers(){
       <div class="u-menus">${MENU_ALL.map(v=>`<label><input type="checkbox" data-menu="${v}"${p.menus.includes(v)?' checked':''}>${esc(VIEW_NAME(v))}${ADMIN_ONLY.includes(v)?' <span class="meta">(Editor)</span>':''}</label>`).join('')}
         <label><input type="checkbox" data-k="exp"${p.exp?' checked':''}>ส่งออก Excel/CSV</label></div>
       <div class="actions" style="margin-top:10px"><button type="button" class="primary" data-u-save>บันทึก</button><span class="meta" data-u-msg></span></div></div>`}).join('')
-    :'<div class="empty">ยังไม่มีผู้ใช้ เมื่อทีมเปิดแอปครั้งแรก ชื่อจะขึ้นที่นี่</div>');
+    :'<div class="empty">ยังไม่มีผู้ใช้ เมื่อทีมเปิดแอปครั้งแรก ชื่อจะขึ้นที่นี่</div>')+(()=>{const n=ids.filter(id=>!S.members[id]).length;return n?'<div class="u-more-row meta"><button type="button" class="link" onclick="document.getElementById(\'v-users\').classList.toggle(\'u-showall\')">แสดง/ซ่อน รายชื่อที่ยังไม่ลงทะเบียน ('+n+')</button> — รหัสเก่าจากเคส ไม่มีบัญชีใช้งาน</div>':''})();
   $('#u-list').querySelectorAll('.u-card').forEach(card=>{
     const id=card.dataset.uid;
     // changing the role resets menus and rights to that role's defaults
@@ -6444,7 +6447,23 @@ async function bkImport(file){
 $('#bk-export').onclick=bkExport;
 $('#bk-file').onchange=e=>{if(e.target.files[0])bkImport(e.target.files[0]);e.target.value=''};
 let uSearchT=null;
-$('#u-add-btn').onclick=()=>{clearTimeout(uSearchT);uRender()};
+function uNewData(){const P=window.RP?window.RP.items():[];const it=P.find(x=>x.id===($('#u-role-new')||{}).value);const nick=(($('#u-nick-new')||{}).value||'').trim().slice(0,40);const now=new Date().toISOString();
+  if(!it)return {...PRESET.callcenter,role:'callcenter',nick,updatedAt:now,updatedBy:S.uid};
+  return {role:window.RP.roleOfPreset(it),menus:[...(it.menus||[])],edit:it.edit,del:it.del,exp:!!it.exp,preset:it.name,nick,updatedAt:now,updatedBy:S.uid}}
+function uAddUi(){const sel=$('#u-role-new'),P=window.RP?window.RP.items():[];if(sel&&P.length&&sel.options.length!==P.length){const cur=sel.value;sel.innerHTML=P.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');const cc=P.find(x=>/call/i.test(x.name));sel.value=cur&&P.some(x=>x.id===cur)?cur:(cc?cc.id:P[0].id)}
+  const lg=$('#u-legend');if(lg&&P.length){const h=P.map(x=>'<b>'+esc(x.name)+'</b>: '+(x.menus||[]).slice(0,5).map(v=>esc(VIEW_NAME(v))).join(' · ')+((x.menus||[]).length>5?' และอีก '+((x.menus||[]).length-5)+' เมนู':'')+' · แก้ไข'+esc(RIGHTS[x.edit]||'')).join('<br>')+'<br><span class="meta">เปลี่ยนสิทธิ์รายคน: เลือกในช่อง "สิทธิ์" ของคนนั้นในตารางด้านล่าง · ปรับเมนูละเอียดได้ที่ "ตั้งเมนูเอง ›"</span>';if(lg.dataset.h!==h){lg.dataset.h=h;lg.innerHTML=h}}}
+setInterval(()=>{if(S.view==='users')uAddUi()},1000);
+$('#u-add-btn').onclick=async()=>{clearTimeout(uSearchT);const q=$('#u-q').value.trim().toLowerCase();
+  if(!q||!S.user){uRender();return}
+  let hits=[];try{hits=await S.user.search(q)}catch(e){}
+  const exact=hits.find(h=>String(h.email||'').toLowerCase()===q);
+  const okNote=()=>{$('#u-q').value='';$('#u-nick-new').value='';$('#u-res').innerHTML=''};
+  try{
+    if(exact){if(S.members[exact.id]){toast('มีผู้ใช้นี้แล้ว เปลี่ยนสิทธิ์ได้ในตารางด้านล่าง');return}
+      if(S.user.approve)await S.user.approve(exact.id);const d=uNewData();await S.db.doc('members/'+exact.id).set(d);S.members[exact.id]=d;okNote();toast('เพิ่มผู้ใช้แล้ว');renderUsers();return}
+    if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)&&S.user.invite){await S.user.invite(q,uNewData());okNote();toast('เพิ่มล่วงหน้าแล้ว ให้เขาสมัครด้วยอีเมลนี้ แล้วเข้าใช้งานได้ทันทีตามสิทธิ์ที่เลือก');return}
+  }catch(err){toast(errText(err));return}
+  uRender()};
 $('#u-q').addEventListener('keydown',e=>{if(e.key==='Enter')$('#u-add-btn').click()});
 async function uRender(){
   const q=$('#u-q').value.trim(),box=$('#u-res');if(!S.user){box.innerHTML='';return}
@@ -6453,9 +6472,9 @@ async function uRender(){
   if(q&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q)&&S.user.invite)html+=`<button type="button" id="u-inv"><span>เพิ่มล่วงหน้า ${esc(q)}</span><span class="tag">เปิดสิทธิ์ทันทีเมื่อสมัครด้วยอีเมลนี้</span></button>`;
   box.innerHTML=html;
   hits.forEach(h=>{if(h.name)S.names[h.id]=h.name});
-  const inv=box.querySelector('#u-inv');if(inv)inv.onclick=async()=>{try{await S.user.invite(q,{...PRESET.callcenter,role:'callcenter',nick:'',updatedAt:new Date().toISOString(),updatedBy:S.uid});box.innerHTML='';$('#u-q').value='';toast('เพิ่มล่วงหน้าแล้ว ให้เขาสมัครด้วยอีเมลนี้ แล้วเข้าใช้งานได้ทันที')}catch(err){toast(errText(err))}};
+  const inv=box.querySelector('#u-inv');if(inv)inv.onclick=async()=>{try{await S.user.invite(q,uNewData());box.innerHTML='';$('#u-q').value='';$('#u-nick-new').value='';toast('เพิ่มล่วงหน้าแล้ว ให้เขาสมัครด้วยอีเมลนี้ แล้วเข้าใช้งานได้ทันที')}catch(err){toast(errText(err))}};
   box.querySelectorAll('[data-u-add]').forEach(b=>b.onclick=async()=>{const id=b.dataset.uAdd;if(S.members[id]){box.innerHTML='';return}
-    try{if(S.user.approve)await S.user.approve(id);await S.db.doc('members/'+id).set({...PRESET.callcenter,role:'callcenter',nick:'',updatedAt:new Date().toISOString(),updatedBy:S.uid});box.innerHTML='';$('#u-q').value='';toast('เพิ่มผู้ใช้แล้ว ตั้งค่าได้ในรายการด้านล่าง');uRender()}
+    try{if(S.user.approve)await S.user.approve(id);await S.db.doc('members/'+id).set(uNewData());box.innerHTML='';$('#u-q').value='';$('#u-nick-new').value='';toast('เพิ่มผู้ใช้แล้ว ตั้งค่าได้ในรายการด้านล่าง');uRender()}
     catch(err){toast(errText(err))}});
 }
 $('#u-q').addEventListener('input',()=>{clearTimeout(uSearchT);uSearchT=setTimeout(uRender,250)});
