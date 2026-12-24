@@ -8657,28 +8657,30 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
   function kBuckets(f,t){const a=new Date(f+'T00:00:00'),b=new Date(t+'T00:00:00'),days=Math.round((b-a)/864e5)+1;const out=[];if(days<=45){for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');out.push({k,l:d.getDate()+'/'+(d.getMonth()+1),m:x=>String(x).slice(0,10)===k})}}else{const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];for(let d=new Date(a.getFullYear(),a.getMonth(),1);d<=b;d.setMonth(d.getMonth()+1)){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');out.push({k,l:TM[d.getMonth()],m:x=>String(x).slice(0,7)===k})}}return out}
   // รวมข้อมูล Zaapi ฝ่ายบริการลูกค้า รายวัน ตามช่วงที่เลือก (ค่ามัธยฐานรายวัน เฉลี่ยถ่วงด้วยจำนวนทิกเก็ต)
   function zAgg(inR,f,t){
-    if(f&&t&&f.slice(8)==='01'){const ms=[];let [y,m]=f.slice(0,7).split('-').map(Number);for(let g=0;g<36;g++){const k=y+'-'+String(m).padStart(2,'0');if(k>t.slice(0,7))break;ms.push(k);m++;if(m>12){m=1;y++}}
-      const SM=ZS.sm||{},last=ms[ms.length-1],endOf=k=>{const [a,b]=k.split('-').map(Number);const d=new Date(a,b,0);return k+'-'+String(d.getDate()).padStart(2,'0')};
-      if(ms.length&&ms.every(k=>SM[k]&&SM[k].tot&&(k===last?SM[k].to>=t:SM[k].to>=endOf(k)))){
-        const days=Math.round((new Date(t+'T00:00:00')-new Date(f+'T00:00:00'))/864e5)+1;
-        if(ms.length===1){const M=SM[ms[0]];return {tot:M.tot,heat:(M.heat||[]).map(r=>r.slice()),ch:M.ch||[],days,monthly:true}}
-        const SUMK=['created','closed','sent','recv','newC','oldC','noReply','once'],MED=['firstS','respS','closeS'],tot={},w={};SUMK.forEach(k=>tot[k]=0);MED.forEach(k=>w[k]=[0,0]);let heat=null;const CH={};
-        ms.forEach(k=>{const M=SM[k],x=M.tot||{};SUMK.forEach(q=>tot[q]+=x[q]||0);MED.forEach(q=>{if(x[q]!=null){w[q][0]+=x[q]*(x.created||1);w[q][1]+=(x.created||1)}});
-          (M.heat||[]).forEach((r,i)=>{if(!heat)heat=(M.heat||[]).map(z=>[z[0],0,0,0,0,0,0,0]);for(let j=1;j<8;j++)heat[i][j]+=+r[j]||0});
-          (M.ch||[]).forEach(c=>{const key=c.n+'|'+(c.p||'');const o=CH[key]=CH[key]||{n:c.n,p:c.p,_w:{}};['created','closed','sent','recv','noReply','once'].forEach(q=>o[q]=(o[q]||0)+(c[q]||0));MED.forEach(q=>{if(c[q]!=null){const a=o._w[q]=o._w[q]||[0,0];a[0]+=c[q]*(c.created||1);a[1]+=(c.created||1)}})})});
-        MED.forEach(q=>tot[q]=w[q][1]?w[q][0]/w[q][1]:null);
-        const ch=Object.values(CH).map(o=>{const r={...o};MED.forEach(q=>{const a=o._w[q];r[q]=a&&a[1]?a[0]/a[1]:null});delete r._w;return r});
-        return {tot,heat:heat||[],ch,days,monthly:true,months:ms.length}}}
-    const D=ZS.sd||{},days=Object.keys(D).filter(d=>inR(d)).sort();if(!days.length)return null;
-    const SUM=['created','closed','sent','recv','newC','oldC','noReply','once'],tot={},w={firstS:[0,0],respS:[0,0],closeS:[0,0]};SUM.forEach(k=>tot[k]=0);
-    const heat=['00:00-03:00','03:00-06:00','06:00-09:00','09:00-12:00','12:00-15:00','15:00-18:00','18:00-21:00','21:00-00:00'].map(l=>[l,0,0,0,0,0,0,0]),CH={};
-    const wavg=(acc,v,n)=>{if(v!=null&&n>0){acc[0]+=v*n;acc[1]+=n}};
-    days.forEach(d=>{const x=D[d],t=x.tot||{};SUM.forEach(k=>tot[k]+=t[k]||0);['firstS','respS','closeS'].forEach(k=>wavg(w[k],t[k],t.created||1));
-      const wd=(new Date(d+'T00:00:00').getDay()+6)%7;(x.h||[]).forEach((v,i)=>{if(heat[i])heat[i][1+wd]+=v||0});
-      (x.ch||[]).forEach(c=>{const k=c.n+'|'+(c.p||'');const o=CH[k]=CH[k]||{n:c.n,p:c.p,created:0,closed:0,sent:0,recv:0,noReply:0,once:0,_f:[0,0],_r:[0,0],_c:[0,0]};['created','closed','sent','recv','noReply','once'].forEach(q=>o[q]+=c[q]||0);wavg(o._f,c.firstS,c.created||1);wavg(o._r,c.respS,c.created||1);wavg(o._c,c.closeS,c.created||1)})});
-    const av=a=>a[1]?a[0]/a[1]:null;tot.firstS=av(w.firstS);tot.respS=av(w.respS);tot.closeS=av(w.closeS);
-    const ch=Object.values(CH).map(o=>({...o,firstS:av(o._f),respS:av(o._r),closeS:av(o._c)}));
-    return {tot,heat,ch,days:days.length,from:days[0],to:days[days.length-1]}}
+    const SUMK=['created','closed','sent','recv','newC','oldC','noReply','once'],MED=['firstS','respS','closeS'],CHS=['created','closed','sent','recv','noReply','once'];
+    const HL=['00:00-03:00','03:00-06:00','06:00-09:00','09:00-12:00','12:00-15:00','15:00-18:00','18:00-21:00','21:00-00:00'];
+    // รวมหลายชิ้น (สรุปรายเดือน / รายวัน) เป็นชุดเดียว: ยอดรวมบวกกัน เวลา = เฉลี่ยถ่วงด้วยจำนวนทิกเก็ต
+    const merge=P=>{const tot={},w={},CH={},heat=HL.map(l=>[l,0,0,0,0,0,0,0]);SUMK.forEach(k=>tot[k]=0);MED.forEach(k=>w[k]=[0,0]);
+      P.forEach(p=>{const x=p.tot||{},n=x.created||1;SUMK.forEach(k=>tot[k]+=x[k]||0);MED.forEach(k=>{if(x[k]!=null){w[k][0]+=x[k]*n;w[k][1]+=n}});
+        (p.heat||[]).forEach((r,i)=>{if(heat[i])for(let j=1;j<8;j++)heat[i][j]+=+r[j]||0});
+        (p.ch||[]).forEach(c=>{const key=c.n+'|'+(c.p||'');const o=CH[key]=CH[key]||{n:c.n,p:c.p,_w:{}};CHS.forEach(q=>o[q]=(o[q]||0)+(c[q]||0));const m=c.created||1;MED.forEach(q=>{if(c[q]!=null){const a=o._w[q]=o._w[q]||[0,0];a[0]+=c[q]*m;a[1]+=m}})})});
+      MED.forEach(k=>tot[k]=w[k][1]?w[k][0]/w[k][1]:null);
+      const ch=Object.values(CH).map(o=>{const r={...o};MED.forEach(q=>{const a=o._w[q];r[q]=a&&a[1]?a[0]/a[1]:null});delete r._w;return r});
+      return {tot,heat,ch}};
+    const D=ZS.sd||{};
+    const daily=test=>{const days=Object.keys(D).filter(test).sort();if(!days.length)return null;
+      const P=days.map(d=>{const x=D[d],wd=(new Date(d+'T00:00:00').getDay()+6)%7,heat=HL.map(l=>[l,0,0,0,0,0,0,0]);(x.h||[]).forEach((v,i)=>{if(heat[i])heat[i][1+wd]=v||0});return {tot:x.tot||{},heat,ch:x.ch||[]}});
+      return {...merge(P),days:days.length,from:days[0],to:days[days.length-1]}};
+    if(f&&t&&f.slice(8)==='01'){
+      const SM=ZS.sm||{},ms=[];let [y,m]=f.slice(0,7).split('-').map(Number);for(let g=0;g<36;g++){const k=y+'-'+String(m).padStart(2,'0');if(k>t.slice(0,7))break;ms.push(k);m++;if(m>12){m=1;y++}}
+      const endOf=k=>{const [a,b]=k.split('-').map(Number);return k+'-'+String(new Date(a,b,0).getDate()).padStart(2,'0')};
+      const P=[];let days=0,nm=0,from=null,to=null;
+      ms.forEach(k=>{const e=endOf(k)<t?endOf(k):t,M=SM[k];
+        if(M&&M.tot&&M.to>=e){P.push(M);nm++;days+=+e.slice(8);from=from||k+'-01';to=e}
+        else{const d=daily(x=>x.slice(0,7)===k&&x<=t);if(d){P.push(d);days+=d.days;from=from||d.from;to=d.to}}});
+      if(!P.length)return null;
+      return {...merge(P),days,from,to,monthly:nm>0,months:nm,mixed:nm>0&&nm<P.length}}
+    return daily(inR)}
   function k5(){
     if(!CXD.at&&!CXD.busy)cxLoad();if(!CALL)loadCall();if(!ZT.at&&!ZT.busy)ztLoad();if(!ZS.at&&!ZS.busy)zsLoad();
     const c=CXD.cfg||{};if(CXD.at&&(c.syncedAt==null||Date.now()-new Date(c.syncedAt)>3600e3)&&!CXD.auto&&(c.praise||c.complaint)){CXD.auto=true;setTimeout(cxSync,50)}
@@ -8727,12 +8729,8 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     {const SG=(CXD.other||[]).filter(x=>x[4]==='แนะนำ'),sg=SG.filter(x=>inR(x[0])),sgP=SG.filter(x=>inP(x[0])).length;
      const sRow=x=>dRow(dd(x[0])+' '+esc(x[1])+' · '+esc(x[2])+(x[5]?' · '+esc(x[5]):''),esc(x[8])+(x[9]?'<div style="color:#0d9488;font-size:12.5px;margin-top:3px"><b>ข้อเท็จจริง:</b> '+esc(x[9])+(x[10]?' · ผู้รับผิดชอบ: '+esc(x[10]):'')+'</div>':''));
      const cats=cnt(sg,5);
-     h+='<div class="kgrid" style="grid-template-columns:1fr">'+kCard('💡',KC.amb,'ข้อเสนอแนะจากลูกค้า',sg.length?
-       '<div style="display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:18px;align-items:start"><div><div class="mini" style="grid-template-columns:1fr"><div data-drill="'+drill('ข้อเสนอแนะทั้งหมด',sg.slice().reverse(),sRow)+'" style="cursor:pointer" title="กดเพื่อดูรายการ"><span>ข้อเสนอแนะ</span><b>'+n0(sg.length)+'</b>'+kDelta(sg.length,sgP)+'</div></div>'+
-       kHB(cats.slice(0,6),KC.amb,Object.fromEntries(cats.slice(0,6).map(([k])=>[k,drill('ข้อเสนอแนะ · '+k,sg.filter(x=>(x[5]||'ไม่ระบุ')===k).slice().reverse(),sRow)])))+'</div>'+
-       '<div style="max-height:300px;overflow:auto">'+sg.slice().reverse().map(sRow).join('')+'</div></div>'
-       :'<div class="empty">ไม่มีข้อเสนอแนะในช่วงนี้</div>',n0(sg.length)+' เรื่อง · จาก Log เสียงลูกค้า (แชต Zaapi)')+'</div>'}
-    {const za=zAgg(inR,f,t),nDays=Math.round((new Date(t+'T00:00:00')-new Date(f+'T00:00:00'))/864e5)+1,z=za?{tot:za.tot,heat:za.heat,ch:za.ch,range:(()=>{const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],th=d=>+d.slice(8)+' '+TM[+d.slice(5,7)-1]+' '+String(+d.slice(0,4)+543).slice(2),fr=za.monthly?f:za.from,to=za.monthly?t:za.to;return '📅 ข้อมูลวันที่ '+th(fr)+(to!==fr?' – '+th(to):'')+(za.monthly?(za.months>1?' (รวม '+za.months+' เดือนจาก Zaapi · เวลาเป็นค่าเฉลี่ยถ่วงจำนวนทิกเก็ต)':' (รวมทั้งเดือนจาก Zaapi)'):'')+(za.days<nDays?' · ⚠️ มี '+za.days+' จาก '+nDays+' วันที่เลือก ('+th(f)+' – '+th(t)+')':' · ครบ '+za.days+' วัน')})()}:null;
+     h+='<div class="kgrid g2">'+kCard('💡',KC.amb,'5. ข้อเสนอแนะจากลูกค้า',sg.length?kHB(cats.slice(0,7),KC.amb,Object.fromEntries(cats.slice(0,7).map(([k])=>[k,drill('ข้อเสนอแนะ · '+k,sg.filter(x=>(x[5]||'ไม่ระบุ')===k).slice().reverse(),sRow)])))+'<div style="margin-top:10px">'+kLine(B.map(b=>b.l),[{n:'ข้อเสนอแนะ',c:KC.amb,v:B.map(b=>sg.filter(x=>b.m(x[0])).length)}],{h:130})+'</div>':'<div class="empty">ไม่มีข้อเสนอแนะในช่วงนี้</div>','<a href="#" data-drill="'+drill('ข้อเสนอแนะทั้งหมด',sg.slice().reverse(),sRow)+'" style="color:inherit">'+n0(sg.length)+' เรื่อง</a> · จากแชต Zaapi')+'</div>'}
+    {const za=zAgg(inR,f,t),nDays=Math.round((new Date(t+'T00:00:00')-new Date(f+'T00:00:00'))/864e5)+1,z=za?{tot:za.tot,heat:za.heat,ch:za.ch,range:(()=>{const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],th=d=>+d.slice(8)+' '+TM[+d.slice(5,7)-1]+' '+String(+d.slice(0,4)+543).slice(2),fr=za.from||f,to=za.to||t;return '📅 ข้อมูลวันที่ '+th(fr)+(to!==fr?' – '+th(to):'')+(za.monthly?(za.months>1||za.mixed?' (สรุปรายเดือนจาก Zaapi'+(za.mixed?' + รายวัน':'')+' · เวลาเฉลี่ยถ่วงจำนวนทิกเก็ต)':' (รวมทั้งเดือนจาก Zaapi)'):'')+(za.days<nDays?' · ⚠️ มี '+za.days+' จาก '+nDays+' วันที่เลือก ('+th(f)+' – '+th(t)+')':' · ครบ '+za.days+' วัน')})()}:null;
     if(!z)h+='<div class="kgrid" style="grid-template-columns:1fr">'+kCard('🕒',KC.gray,'6–7. ช่วงเวลา / ลูกค้าใหม่-เดิม / แยกช่องทาง','<div class="empty">ยังไม่มีข้อมูลจาก Zaapi ของช่วง '+esc(R0.lab)+'<br>ระบบกำลังดึงข้อมูลย้อนหลังรายวัน และดึงเพิ่มทุกวันเวลา 17:30</div>','')+'</div>';
     if(z){const T0=z.tot||{},hm=z.heat||[],mx=Math.max(1,...hm.flatMap(r=>r.slice(1).map(v=>v||0)));
       const durC=(l,v,good,bad,ico)=>'<div class="kc kt"><div class="l"><span class="ico" style="background:'+(v==null?KC.gray:v<=good?KC.grn:v<=bad?KC.amb:KC.red)+'">'+ico+'</span>'+l+'</div><div class="v" style="color:'+(v==null?'inherit':v<=good?'#059669':v<=bad?'#b45309':'#dc2626')+'">'+minTxt(v)+'</div><span class="d nt">'+(za&&za.monthly?'ค่ามัธยฐานทั้งเดือน':'เฉลี่ยจากค่ามัธยฐานรายวัน')+' · เกณฑ์ดี ≤ '+minTxt(good)+'</span></div>';
