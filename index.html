@@ -2144,6 +2144,7 @@ function bossDms(t){
   const top=L[0],r=top.r,warn=[];
   // ตรวจความขัดแย้ง
   if(top.why.has('เลข DMS')){if(phones.size&&phKey(r.ph)&&!phones.has(phKey(r.ph)))warn.push('เบอร์ไม่ตรงกับ DMS');if(vins.size&&vinKey(r.v)&&!vins.has(vinKey(r.v)))warn.push('เลขตัวถังไม่ตรงกับ DMS');}
+  {const miss=[...refs].filter(k=>!X.tk.has(k));if(miss.length&&top.why.has('เลข DMS'))warn.push('เลข '+miss.map(x=>'#'+x).join(',')+' ยังไม่มีในข้อมูล DMS ของแอป — เคสที่ตรงอาจเป็นเคสเก่า')}
   if(!top.why.has('เลข DMS')&&refs.size)warn.push('เลข DMS ที่อ้าง ('+[...refs].map(x=>'#'+x).join(',')+') ไม่พบ/ไม่ตรง');
   if(top.why.size===1&&top.why.has('ชื่อ'))warn.push('ตรงแค่ชื่อ ต้องตรวจ');
   const same=L.filter(c=>c!==top&&c.s===top.s&&!(c.why.size===1&&c.why.has('เลข DMS')&&top.why.size===1));if(same.length)warn.push('มีเคส DMS อื่นที่ตรงเท่ากัน: '+same.slice(0,3).map(c=>'#'+c.r.tk).join(','));
