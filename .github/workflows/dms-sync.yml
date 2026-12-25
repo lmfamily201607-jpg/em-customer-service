@@ -37,6 +37,9 @@ jobs:
         env:
           SA_KEY: ${{ secrets.SA_KEY }}
           APP_PUSH_SECRET: ${{ secrets.APP_PUSH_SECRET }}
+          # บัญชีบอทของแอป (PocketBase) — ตั้งใน Settings › Secrets › Actions
+          PB_EMAIL: ${{ secrets.PB_EMAIL }}
+          PB_PASSWORD: ${{ secrets.PB_PASSWORD }}
           FULL: ${{ inputs.full && '1' || '' }}
           MIN_HOURS: '18'
           # กด Run workflow เอง = ดึงทันทีไม่ต้องรอครบ 18 ชม.

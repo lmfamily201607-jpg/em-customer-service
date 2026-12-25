@@ -20,11 +20,38 @@ const SB_KEY = /supabaseAnonKey:\s*"([^"]+)"/.exec(cfg)[1];
 const V = 1;
 const MIN_HOURS = Number(process.env.MIN_HOURS || 18), FULL_DAYS = 7;
 
+// แอปใช้ PocketBase (config.js backend) — ส่งเข้า PocketBase ด้วยบัญชีบอท (secret PB_EMAIL/PB_PASSWORD, ระดับ interact)
+// ถ้ายังไม่ได้ตั้ง secret ของ PocketBase จะส่งเข้า Supabase แบบเดิมอย่างเดียว
+const PB_URL = (process.env.PB_URL || (/pbUrl:\s*"([^"]+)"/.exec(cfg) || [])[1] || '').replace(/\/$/, '');
+const PB_ON = !!(PB_URL && process.env.PB_EMAIL && process.env.PB_PASSWORD);
+let pbTok = '';
+async function pbApi(method, path, body) {
+  if (!pbTok) {
+    const a = await fetch(PB_URL + '/api/collections/users/auth-with-password', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ identity: process.env.PB_EMAIL, password: process.env.PB_PASSWORD }) });
+    if (!a.ok) throw new Error('เข้าสู่ระบบ PocketBase ไม่สำเร็จ (' + a.status + ')');
+    pbTok = (await a.json()).token;
+  }
+  const r = await fetch(PB_URL + path, { method, headers: { 'content-type': 'application/json', authorization: pbTok }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error('PocketBase ' + method + ' ' + r.status + ' ' + (await r.text()).slice(0, 200));
+  return r.json();
+}
+async function pbPush(path, data) {
+  const q = encodeURIComponent("path='" + path.replace(/'/g, "\\'") + "'");
+  const f = await pbApi('GET', '/api/collections/em_docs/records?perPage=1&skipTotal=1&fields=id&filter=' + q);
+  const id = f.items && f.items[0] && f.items[0].id, body = { path, coll: 'audit', data };
+  if (id) await pbApi('PATCH', '/api/collections/em_docs/records/' + id, body); else await pbApi('POST', '/api/collections/em_docs/records', body);
+}
+let sbOk = true;
 async function push(path, data) {
-  const r = await fetch(SB_URL + '/rest/v1/rpc/push_dms_feed', { method: 'POST',
-    headers: { apikey: SB_KEY, authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ p_secret: PUSH, p_path: path, p_data: data }) });
-  if (!r.ok) throw new Error('ส่งเข้าแอพไม่สำเร็จ (' + r.status + ') ' + (await r.text()).slice(0, 200));
+  if (PB_ON) await pbPush(path, data);
+  if (!sbOk) return;
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/rpc/push_dms_feed', { method: 'POST',
+      headers: { apikey: SB_KEY, authorization: 'Bearer ' + SB_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_secret: PUSH, p_path: path, p_data: data }) });
+    if (!r.ok) throw new Error('ส่งเข้า Supabase ไม่สำเร็จ (' + r.status + ') ' + (await r.text()).slice(0, 200));
+  } catch (e) { if (!PB_ON) throw e; sbOk = false; console.log('ข้าม Supabase:', e.message); }
 }
 const nowBkk = () => new Date().toLocaleString('sv', { timeZone: 'Asia/Bangkok' }).replace(' ', 'T').slice(0, 16);
 const setOutput = (k, v) => process.env.GITHUB_OUTPUT && fs.appendFileSync(process.env.GITHUB_OUTPUT, k + '=' + v + '\n');
@@ -34,7 +61,9 @@ const day = (x) => String(x || '').slice(0, 10);
 const bkk = (x) => new Date(new Date(x).getTime() + 7 * 3600e3).toISOString().slice(0, 16);
 // เก็บเฉพาะคอลัมน์ที่ใช้สร้าง feed (ลดขนาดที่เก็บ ไม่เก็บข้อมูลลูกค้าเกินจำเป็น)
 const KEEP = ['claim_id', 'type', 'current_status', 'current_status_at', 'updated_at', 'created_at', 'claim_type', 'branch_name', 'dealer_name', 'dealer_code',
-  'branch_province', 'vin_no', 'chassis_number', 'motor_number', 'battery_number', 'model', 'vehicle_model', 'problem_category', 'problem_subcategory', '_synced_at'];
+  'branch_province', 'vin_no', 'chassis_number', 'motor_number', 'battery_number', 'model', 'vehicle_model', 'problem_category', 'problem_subcategory', '_synced_at',
+  // สำหรับค้นหาประวัติลูกค้าในแอป (เก็บในฐานข้อมูลของแอปที่ต้องเข้าสู่ระบบเท่านั้น)
+  'enduser_name', 'enduser_phone', 'enduser_line_id', 'mileage'];
 const slim = (c) => Object.fromEntries(KEEP.filter((k) => c[k] !== undefined).map((k) => [k, c[k]]));
 const maxSync = (rows, prev) => rows.reduce((m, r) => (r._synced_at && (!m || Date.parse(r._synced_at) > Date.parse(m)) ? r._synced_at : m), prev || null);
 const mapPart = (p) => ({ s: String(p.good_code || ''), n: String(p.good_name || ''), q: Number(p.qty) || 1, p: Number(p.price) || 0 });
@@ -151,6 +180,18 @@ async function main() {
     await push('audit/_dmsfeed/smeta', { at: nowBkk(), count: idx.length, chunks: inn });
     console.log('ดัชนีสถานะเคส 365 วัน:', idx.length, 'เคส', inn, 'ก้อน');
   }
+
+  // ดัชนีค้นหาประวัติลูกค้า (ทุกเคส) → audit/_dmsfeed/h/ — ส่งเฉพาะเมื่อส่งเข้า PocketBase ได้ (มีข้อมูลลูกค้า ไม่ส่งไป Supabase)
+  if (PB_ON) {
+    const T = { claim: 'c', repair: 'r', order: 'o' };
+    const hx = all.map((c) => [String(c.claim_id), T[c.type] || 'x', String(c.current_status || ''), day(c.current_status_at), day(c.created_at),
+      String(c.vin_no || c.chassis_number || ''), String(c.enduser_phone || ''), String(c.enduser_name || ''), String(c.enduser_line_id || ''),
+      String(c.branch_name || c.dealer_name || ''), String(c.vehicle_model || c.model || ''), String(c.problem_category || ''), String(c.problem_subcategory || ''), String(c.mileage || '')]);
+    const HS = 3000, hn = Math.ceil(hx.length / HS);
+    for (let i = 0; i < hn; i++) await pbPush('audit/_dmsfeed/h/' + String(i).padStart(3, '0'), { rows: hx.slice(i * HS, (i + 1) * HS) });
+    await pbPush('audit/_dmsfeed/hmeta', { at: nowBkk(), count: hx.length, chunks: hn, cols: ['tk', 'type', 'status', 'statusDay', 'createdDay', 'vin', 'phone', 'name', 'line', 'branch', 'model', 'cat', 'sub', 'mileage'] });
+    console.log('ดัชนีค้นหาประวัติลูกค้า:', hx.length, 'เคส', hn, 'ก้อน');
+  } else console.log('ยังไม่ได้ตั้ง PB_EMAIL/PB_PASSWORD — ข้ามการส่งเข้า PocketBase (แอปจะยังเห็นข้อมูล DMS เก่า)');
 
   // เคสที่เปิดใหม่ 7 วันล่าสุด → audit/_dmsfeed/new (แจ้งเตือน 17:00)
   const rows = fresh.map((c) => ({

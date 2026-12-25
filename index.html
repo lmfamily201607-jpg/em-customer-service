@@ -1997,9 +1997,18 @@ function ensureDms(){
     S.dms=chunks.flatMap(c=>c.rows||[]).map(r=>{const m=dict.m[r.m]||'';return {src:'dms',tk:r.tk,st:dict.st[r.st]||'',ty:dict.ty[r.ty]||'',ctype:r.ct,br:dict.br[r.br]||'',
       v:r.v,mo:r.mo,ba:r.ba,m,mf:shortModel(m)||'ไม่ระบุ',mi:r.mi,cn:r.cn,ph:r.ph,c:dict.c[r.c]||'',p:r.p,d:r.d,u:r.u,img:r.img?[r.img]:[],
       parts:(r.parts||[]).map(p=>({s:p.s||'',n:p.n||pn[p.s]||p.s,q:p.q,p:p.p}))}});
-    refresh();
+    S.dmsFile=S.dms;dmsMergeApi();refresh();
   },()=>{S.dmsLoaded=false});
+  dmsApiLoad();
 }
+/* ข้อมูล DMS จาก API Data Center EM (ระบบดึงอัตโนมัติ → audit/_dmsfeed/h/*) รวมกับไฟล์ที่นำเข้า: เคสเดียวกันใช้ข้อมูลจาก API (ใหม่กว่า) */
+let DAPI={at:'',rows:[]};
+async function dmsApiLoad(){try{if(!S.db)return;const m=await S.db.doc('audit/_dmsfeed/hmeta').get();if(!m.exists)return;const meta=m.data();if(meta.at===DAPI.at)return;
+  const T={c:'เคลม',r:'ซ่อม',o:'สั่งอะไหล่'},R=[];for(let i=0;i<(meta.chunks||0);i++){const d=await S.db.doc('audit/_dmsfeed/h/'+String(i).padStart(3,'0')).get();if(d.exists)(d.data().rows||[]).forEach(x=>R.push(x))}
+  DAPI={at:meta.at,rows:R.map(x=>({src:'api',tk:x[0],ty:T[x[1]]||'',st:x[2],u:x[3],d:x[4],v:x[5],ph:x[6],cn:x[7],line:x[8],br:x[9],m:x[10],mf:shortModel(x[10])||'ไม่ระบุ',c:x[11],p:x[12],mi:x[13],img:[],parts:[]}))};
+  S.dmsApiAt=meta.at;dmsMergeApi();refresh()}catch(e){}}
+function dmsMergeApi(){const F=S.dmsFile||[];if(!DAPI.rows.length){S.dms=F;return}const M=new Map();F.forEach(r=>M.set(String(r.tk),r));DAPI.rows.forEach(a=>{const o=M.get(String(a.tk));M.set(String(a.tk),o?{...o,...Object.fromEntries(Object.entries(a).filter(([k,v])=>v!==''&&!(Array.isArray(v)&&!v.length))),parts:o.parts||[],img:o.img||[]}:a)});S.dms=[...M.values()]}
+setInterval(()=>{if(S.dmsLoaded)dmsApiLoad()},30*60*1000);
 function repairMini(r){return `<button type="button" data-repair="${esc(r.tk)}"><span class="mono">#${esc(r.tk)}</span><span class="t">${esc(r.c||'-')} · ${esc((r.p||'').replace(/\s+/g,' ').slice(0,60))}</span><span class="tag" title="${esc(r.ty||'')}">${esc(dmsSt(r)||r.ty||'')}</span></button>`}
 // latest DMS status: the API feed is refreshed every 30 min, the imported file may be older
 function dmsSt(r){const f=window.DLC&&window.DLC.row&&window.DLC.row(r.tk);return (f&&f.st)||r.st||''}
