@@ -2131,7 +2131,7 @@ function phKey(x){const d=String(x||'').replace(/\D/g,'');return d.length>=9?d.s
 function vinKey(x){const v=String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return v.length>=11?v:''}
 function nmKey(x){const n=String(x||'').toLowerCase().replace(/[#@]\S*/g,'').replace(/[^a-z\u0e00-\u0e7f]/g,'');return n.length>=4?n:''}
 function bossDms(t){
-  const X=dmsIdx(),txt=[t.refTicket,t.detail,t.answer,t.note].filter(Boolean).join(' ');
+  const X=dmsIdx(),txt=[t.refTicket,t.detail,t.answer,t.note,(String(t.name||'').match(/#\s*\d{3,5}/g)||[]).join(' ')].filter(Boolean).join(' ');
   const phones=new Set([phKey(t.phone),...(txt.match(/0\d[\d\- ]{7,11}\d/g)||[]).map(phKey)].filter(Boolean));
   const clean=txt.replace(/0\d[\d\- ]{7,11}\d/g,' ').replace(/[A-Z]{3,}[A-Z0-9]{8,}/gi,' ');   // ไม่ให้เลขในเบอร์/ตัวถังถูกนับเป็นเลข DMS
   const refs=new Set();(clean.match(/(?:DMS\s*#*|#+)\s*(\d{3,5})(?!\d)/gi)||[]).forEach(m=>refs.add(m.replace(/\D/g,'')));if(!refs.size)(String(t.refTicket||'').match(/(?:^|\D)(\d{3,5})(?!\d)/g)||[]).forEach(m=>refs.add(m.replace(/\D/g,'')));
@@ -2143,13 +2143,13 @@ function bossDms(t){
   const L=[...C.values()].sort((a,b)=>b.s-a.s||String(b.r.d).localeCompare(String(a.r.d)));if(!L.length||L[0].s<3)return null;
   const top=L[0],r=top.r,warn=[];
   // ตรวจความขัดแย้ง
-  if(top.why.has('เลข DMS')){if(phones.size&&phKey(r.ph)&&!phones.has(phKey(r.ph)))warn.push('เบอร์ไม่ตรงกับ DMS');if(vins.size&&vinKey(r.v)&&!vins.has(vinKey(r.v)))warn.push('เลขตัวถังไม่ตรงกับ DMS');if(nk&&nmKey(r.cn)&&nk!==nmKey(r.cn)&&!top.why.has('เบอร์'))warn.push('ชื่อไม่ตรงกับ DMS')}
+  if(top.why.has('เลข DMS')){if(phones.size&&phKey(r.ph)&&!phones.has(phKey(r.ph)))warn.push('เบอร์ไม่ตรงกับ DMS');if(vins.size&&vinKey(r.v)&&!vins.has(vinKey(r.v)))warn.push('เลขตัวถังไม่ตรงกับ DMS');}
   if(!top.why.has('เลข DMS')&&refs.size)warn.push('เลข DMS ที่อ้าง ('+[...refs].map(x=>'#'+x).join(',')+') ไม่พบ/ไม่ตรง');
   if(top.why.size===1&&top.why.has('ชื่อ'))warn.push('ตรงแค่ชื่อ ต้องตรวจ');
-  const same=L.filter(c=>c!==top&&c.s===top.s);if(same.length)warn.push('มีเคส DMS อื่นที่ตรงเท่ากัน: '+same.slice(0,3).map(c=>'#'+c.r.tk).join(','));
+  const same=L.filter(c=>c!==top&&c.s===top.s&&!(c.why.size===1&&c.why.has('เลข DMS')&&top.why.size===1));if(same.length)warn.push('มีเคส DMS อื่นที่ตรงเท่ากัน: '+same.slice(0,3).map(c=>'#'+c.r.tk).join(','));
   const others=L.filter(c=>c!==top&&c.s>=3&&c.r.tk!==r.tk).slice(0,4).map(c=>'#'+c.r.tk);
   return Object.assign(Object.create(r),r,{_why:[...top.why],_warn:warn,_others:others})}
-function bossDmsMiss(t){const txt=[t.refTicket,t.detail,t.answer].filter(Boolean).join(' ');const has=[];if(phKey(t.phone)||/0\d[\d\- ]{7,11}\d/.test(txt))has.push('เบอร์');if(vinKey(t.vin))has.push('ตัวถัง');if(/#\d{3,5}|DMS/i.test(txt))has.push('เลข DMS');return has.length?'ค้นด้วย '+has.join('/')+' แล้วไม่เจอ (ข้อมูล DMS อาจยังไม่อัปเดต)':'ไม่มีเบอร์/ตัวถัง/เลข DMS ให้ค้น'}
+function bossDmsMiss(t){const txt=[t.refTicket,t.detail,t.answer].filter(Boolean).join(' ');const has=[];if(phKey(t.phone)||/0\d[\d\- ]{7,11}\d/.test(txt))has.push('เบอร์');if(vinKey(t.vin))has.push('ตัวถัง');if(/#\s*\d{3,5}|DMS/i.test(txt+' '+(t.name||'')))has.push('เลข DMS');return has.length?'ค้นด้วย '+has.join('/')+' แล้วไม่เจอ (ข้อมูล DMS ในแอปถึงเคส #'+Math.max(0,...(S.dms||[]).map(r=>+r.tk||0))+')':'ไม่มีเบอร์/ตัวถัง/เลข DMS ให้ค้น'}
 function bossCh(dm){if(!dm)return 'ไม่พบใน DMS';const b=String(dm.br||'');if(/grab/i.test(b))return 'Grab';if(/onsite/i.test(b))return 'Onsite';if(/showroom|โชว์รูม|walk/i.test(b))return 'Showroom';if(/EM MOTOR|EM ONLINE|life ?s? ?moving/i.test(b))return 'EM (สาขาบริษัท)';return b?'ร้านค้า/Dealer':'ไม่พบใน DMS'}
 function bossReport(R){
   const kb=document.querySelector('#d-shot .kband');if(!kb)return;let box=document.getElementById('boss-box');
