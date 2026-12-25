@@ -2073,10 +2073,11 @@ function countBy(list,fn){const c={};list.forEach(t=>{const k=fn(t)||'ไม่�
 const D={mode:'day',day:'',month:''};
 function periodRows(){const T=S.all;return D.mode==='day'?T.filter(t=>isoDate(t.contactAt)===D.day):T.filter(t=>isoDate(t.contactAt).slice(0,7)===D.month)}
 function pct(n,t){return t?(n/t*100).toFixed(1)+'%':'0%'}
-function shareTable(el,counts,total,head){
+function shareTable(el,counts,total,head,R,fn){
   const rows=Object.entries(counts).sort((a,b)=>b[1]-a[1]);const max=rows.length?rows[0][1]:1;
+  if(R&&fn){el.__dt={R,fn,head};if(!el.__dtOn){el.__dtOn=1;el.addEventListener('click',e=>{const td=e.target.closest('[data-dtk]');if(!td||!el.__dt)return;const k=td.dataset.dtk,o=el.__dt;dtPop(o.head+': '+k,o.R.filter(t=>(o.fn(t)||'ไม่ระบุ')===k))})}}
   el.innerHTML=`<thead><tr><th>${head}</th><th>จำนวน</th><th>สัดส่วน</th></tr></thead><tbody>`+(rows.length?rows.map(([k,n])=>
-    `<tr><td>${esc(k)}</td><td class="num bar" style="background-size:${Math.max(4,n/max*100)}% 100%">${n.toLocaleString()}</td><td class="num">${pct(n,total)}</td></tr>`).join('')
+    `<tr><td>${esc(k)}</td><td class="num bar"${R&&fn?` data-dtk="${esc(k)}" style="cursor:pointer;background-size:${Math.max(4,n/max*100)}% 100%" title="กดเพื่อดูเคส"`:` style="background-size:${Math.max(4,n/max*100)}% 100%"`}>${R&&fn?'<u style="text-decoration-style:dotted">'+n.toLocaleString()+'</u>':n.toLocaleString()}</td><td class="num">${pct(n,total)}</td></tr>`).join('')
     :'<tr><td colspan="3" class="empty">ไม่มีข้อมูลในช่วงนี้</td></tr>')+'</tbody>';
 }
 // "โครงการรัฐ, อื่นๆ" is the same type as "โครงการรัฐ": drop อื่นๆ / ไม่ระบุ when a real type is also given
@@ -2090,6 +2091,12 @@ function isProject(t){return PROJECT_RE.test([t.vehicleType,t.category,t.detail,
 // dashboard topic: a project enquiry recorded under a general topic (ถามข้อมูลสินค้า, สอบถามทั่วไป, สนใจซื้อสินค้า, empty) counts as the project topic
 const PROJECT_TOPIC='โครงการมอเตอร์ไซค์ช่วยไทยพลัส',GENERAL_TOPICS=['','ถามข้อมูลสินค้า','สอบถามข้อมูลสินค้า','สอบถามทั่วไป','สนใจซื้อสินค้า'];
 function topicKey(t){const c=String(t.category||'').trim();return GENERAL_TOPICS.includes(c)&&isProject(t)?PROJECT_TOPIC:c}
+/* กดตัวเลขในตารางภาพรวม → หน้าต่างเล็กแสดงเคสนั้นๆ (กดเคสเพื่อเปิด) */
+function dtPop(title,L){let m=document.getElementById('dt-pop');if(!m){m=document.createElement('div');m.id='dt-pop';m.style.cssText='position:fixed;inset:0;z-index:99990;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(m);m.onclick=e=>{if(e.target===m||e.target.closest('[data-dtx]'))m.hidden=true;const a=e.target.closest('[data-dto]');if(a){m.hidden=true;try{openTicket(a.dataset.dto)}catch(err){}}}}
+  L=L.slice().sort((a,b)=>String(b.contactAt||'').localeCompare(String(a.contactAt||'')));
+  const row=t=>{const d=t.contactAt?new Date(t.contactAt):null;const dt=d&&!isNaN(d)?d.toLocaleDateString('th-TH',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toTimeString().slice(0,5):'';const txt=String(t.detail||t.issue||t.note||'').replace(/\s+/g,' ').slice(0,160);
+    return '<div data-dto="'+esc(t.ticketNo||'')+'" style="padding:9px 4px;border-bottom:1px solid rgba(15,23,42,.08);cursor:pointer"><div style="font-size:12px;color:#64748b">'+esc(dt)+' · <b style="color:#0d9488">'+esc(t.ticketNo||'')+'</b> · '+esc(t.channel||'-')+' · '+esc(who(t)||'-')+' · '+esc(statusOf(t)==='incomplete'?'บันทึกไม่ครบ':caseStatus(t))+'</div><div style="font-weight:600">'+esc(t.name||'-')+' <span style="font-weight:400;color:#64748b">· '+esc(t.category||'')+'</span></div>'+(txt?'<div style="font-size:13px;color:#334155">'+esc(txt)+'</div>':'')+'</div>'};
+  m.innerHTML='<div style="background:var(--surface,#fff);border-radius:16px;max-width:760px;width:100%;max-height:85vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25)"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #e2e8f0"><b>'+esc(title)+' <span style="font-weight:400;color:#64748b;font-size:13px">'+L.length+' เคส · กดเคสเพื่อเปิดดู</span></b><button type="button" data-dtx style="border:0;background:none;font-size:18px;cursor:pointer">✕</button></div><div style="overflow:auto;padding:4px 16px 12px">'+(L.length?L.slice(0,300).map(row).join(''):'<div class="empty">ไม่มีเคส</div>')+(L.length>300?'<div class="meta">แสดง 300 จาก '+L.length+' เคส</div>':'')+'</div></div>';m.hidden=false}
 function summarize(R){
   const done=R.filter(t=>statusOf(t)==='done').length;
   return {total:R.length,done,follow:R.length-done,rate:R.length?pct(done,R.length):'-',project:R.filter(isProject).length,
@@ -2181,12 +2188,12 @@ function renderDashboard(){
    const mx=document.getElementById('k-mix');if(mx)mx.innerHTML=tot?'<div class="kmix-bar">'+[['จบ',nd,'#16a34a'],['ติดตามเคส',nf,'#f59e0b'],['รอซ่อม/รอโอนเงิน',nw,'#8b5cf6'],['ข้อมูลไม่ครบ',ni,'#ef4444']].filter(x=>x[1]).map(x=>'<i style="width:'+(x[1]/tot*100)+'%;background:'+x[2]+'" title="'+x[0]+' '+x[1]+' เคส ('+pc(x[1])+')">'+(x[1]/tot>=.08?pc(x[1]):'')+'</i>').join('')+'</div><div class="kmix-lg">'+[['จบ',nd,'#16a34a'],['ติดตามเคส',nf,'#f59e0b'],['รอซ่อม/รอโอนเงิน',nw,'#8b5cf6'],['ข้อมูลไม่ครบ',ni,'#ef4444']].map(x=>'<span><b style="background:'+x[2]+'"></b>'+x[0]+' '+x[1]+' ('+pc(x[1])+')</span>').join('')+'</div>':''}
   if($('#k-closed'))$('#k-closed').textContent=T.filter(t=>t.closedAt&&(D.mode==='day'?isoDate(t.closedAt)===D.day:isoDate(t.closedAt).slice(0,7)===D.month)).length.toLocaleString();
   try{bossReport(R)}catch(e){}
-  shareTable($('#t-topic'),s.topic,s.total,'หัวข้อ');
-  shareTable($('#t-agent'),s.agent,s.total,'ผู้ดูแล');
-  shareTable($('#t-status'),s.status,s.total,'สถานะ');
-  shareTable($('#t-vehicle'),s.vehicle,s.total,'ประเภท');
+  shareTable($('#t-topic'),s.topic,s.total,'หัวข้อ',R,topicKey);
+  shareTable($('#t-agent'),s.agent,s.total,'ผู้ดูแล',R,who);
+  shareTable($('#t-status'),s.status,s.total,'สถานะ',R,t=>statusOf(t)==='incomplete'?'บันทึกไม่ครบ':caseStatus(t));
+  shareTable($('#t-vehicle'),s.vehicle,s.total,'ประเภท',R,t=>vehKey(t.vehicleType));
   {const tv=$('#t-vehicle');if(tv&&s.total)tv.insertAdjacentHTML('beforeend',`<tfoot><tr title="นับเรื่องที่ประเภทรถ การติดต่อเรื่อง รายละเอียด หรือคำตอบ พูดถึงโครงการ"><td><b>ในจำนวนนี้: โครงการมอเตอร์ไซค์ช่วยไทยพลัส</b></td><td class="num"><b>${s.project.toLocaleString()}</b></td><td class="num">${pct(s.project,s.total)}</td></tr>${Object.entries(s.projectCh).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr class="meta"><td style="padding-left:22px">↳ ${esc(k)}</td><td class="num">${n.toLocaleString()}</td><td class="num">${pct(n,s.project)} ของโครงการ</td></tr>`).join('')}</tfoot>`)}
-  shareTable($('#t-channel'),s.channel,s.total,'ช่องทาง');
+  shareTable($('#t-channel'),s.channel,s.total,'ช่องทาง',R,t=>t.channel);
   // trend: per hour for a day, per day for a month
   const buckets={};let keys=[];
   if(D.mode==='day'){for(let h=7;h<=21;h++)keys.push(pad(h));R.forEach(t=>{const h=pad(new Date(t.contactAt).getHours());if(!keys.includes(h))keys.push(h);buckets[h]=(buckets[h]||0)+1});keys.sort()}
