@@ -503,8 +503,8 @@ progress{width:100%;accent-color:var(--accent)}
     (function(){
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
       const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','dto','complaint']],
-        ['svc','🛠️','งานซ่อมและรับประกัน',['repair','advice','warranty','onsite','srlabor']],['prod','📦','สินค้าและอะไหล่',['product','parts','partrev','ledger']],
-        ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','kb','videos','links','manual']],
+        ['svc','🛠️','งานซ่อมและรับประกัน',['repair','warranty','onsite','srlabor']],['prod','📦','สินค้าและอะไหล่',['product','parts','partrev','ledger']],
+        ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','advice','kb','videos','links','manual']],
         ['kpig','📊','KPI MANAGEMENT',['kpi5','kpi5p']],['rep','📈','รายงาน',['activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
       const links=[...nav.querySelectorAll('a[data-v]')],byV=Object.fromEntries(links.map(a=>[a.dataset.v,a]));
       // any menu not in the plan above is kept in its own group so nothing is lost
