@@ -7880,7 +7880,7 @@ const T=k=>norm((H.types||DEF).find(x=>x.k===k));
 const offKey=()=>{const L=(H.types||DEF).map(norm);const o=L.find(x=>/^หยุด/.test(x.n))||L.find(x=>!x.w);return o?o.k:''};
 const otOf=(id,d)=>Number(((H.doc.ot||{})[id]||{})[d])||0;
 const otSum=id=>Object.values((H.doc.ot||{})[id]||{}).reduce((a,v)=>a+(Number(v)||0),0);
-function cellK(id,d){const v=(H.doc.cells[id]||{})[d];if(v)return v;const off=(H.off||{})[id]||[];if(off.includes(dow(H.ym,d)))return offKey();const k=(H.defk||{})[id];return k&&T(k)?k:''} // ช่องว่าง = วันหยุดประจำ หรือ กะประจำของคนนั้น
+function cellK(id,d){const v=(H.doc.cells[id]||{})[d];if(v)return v;const off=(H.off||{})[id]||[];if(off.includes(dow(H.ym,d)))return offKey();const iso=H.ym+'-'+String(d).padStart(2,'0');if((H.hol||[]).some(h=>h.d===iso))return offKey(); /* วันหยุดบริษัท/นักขัตฤกษ์: ทุกคนหยุด (ยกเว้นใส่กะเองรายวัน) */const k=(H.defk||{})[id];return k&&T(k)?k:''} // ช่องว่าง = วันหยุดประจำ หรือ กะประจำของคนนั้น
 const fullName=id=>{const f=(H.full||{})[id];const n=nm(id);return f?f+' ('+n+')':n};
 async function load(force){
   if(H.busy||typeof S==='undefined'||!S.db)return;if(!force&&H.loadedYm===H.ym&&H.types)return;
