@@ -7940,7 +7940,7 @@ function calHtml(){
     const work=TY.filter(t=>t.w&&by[t.k]),rest=TY.filter(t=>!t.w&&by[t.k]),n=work.reduce((a,t)=>a+by[t.k].length,0)+free.length;
     const iso=H.ym+'-'+String(d).padStart(2,'0'),hl=(H.hol||[]).filter(h=>h.d===iso);
     cells.push(`<div class="sh-cd${w===0||w===6?' we':''}${hl.length?' hol':''}${d===td?' td':''}${d===H.day?' on':''}" data-cd="${d}" title="กดเพื่อดู${can()?'/จัด':''}กะวันที่ ${d}"><div class="sh-dn"><b>${d}</b>${vis.length?`<span class="${n?'':'z'}">ทำงาน ${n}</span>${rest.reduce((a,t)=>a+by[t.k].length,0)?`<span class="o">หยุด ${rest.reduce((a,t)=>a+by[t.k].length,0)}</span>`:''}`:''}</div>`+hl.map(h=>`<div class="sh-hl">🎌 ${E(h.n)}${h.t==='บริษัท'?' <i>(บริษัท)</i>':''}</div>`).join('')+
-      work.map(t=>`<div class="sh-ch" style="background:${E(t.c)}"><b>${E(t.n)}</b> ${E(by[t.k].join(', '))}</div>`).join('')+
+      work.map(t=>by[t.k].map(x=>`<div class="sh-ch" style="background:${E(t.c)}" title="${E(t.n)}"><b>${E(x)}</b> ${E(t.t||t.n)}</div>`).join('')).join('')+
       (free.length?`<div class="sh-ch" style="background:#e6f6f4"><b>ทำงาน</b> ${E(free.join(', '))}</div>`:'')+(otOnly.length?`<div class="sh-ch" style="background:#ede9fe"><b>OT</b> ${E(otOnly.join(', '))}</div>`:'')+(rest.length?`<div class="sh-off">${rest.map(t=>E(t.n)+': '+E(by[t.k].join(', '))).join(' · ')}</div>`:'')+'</div>')}
   const tail=(7-cells.length%7)%7;for(let i=1;i<=tail;i++)cells.push('<div class="sh-cd x"><div class="sh-dn"><b>'+i+'</b></div></div>');
   const TM=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
