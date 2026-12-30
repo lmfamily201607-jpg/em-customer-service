@@ -4691,14 +4691,23 @@ function apply(){const box=document.getElementById('kp-chips');if(!box)return;
 const _r2=renderKpi;renderKpi=function(){const x=_r2.apply(this,arguments);try{apply()}catch(e){console.error(e)}return x};
 })();
 (function(){
-const RG={items:[],on:false,cat:'',grp:'',edit:null,err:''};
+const RG={items:[],on:false,cat:'',grp:'',edit:null,err:'',kw:{},uses:{},msg:'',kwEdit:null};
+/* คลังคำตอบตามคำค้น: คำค้น/จำนวนครั้งที่ใช้ เก็บแยกที่ rgstat/kw, rgstat/uses (ไม่แก้เอกสารคำถาม-คำตอบเดิม) */
+const kwList=id=>String(RG.kw[id]||'').split(/[,，\n]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+async function loadStat(){try{const a=await S.db.doc('rgstat/kw').get(),b=await S.db.doc('rgstat/uses').get();RG.kw=(a.exists&&a.data().m)||{};RG.uses=(b.exists&&b.data().m)||{}}catch(e){}}
+function matchMsg(msg){const t=String(msg||'').toLowerCase().replace(/\s+/g,' ');if(!t.trim())return [];return (RG.items||[]).map(it=>{const hit=kwList(it.id).filter(k=>t.includes(k));return {it,hit}}).filter(x=>x.hit.length).sort((a,b)=>b.hit.length-a.hit.length||(RG.uses[b.it.id]||0)-(RG.uses[a.it.id]||0)).slice(0,6)}
+function sugHtml(){const L=matchMsg(RG.msg);if(!String(RG.msg||'').trim())return '<p class="meta" style="margin:4px 0 0">วางข้อความที่ลูกค้าพิมพ์มา ระบบจะหาคำตอบที่ตั้งคำค้นไว้ตรงกัน (ข้อที่ตรงหลายคำ/ใช้บ่อยขึ้นก่อน) แล้วกดคัดลอกไปตอบใน Zaapi</p>';
+ if(!L.length)return '<p class="meta" style="margin:4px 0 0">ยังไม่มีคำตอบที่ตั้งคำค้นตรงกับข้อความนี้ — ลองค้นหาด้านล่าง'+(S.isAdmin?' หรือกด "🔑 คำค้น" ที่คำตอบเพื่อตั้งคำค้นเพิ่ม':'')+'</p>';
+ return L.map((x,i)=>'<div class="rg-sg"><div><b>'+(i===0?'⚡ ':'')+esc(x.it.q)+'</b>'+(x.it.cat?'<span class="rg-cat">'+esc(x.it.cat)+'</span>':'')+'<div class="meta">ตรงคำว่า '+x.hit.map(k=>'<span class="rg-kw">'+esc(k)+'</span>').join(' ')+'</div><div class="rg-sga">'+esc(x.it.a)+'</div></div><button class="primary" data-rg="copy" data-id="'+esc(x.it.id)+'">คัดลอก</button></div>').join('')}
+async function saveKw(id,v){const r=S.db.doc('rgstat/kw');const g=await r.get();const m=(g.exists&&g.data().m)||{};const old=g.exists?g.data():null;if(old&&m[id]&&m[id]!==v){try{await S.db.doc('audit/_rgkw/'+'k'+Date.now().toString(36)).set({id,old:m[id],at:new Date().toISOString(),by:S.uid||''})}catch(e){}}v=String(v||'').trim();if(v)m[id]=v;else delete m[id];await r.set({m,updatedAt:new Date().toISOString(),by:S.uid||''});RG.kw=m}
+function paintSug(){const b=document.getElementById('rg-sug');if(b)b.innerHTML=sugHtml()}
 const rgGrp=c=>{const m=String(c||'').split(' · ');return m.length>1?m[0]:'ทั่วไป'},rgTop=c=>{const m=String(c||'').split(' · ');return m.length>1?m.slice(1).join(' · '):(c||'อื่น ๆ')};
-const st=document.createElement('style');st.textContent='.rg-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;box-shadow:inset 4px 0 0 var(--tone)}.rg-q{font-weight:700;margin:0 0 6px}.rg-a{white-space:pre-wrap;margin:0 0 10px;color:var(--ink);line-height:1.6}.rg-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rg-cat{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--tone-soft);color:var(--ink);margin-left:6px;font-weight:500}.rg-form{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;display:grid;gap:8px}.rg-form input,.rg-form textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line)}.rg-form textarea{min-height:120px}'+'#rg-body .rg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:10px}#rg-body .rg-card{margin:0;padding:12px 14px;display:flex;flex-direction:column}#rg-body .rg-q{font-size:15px}#rg-body .rg-a{font-size:14px;margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}#rg-body .rg-card.open .rg-a{display:block}#rg-body .rg-card .rg-bar{margin-top:auto}#rg-body .rg-card .rg-bar button{padding:5px 12px;font-size:13px;min-height:0}#rg-body .rg-card .rg-bar .lk{background:none;border:0;box-shadow:none;color:var(--muted);text-decoration:underline;padding:5px 4px}#rg-body .rg-grp{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}#rg-body .rg-grp button{font-weight:700}#rg-body .chips button{font-size:13px;padding:4px 11px}@media(max-width:600px){#rg-body .rg-grid{grid-template-columns:1fr}}';document.head.appendChild(st);
+const st=document.createElement('style');st.textContent='.rg-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;box-shadow:inset 4px 0 0 var(--tone)}.rg-q{font-weight:700;margin:0 0 6px}.rg-a{white-space:pre-wrap;margin:0 0 10px;color:var(--ink);line-height:1.6}.rg-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.rg-cat{font-size:12px;padding:1px 8px;border-radius:99px;background:var(--tone-soft);color:var(--ink);margin-left:6px;font-weight:500}.rg-form{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;display:grid;gap:8px}.rg-form input,.rg-form textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line)}.rg-form textarea{min-height:120px}'+'#rg-body .rg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:10px}#rg-body .rg-card{margin:0;padding:12px 14px;display:flex;flex-direction:column}#rg-body .rg-q{font-size:15px}#rg-body .rg-a{font-size:14px;margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}#rg-body .rg-card.open .rg-a{display:block}#rg-body .rg-card .rg-bar{margin-top:auto}#rg-body .rg-card .rg-bar button{padding:5px 12px;font-size:13px;min-height:0}#rg-body .rg-card .rg-bar .lk{background:none;border:0;box-shadow:none;color:var(--muted);text-decoration:underline;padding:5px 4px}#rg-body .rg-grp{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}#rg-body .rg-grp button{font-weight:700}#rg-body .chips button{font-size:13px;padding:4px 11px}@media(max-width:600px){#rg-body .rg-grid{grid-template-columns:1fr}}'+'#rg-body .rg-auto{background:linear-gradient(135deg,#ecfdf5,#f5f3ff);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}#rg-body .rg-auto textarea{width:100%;min-height:58px;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}#rg-body .rg-sg{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-top:8px}#rg-body .rg-sg>div{min-width:0}#rg-body .rg-sga{font-size:13px;color:var(--ink);white-space:pre-wrap;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#rg-body .rg-kw{display:inline-block;font-size:11.5px;padding:0 7px;border-radius:99px;background:#ccfbf1;color:#115e59;margin:1px 2px 1px 0}#rg-body .rg-use{font-size:12px;color:var(--muted);margin-left:auto}';document.head.appendChild(st);
 const norm=s=>String(s||'').toLowerCase();
-function card(it){const adm=S.isAdmin;return '<div class="rg-card" data-id="'+esc(it.id)+'" data-text="'+esc(norm(it.q+' '+it.a+' '+it.cat))+'"><p class="rg-q">'+esc(it.q)+(it.cat?'<span class="rg-cat">'+esc(it.cat)+'</span>':'')+'</p><p class="rg-a" title="กดเพื่อดูข้อความเต็ม">'+esc(it.a)+'</p><div class="rg-bar"><button class="primary" data-rg="copy" data-id="'+esc(it.id)+'">คัดลอกคำตอบ</button>'+(adm?'<button class="lk" data-rg="edit" data-id="'+esc(it.id)+'">แก้ไข</button>'+(it.kb?'':'<button class="lk" data-rg="del" data-id="'+esc(it.id)+'" style="color:var(--bad,#b42318)">ลบ</button>'):'')+'</div></div>'}
+function card(it){const adm=S.isAdmin;return '<div class="rg-card" data-id="'+esc(it.id)+'" data-text="'+esc(norm(it.q+' '+it.a+' '+it.cat))+'"><p class="rg-q">'+esc(it.q)+(it.cat?'<span class="rg-cat">'+esc(it.cat)+'</span>':'')+'</p><p class="rg-a" title="กดเพื่อดูข้อความเต็ม">'+esc(it.a)+'</p>'+(kwList(it.id).length?'<div style="margin:0 0 8px">🔑 '+kwList(it.id).map(k=>'<span class="rg-kw">'+esc(k)+'</span>').join('')+'</div>':'')+(RG.kwEdit===it.id?'<div class="rg-bar" style="margin-bottom:8px"><input id="rg-kwin" placeholder="คำค้น คั่นด้วย , เช่น ค่าส่ง, ส่งกี่วัน" value="'+esc(RG.kw[it.id]||'')+'" style="flex:1;min-width:160px;padding:6px 8px"><button class="primary" data-rg="kwsave" data-id="'+esc(it.id)+'">บันทึกคำค้น</button><button data-rg="kwcancel">ยกเลิก</button></div>':'')+'<div class="rg-bar"><button class="primary" data-rg="copy" data-id="'+esc(it.id)+'">คัดลอกคำตอบ</button>'+(adm?'<button class="lk" data-rg="kw" data-id="'+esc(it.id)+'">🔑 คำค้น</button><button class="lk" data-rg="edit" data-id="'+esc(it.id)+'">แก้ไข</button>'+(it.kb?'':'<button class="lk" data-rg="del" data-id="'+esc(it.id)+'" style="color:var(--bad,#b42318)">ลบ</button>'):'')+(RG.uses[it.id]?'<span class="rg-use">ใช้ไปแล้ว '+RG.uses[it.id]+' ครั้ง</span>':'')+'</div></div>'}
 function form(){const it=RG.edit==='new'?{cat:'',q:'',a:''}:RG.items.find(x=>x.id===RG.edit)||{cat:'',q:'',a:''};const cats=[...new Set(RG.items.map(x=>x.cat).filter(Boolean))];
- return '<div class="rg-form"><b>'+(RG.edit==='new'?'เพิ่มคำถาม-คำตอบ':'แก้ไขคำถาม-คำตอบ')+'</b><input id="rg-cat" list="rg-cats" placeholder="หมวดหมู่ เช่น แจ้งซ่อม, อะไหล่, แบตเตอรี่" value="'+esc(it.cat||'')+'"><datalist id="rg-cats">'+cats.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist><input id="rg-q" placeholder="คำถามของลูกค้า" value="'+esc(it.q||'')+'"><textarea id="rg-a" placeholder="คำตอบที่ใช้ตอบลูกค้า">'+esc(it.a||'')+'</textarea><div class="rg-bar"><button class="primary" data-rg="save">บันทึก</button><button data-rg="cancel">ยกเลิก</button></div></div>'}
-async function reload(){try{const s=await S.db.collection('replyguide').get();RG.base=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!(window.isSymRg&&isSymRg(x))); /* อาการเสียแสดงที่หน้าแนวทางแก้ไขอาการเสียเบื้องต้น */RG.err=''}catch(e){RG.err='โหลดข้อมูลไม่สำเร็จ: '+errText(e)}render()}
+ return '<div class="rg-form"><b>'+(RG.edit==='new'?'เพิ่มคำถาม-คำตอบ':'แก้ไขคำถาม-คำตอบ')+'</b><input id="rg-cat" list="rg-cats" placeholder="หมวดหมู่ เช่น แจ้งซ่อม, อะไหล่, แบตเตอรี่" value="'+esc(it.cat||'')+'"><datalist id="rg-cats">'+cats.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist><input id="rg-q" placeholder="คำถามของลูกค้า" value="'+esc(it.q||'')+'"><textarea id="rg-a" placeholder="คำตอบที่ใช้ตอบลูกค้า">'+esc(it.a||'')+'</textarea><input id="rg-kwf" placeholder="🔑 คำค้น (ไม่บังคับ) คั่นด้วย , เช่น ค่าส่ง, ส่งกี่วัน — ลูกค้าพิมพ์คำนี้ ระบบจะแนะนำคำตอบนี้" value="'+esc((RG.edit&&RG.edit!=='new'&&RG.kw[RG.edit])||'')+'"><div class="rg-bar"><button class="primary" data-rg="save">บันทึก</button><button data-rg="cancel">ยกเลิก</button></div></div>'}
+async function reload(){await loadStat();try{const s=await S.db.collection('replyguide').get();RG.base=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>!(window.isSymRg&&isSymRg(x))); /* อาการเสียแสดงที่หน้าแนวทางแก้ไขอาการเสียเบื้องต้น */RG.err=''}catch(e){RG.err='โหลดข้อมูลไม่สำเร็จ: '+errText(e)}render()}
 const KBMAP={'รับประกัน':'ประกัน / เคลม','การรับประกัน':'ประกัน / เคลม','เคลม':'ประกัน / เคลม','เคลมแบต':'ประกัน / เคลม','ปิดเคส':'ปิดเคส','การปิดเคส':'ปิดเคส','CSAT':'ปิดเคส','ติดตามงาน':'ติดตามงาน / นัดหมาย','สถานะ DMS':'ติดตามงาน / นัดหมาย','นัดหมาย':'ติดตามงาน / นัดหมาย','Onsite':'ติดตามงาน / นัดหมาย','เช็กระยะ':'ติดตามงาน / นัดหมาย','ช่าง':'ติดตามงาน / นัดหมาย','อะไหล่':'อะไหล่','เบิกอะไหล่':'อะไหล่','จัดส่งอะไหล่':'อะไหล่','ใบเสนอราคา':'อะไหล่','Grab':'Grab','ร้องเรียน':'ร้องเรียน','อุบัติเหตุ':'ร้องเรียน','ข้อมูลไม่ครบ':'ร้องเรียน','บัญชี':'ขาย / ผ่อนชำระ','ผ่อน':'ขาย / ผ่อนชำระ','สอบถามเรื่องการผ่อนชำระ':'ขาย / ผ่อนชำระ','HomePro':'ขาย / ผ่อนชำระ','Dealer':'ขาย / ผ่อนชำระ','ทดลองขับ':'ขาย / ผ่อนชำระ','รถมอเตอร์ไซค์':'ขาย / ผ่อนชำระ','ศูนย์บริการ':'ร้านตัวแทน'};
 function kbItems(){return (S.kb||[]).filter(k=>window.isQaKb&&isQaKb(k)).map(k=>({id:'kb:'+k.id,kb:k.id,q:k.title,a:String(k.content||'').split(/\s*สิ่งที่ต้องขอ\/ตรวจสอบ:/)[0].trim(),cat:KBMAP[String(k.cat||'').trim()]||'ทั่วไป'}))} // Q&A จากชีตรวมในรายการเดียวกัน
 function render(){const box=document.getElementById('rg-body');if(!box)return;
@@ -4710,6 +4719,7 @@ function render(){const box=document.getElementById('rg-body');if(!box)return;
  let items=RG.items.slice().sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||(a.q||'').localeCompare(b.q||''));const qw=norm(RG.q||'').trim().split(/\s+/).filter(Boolean);if(qw.length){items=items.filter(x=>{const t=norm(x.q+' '+x.a+' '+x.cat);return qw.every(w=>t.includes(w))})}else{if(RG.grp)items=items.filter(x=>rgGrp(x.cat)===RG.grp);if(RG.cat)items=items.filter(x=>x.cat===RG.cat)}
  let h='';if(RG.err)h+='<p class="meta" style="color:var(--bad)">'+esc(RG.err)+'</p>';
  h+='<div class="rg-bar" style="margin-bottom:10px"><input id="rg-search" type="search" placeholder="ค้นหาคำใดก็ได้ เช่น จ่าย, ผ่อน, ยาง, เคลม" value="'+esc(RG.q||'')+'" style="flex:1;min-width:200px;padding:8px 10px">'+(S.isAdmin?'<button class="primary" data-rg="new">＋ เพิ่มคำถาม-คำตอบ</button>':'')+'</div>';
+ h='<div class="rg-auto"><b>⚡ ลูกค้าถามมาแบบนี้ ตอบอะไรดี</b> <span class="meta">(ตั้งคำค้นไว้ครั้งเดียว ใช้ได้ทั้งทีม · มีคำค้นแล้ว '+RG.items.filter(x=>kwList(x.id).length).length+' ข้อ)</span><textarea id="rg-msg" placeholder="วางข้อความลูกค้า เช่น ค่าส่งอะไหล่เท่าไหร่ ส่งกี่วัน">'+esc(RG.msg||'')+'</textarea><div id="rg-sug">'+sugHtml()+'</div></div>'+h;
  h+='<div class="rg-grp"><button data-rg="grp" data-grp="" aria-pressed="'+(!RG.grp)+'">ทั้งหมด ('+RG.items.length+')</button>'+GR.map(g=>'<button data-rg="grp" data-grp="'+esc(g)+'" aria-pressed="'+(RG.grp===g)+'">'+esc(g)+' ('+RG.items.filter(x=>rgGrp(x.cat)===g).length+')</button>').join('')+'</div>';
  const subs=RG.grp?cats.filter(c=>rgGrp(c)===RG.grp):[];
  if(subs.length>1)h+='<div class="chips" style="margin-bottom:10px"><button data-rg="cat" data-cat="" aria-pressed="'+(!RG.cat)+'">ทุกหัวข้อ</button>'+subs.map(c=>'<button data-rg="cat" data-cat="'+esc(c)+'" aria-pressed="'+(RG.cat===c)+'">'+esc(rgTop(c))+' ('+RG.items.filter(x=>x.cat===c).length+')</button>').join('')+'</div>';
@@ -4718,17 +4728,21 @@ function render(){const box=document.getElementById('rg-body');if(!box)return;
  h+=items.length?'<div class="rg-grid">'+items.map(card).join('')+'</div>':'<div class="rg-card"><p class="rg-a">'+(RG.items.length?'ไม่มีรายการในหมวดนี้':'ยังไม่มีคำถาม-คำตอบ'+(S.isAdmin?' กด "＋ เพิ่มคำถาม-คำตอบ" เพื่อเริ่มได้เลย':''))+'</p></div>';
  box.innerHTML=h}
 document.addEventListener('click',e=>{const p=e.target.closest&&e.target.closest('#rg-body .rg-a');if(p)p.closest('.rg-card').classList.toggle('open')});
-document.addEventListener('input',e=>{if(e.target&&e.target.id==='rg-search'){RG.q=e.target.value;clearTimeout(window.__rgT);window.__rgT=setTimeout(()=>{render();const i=document.getElementById('rg-search');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},200)}}); // ค้นจากทุกหมวด ไม่ขึ้นกับหมวดที่เลือก
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='rg-msg'){RG.msg=e.target.value;clearTimeout(window.__rgM);window.__rgM=setTimeout(paintSug,150);return}if(e.target&&e.target.id==='rg-search'){RG.q=e.target.value;clearTimeout(window.__rgT);window.__rgT=setTimeout(()=>{render();const i=document.getElementById('rg-search');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},200)}}); // ค้นจากทุกหมวด ไม่ขึ้นกับหมวดที่เลือก
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#rg-body [data-rg]');if(!b)return;const a=b.dataset.rg,id=b.dataset.id;
  if(a==='cat'){RG.cat=b.dataset.cat||'';render()}
  else if(a==='grp'){RG.grp=b.dataset.grp||'';RG.cat='';render()}
  else if(a==='new'){RG.edit='new';render();const q=document.getElementById('rg-q');if(q)q.focus()}
  else if(a==='edit'){if(id.startsWith('kb:')){const k=(S.kb||[]).find(x=>'kb:'+x.id===id);if(k&&typeof kbEdit==='function'){go('kb');kbEdit(k)}return}RG.edit=id;render()}
  else if(a==='cancel'){RG.edit=null;render()}
- else if(a==='copy'){const it=RG.items.find(x=>x.id===id);if(!it)return;try{await navigator.clipboard.writeText(it.a);toast('คัดลอกคำตอบแล้ว')}catch(err){toast('คัดลอกไม่สำเร็จ')}}
+ else if(a==='copy'){const it=RG.items.find(x=>x.id===id);if(!it)return;try{await navigator.clipboard.writeText(it.a);toast('คัดลอกคำตอบแล้ว')}catch(err){toast('คัดลอกไม่สำเร็จ');return}
+  try{const r=S.db.doc('rgstat/uses');const g=await r.get();const m=(g.exists&&g.data().m)||{};m[id]=(m[id]||0)+1;await r.set({m,updatedAt:new Date().toISOString()});RG.uses=m}catch(err){}}
+ else if(a==='kw'){RG.kwEdit=id;render();const i=document.getElementById('rg-kwin');if(i)i.focus()}
+ else if(a==='kwcancel'){RG.kwEdit=null;render()}
+ else if(a==='kwsave'){const v=(document.getElementById('rg-kwin')||{}).value||'';try{await saveKw(id,v);RG.kwEdit=null;toast('บันทึกคำค้นแล้ว');render()}catch(err){toast('บันทึกไม่สำเร็จ: '+errText(err))}}
  else if(a==='del'){if(id.startsWith('kb:'))return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='กดอีกครั้งเพื่อยืนยันลบ';return}try{await S.db.doc('replyguide/'+id).delete();toast('ลบแล้ว');await reload()}catch(err){toast('ลบไม่สำเร็จ: '+errText(err))}}
  else if(a==='save'){const q=document.getElementById('rg-q').value.trim(),an=document.getElementById('rg-a').value.trim(),cat=document.getElementById('rg-cat').value.trim();if(!q||!an){toast('กรอกคำถามและคำตอบให้ครบ');return}
-  const id2=RG.edit==='new'?'r'+Date.now().toString(36):RG.edit;try{await S.db.doc('replyguide/'+id2).set({cat,q,a:an,updatedAt:new Date().toISOString(),updatedBy:S.uid||''});RG.edit=null;toast('บันทึกแล้ว');await reload()}catch(err){toast('บันทึกไม่สำเร็จ: '+errText(err))}}
+  const id2=RG.edit==='new'?'r'+Date.now().toString(36):RG.edit;try{await S.db.doc('replyguide/'+id2).set({cat,q,a:an,updatedAt:new Date().toISOString(),updatedBy:S.uid||''});{const kf=document.getElementById('rg-kwf');if(kf&&(kf.value.trim()||RG.kw[id2]))await saveKw(id2,kf.value)}RG.edit=null;toast('บันทึกแล้ว');await reload()}catch(err){toast('บันทึกไม่สำเร็จ: '+errText(err))}}
 });
 let lastAdm=null;setInterval(()=>{if(S.view!=='replyguide')return;if(S.db&&!RG.loaded){RG.loaded=true;reload()}if(S.isAdmin!==lastAdm||(S.kb||[]).length!==RG.kbn){lastAdm=S.isAdmin;RG.kbn=(S.kb||[]).length;render()}},700);window.__rgOpen=function(){reload();if(!RG.on&&S.db){RG.on=true;S.db.collection('replyguide').onSnapshot(s=>{RG.err='';RG.items=s.docs.map(d=>({id:d.id,...d.data()}));if(S.view==='replyguide')render()},e=>{RG.on=false;RG.err='โหลดข้อมูลไม่สำเร็จ: '+errText(e);if(S.view==='replyguide')render()})}render()};
 })();
@@ -9065,6 +9079,105 @@ window.addEventListener('beforeunload',e=>{if(H.dirty){e.preventDefault();e.retu
     const fi=root.querySelector('#kp-call');if(fi)fi.onchange=()=>{const f=fi.files[0];fi.value='';if(f)importCall(f)};
   }
   window.renderKM=renderKM;
+})();
+</script>
+<script>
+/* งานนัดติดตามลูกค้า + การ์ดสรุปบนหน้าภาพรวม (แนวคิดจาก chatCRM) — เก็บที่ fup/<id> เป็นเอกสารใหม่ ไม่แตะข้อมูลเดิม; ลบได้เฉพาะคนสร้าง/แอดมิน และสำรองไว้ที่ audit/_fupdel/ ก่อนลบ */
+(function(){
+const F={list:[],on:false,tab:'all',mine:false,form:null,sig:'',open:true};
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P=n=>String(n).padStart(2,'0');
+const bkk=()=>{const d=new Date(Date.now()+7*3600e3);return d.toISOString().slice(0,16)}; // 'YYYY-MM-DDTHH:MM' เวลาไทย
+const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const fmt=d=>{if(!d)return '-';const y=+d.slice(0,4),m=+d.slice(5,7),dd=+d.slice(8,10),t=d.slice(11,16);const ny=bkk().slice(0,4);return dd+' '+TM[m-1]+(String(y)!==ny?' '+(y+543):'')+(t?' '+t:'')};
+const nm=id=>id?(typeof personName==='function'?personName(id):id):'-';
+const grp=x=>{if(x.done)return 'done';const n=bkk(),d=x.due||'';if(!d)return 'next';if(d<n)return 'over';if(d.slice(0,10)===n.slice(0,10))return 'today';return 'next'};
+const G=[['over','เลยกำหนด','#dc2626','#fee2e2'],['today','วันนี้','#d97706','#fef3c7'],['next','ถัดไป','#2563eb','#e2e8f0'],['done','เสร็จแล้ว','#16a34a','#e2e8f0']];
+function vis(){return F.list.filter(x=>!F.mine||x.owner===S.uid)}
+function stats(){const o={over:0,today:0,next:0,done:0,doneToday:0};const d0=bkk().slice(0,10);vis().forEach(x=>{const g=grp(x);o[g]++;if(x.done&&String(x.doneAt||'').slice(0,10)===d0)o.doneToday++});return o}
+window.fupStats=stats;
+function listen(){if(F.on||typeof S==='undefined'||!S.db)return;F.on=true;S.db.collection('fup').onSnapshot(sn=>{F.list=sn.docs.map(d=>({id:d.id,...d.data()}));if(!F.form)paint(true)},()=>{F.on=false})}
+const st=document.createElement('style');st.textContent=`
+#fup-root{margin:0 0 14px}
+#fup-root .fu-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
+#fup-root .fu-c{background:var(--surface,#fff);border:1px solid var(--line,#e2e8f0);border-radius:14px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+#fup-root .fu-c:hover{border-color:var(--tone,#0d9488)}
+#fup-root .fu-c span{font-size:13px;color:var(--muted,#64748b)}#fup-root .fu-c b{font-size:26px;line-height:1.2}
+#fup-root .fu-c small{font-size:12px;color:var(--muted,#64748b)}
+#fup-root .fu-pan{background:var(--surface,#fff);border:1px solid var(--line,#e2e8f0);border-radius:14px;overflow:hidden}
+#fup-root .fu-hd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line,#e2e8f0)}
+#fup-root .fu-hd h3{margin:0;font-size:16px}#fup-root .fu-tabs{display:flex;gap:6px;flex-wrap:wrap}
+#fup-root .fu-tabs button{border-radius:99px;padding:4px 12px;font-size:13px;min-height:0}
+#fup-root .fu-tabs button[aria-pressed=true]{background:#0f2a3a;color:#fff;border-color:#0f2a3a}
+#fup-root .fu-gh{display:flex;align-items:center;gap:8px;padding:7px 14px;background:#f8fafc;font-weight:700;font-size:13.5px;border-bottom:1px solid var(--line,#e2e8f0)}
+#fup-root .fu-gh i{width:8px;height:8px;border-radius:50%;display:inline-block}
+#fup-root .fu-row{display:flex;gap:12px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line,#e2e8f0)}
+#fup-root .fu-ck{width:24px;height:24px;border-radius:50%;border:2px solid #cbd5e1;background:#fff;flex:none;padding:0;min-height:0;cursor:pointer;color:#fff;font-size:13px;line-height:1}
+#fup-root .fu-ck.on{background:#0f766e;border-color:#0f766e}
+#fup-root .fu-mid{flex:1;min-width:0}#fup-root .fu-t{font-weight:700}#fup-root .fu-row.dn .fu-t{text-decoration:line-through;color:var(--muted,#64748b)}
+#fup-root .fu-m{font-size:12.5px;color:var(--muted,#64748b);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+#fup-root .fu-av{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ede9fe;color:#5b21b6;font-size:10px;font-weight:700}
+#fup-root .fu-due{flex:none;font-size:12.5px;padding:3px 9px;border-radius:8px;white-space:nowrap}
+#fup-root .fu-act{display:flex;gap:2px}#fup-root .fu-act button{background:none;border:0;box-shadow:none;color:var(--muted,#64748b);padding:3px 6px;min-height:0;font-size:12.5px;text-decoration:underline}
+#fup-root .fu-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;padding:12px 14px;background:#f0fdfa;border-bottom:1px solid var(--line,#e2e8f0)}
+#fup-root .fu-form label{font-size:12px;color:var(--muted,#64748b);display:block}#fup-root .fu-form input,#fup-root .fu-form select{width:100%;padding:6px 8px;font:inherit}
+#fup-root .fu-form .wide{grid-column:1/-1}#fup-root .fu-empty{padding:16px 14px;color:var(--muted,#64748b)}
+#fup-root .fu-chart{background:var(--surface,#fff);border:1px solid var(--line,#e2e8f0);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+#fup-root .fu-bars{display:flex;align-items:flex-end;gap:10px;height:120px;margin-top:8px}
+#fup-root .fu-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--muted,#64748b);height:100%;justify-content:flex-end}
+#fup-root .fu-bar i{display:block;width:70%;max-width:46px;border-radius:6px 6px 0 0;background:#0d9488}#fup-root .fu-bar i.b{background:#b8860b;border-radius:0}
+#fup-root .fu-bar b{color:var(--ink,#0f172a);font-size:12px}
+@media print{#fup-root{display:none}}`;document.head.appendChild(st);
+function chart(){const T=(S.all||[]);const n=bkk().slice(0,10);const days=[];for(let i=6;i>=0;i--){const d=new Date(Date.parse(n+'T00:00:00Z')-i*864e5).toISOString().slice(0,10);days.push(d)}
+ const cnt={},dn={};days.forEach(d=>{cnt[d]=0;dn[d]=0});T.forEach(t=>{const d=typeof isoDate==='function'?isoDate(t.contactAt):'';if(d in cnt){cnt[d]++;if(typeof statusOf==='function'&&statusOf(t)==='done')dn[d]++}});
+ const mx=Math.max(1,...days.map(d=>cnt[d]));const W=['อา','จ','อ','พ','พฤ','ศ','ส'];const tot=days.reduce((a,d)=>a+cnt[d],0);
+ return '<div class="fu-chart"><b>เรื่องที่รับเข้ามา 7 วันล่าสุด</b> <span class="meta">รวม '+tot.toLocaleString()+' เรื่อง · <span style="color:#0d9488">■</span> จบแล้ว <span style="color:#b8860b">■</span> ยังไม่จบ</span><div class="fu-bars">'+days.map(d=>{const h=cnt[d]/mx*90,hd=dn[d]/mx*90;return '<div class="fu-bar" title="'+d+': '+cnt[d]+' เรื่อง (จบ '+dn[d]+')"><b>'+(cnt[d]||'')+'</b><i class="b" style="height:'+(h-hd)+'%"></i><i style="height:'+hd+'%;margin-top:-3px"></i><span>'+W[new Date(d+'T00:00:00Z').getUTCDay()]+' '+(+d.slice(8))+'</span></div>'}).join('')+'</div></div>'}
+function formHtml(){const x=F.form==='new'?{owner:S.uid,due:bkk().slice(0,11)+'17:00'}:F.list.find(y=>y.id===F.form)||{};
+ const M=Object.keys(S.members||{}).filter(id=>!(S.members[id]||{}).off).sort((a,b)=>nm(a).localeCompare(nm(b),'th'));if(x.owner&&!M.includes(x.owner))M.unshift(x.owner);
+ return '<div class="fu-form"><div class="wide"><label>งานที่ต้องติดตาม *</label><input id="fu-t" placeholder="เช่น โทรแจ้งผลซ่อม, ส่งเลขพัสดุอะไหล่, ถามผลหลังเปลี่ยนแบต" value="'+E(x.title||'')+'"></div>'
+ +'<div><label>ลูกค้า</label><input id="fu-cu" placeholder="ชื่อลูกค้า" value="'+E(x.cust||'')+'"></div>'
+ +'<div><label>เลขเคส / เบอร์ (ไม่บังคับ)</label><input id="fu-rf" placeholder="เช่น #18367" value="'+E(x.ref||'')+'"></div>'
+ +'<div><label>ผู้ดูแล</label><select id="fu-ow">'+M.map(id=>'<option value="'+E(id)+'"'+(id===x.owner?' selected':'')+'>'+E(nm(id))+'</option>').join('')+'</select></div>'
+ +'<div><label>กำหนด (วัน เวลา)</label><input id="fu-du" type="datetime-local" value="'+E(x.due||'')+'"></div>'
+ +'<div class="wide"><label>หมายเหตุ</label><input id="fu-no" value="'+E(x.note||'')+'"></div>'
+ +'<div class="wide" style="display:flex;gap:8px"><button class="primary" data-fu="save">บันทึก</button><button data-fu="cancel">ยกเลิก</button></div></div>'}
+function row(x){const g=grp(x),c=G.find(y=>y[0]===g);const ini=String(x.cust||'?').trim().slice(0,2);const mineOrAdm=S.isAdmin||x.by===S.uid;
+ const tk=String(x.ref||'').match(/\d{3,}/);return '<div class="fu-row'+(x.done?' dn':'')+'"><button class="fu-ck'+(x.done?' on':'')+'" data-fu="tog" data-id="'+E(x.id)+'" title="'+(x.done?'ทำเครื่องหมายว่ายังไม่เสร็จ':'ทำเสร็จแล้ว')+'">'+(x.done?'✓':'')+'</button><div class="fu-mid"><div class="fu-t">'+E(x.title)+'</div><div class="fu-m">'+(x.cust?'<span class="fu-av">'+E(ini)+'</span>'+E(x.cust)+' ·':'')+' ผู้ดูแล '+E(nm(x.owner))+(x.ref?' · '+(tk?'<a href="#" data-fu="tk" data-tk="'+E(x.ref)+'">'+E(x.ref)+'</a>':E(x.ref)):'')+(x.note?' · '+E(x.note):'')+(x.done&&x.doneBy?' · ปิดโดย '+E(nm(x.doneBy)):'')+'</div></div><span class="fu-due" style="background:'+c[3]+';color:'+(g==='next'||g==='done'?'#334155':c[2])+'">'+E(fmt(x.due))+'</span><span class="fu-act"><button data-fu="edit" data-id="'+E(x.id)+'">แก้ไข</button>'+(mineOrAdm?'<button data-fu="del" data-id="'+E(x.id)+'">ลบ</button>':'')+'</span></div>'}
+function html(){const s=stats(),L=vis().slice().sort((a,b)=>String(a.due||'9').localeCompare(String(b.due||'9')));
+ let h='<div class="fu-cards">'
+ +'<div class="fu-c" data-fu="tab" data-t="over"><span>🔴 งานเลยกำหนด</span><b style="color:#dc2626">'+s.over+'</b><small>ต้องรีบตามลูกค้า</small></div>'
+ +'<div class="fu-c" data-fu="tab" data-t="today"><span>🟠 ถึงกำหนดวันนี้</span><b style="color:#d97706">'+s.today+'</b><small>ภายในวันนี้</small></div>'
+ +'<div class="fu-c" data-fu="tab" data-t="next"><span>🔵 ถัดไป</span><b style="color:#2563eb">'+s.next+'</b><small>นัดไว้ล่วงหน้า</small></div>'
+ +'<div class="fu-c" data-fu="tab" data-t="done"><span>🟢 เสร็จวันนี้</span><b style="color:#16a34a">'+s.doneToday+'</b><small>เสร็จทั้งหมด '+s.done+'</small></div></div>';
+ h+=chart();
+ h+='<div class="fu-pan"><div class="fu-hd"><h3>📌 งานนัดติดตามลูกค้า <span class="meta" style="font-weight:400">สิ่งที่ทีมต้องกลับไปดูแล เรียงตามกำหนดเวลา</span></h3><div class="fu-tabs">'
+ +[['all','ทั้งหมด',L.length]].concat(G.map(g=>[g[0],g[1],s[g[0]]])).map(t=>'<button data-fu="tab" data-t="'+t[0]+'" aria-pressed="'+(F.tab===t[0])+'">'+t[1]+' '+t[2]+'</button>').join('')
+ +'<button data-fu="mine" aria-pressed="'+F.mine+'">👤 ของฉัน</button><button class="primary" data-fu="new">＋ นัดติดตาม</button></div></div>';
+ if(F.form)h+=formHtml();
+ const show=F.tab==='all'?G:G.filter(g=>g[0]===F.tab);let any=false;
+ show.forEach(g=>{const R=L.filter(x=>grp(x)===g[0]);if(g[0]==='done')R.sort((a,b)=>String(b.doneAt||'').localeCompare(String(a.doneAt||'')));const R2=g[0]==='done'&&F.tab==='all'?R.slice(0,5):R;if(!R.length)return;any=true;h+='<div class="fu-gh"><i style="background:'+g[2]+'"></i>'+g[1]+' <span class="meta" style="font-weight:400">'+R.length+(R2.length<R.length?' (แสดง 5 ล่าสุด)':'')+'</span></div>'+R2.map(row).join('')});
+ if(!any)h+='<div class="fu-empty">'+(F.list.length?'ไม่มีงานในหมวดนี้':'ยังไม่มีงานนัดติดตาม — กด "＋ นัดติดตาม" เพื่อตั้งนัดโทร/แจ้งกลับลูกค้า ให้ทั้งทีมเห็นว่าใครดูแลและถึงกำหนดเมื่อไหร่')+'</div>';
+ return h+'</div>'}
+function host(){let r=document.getElementById('fup-root');if(!r){const sh=document.getElementById('d-shot');if(!sh)return null;r=document.createElement('div');r.id='fup-root';sh.parentNode.insertBefore(r,sh)}return r}
+function paint(force){if(typeof S==='undefined'||S.view!=='dashboard')return;const r=host();if(!r)return;const sig=JSON.stringify([F.list.length,F.tab,F.mine,F.form,(S.all||[]).length,bkk().slice(0,15)]);if(!force&&sig===F.sig&&r.innerHTML)return;if(F.form&&r.querySelector('.fu-form')&&!force)return;F.sig=sig;r.innerHTML=html()}
+window.fupPaint=paint;
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#fup-root [data-fu]');if(!b)return;e.preventDefault();const a=b.dataset.fu,id=b.dataset.id;
+ if(a==='tab'){F.tab=F.tab===b.dataset.t&&b.classList.contains('fu-c')?'all':b.dataset.t;paint(true)}
+ else if(a==='mine'){F.mine=!F.mine;paint(true)}
+ else if(a==='new'){F.form='new';paint(true);const t=document.getElementById('fu-t');if(t)t.focus()}
+ else if(a==='edit'){F.form=id;paint(true)}
+ else if(a==='cancel'){F.form=null;paint(true)}
+ else if(a==='tk'){const no=String(b.dataset.tk||'').replace(/^#/,'').trim();const t=(S.all||[]).find(x=>String(x.ticketNo||'').replace(/^#/,'')===no);if(t&&typeof openTicket==='function')openTicket(t.ticketNo);else toast('ไม่พบเคส '+b.dataset.tk+' ในแอป')}
+ else if(a==='save'){const v=k=>(document.getElementById(k)||{}).value||'';const title=v('fu-t').trim();if(!title){toast('กรอกงานที่ต้องติดตาม');return}
+  const old=F.form==='new'?null:F.list.find(y=>y.id===F.form);const nid=old?old.id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const rec=Object.assign({},old||{},{title,cust:v('fu-cu').trim(),ref:v('fu-rf').trim(),owner:v('fu-ow')||S.uid,due:v('fu-du'),note:v('fu-no').trim(),updatedAt:new Date().toISOString(),updatedBy:S.uid});delete rec.id;
+  if(!old){rec.by=S.uid;rec.at=new Date().toISOString();rec.done=false}
+  try{await S.db.doc('fup/'+nid).set(rec);F.form=null;toast('บันทึกงานนัดติดตามแล้ว');try{actLog&&actLog(old?'แก้ไขงานนัดติดตาม':'ตั้งงานนัดติดตาม',title,'')}catch(_){}paint(true)}catch(err){toast('บันทึกไม่สำเร็จ: '+(typeof errText==='function'?errText(err):err))}}
+ else if(a==='tog'){const x=F.list.find(y=>y.id===id);if(!x)return;const rec=Object.assign({},x,{done:!x.done,doneAt:!x.done?bkk():'',doneBy:!x.done?S.uid:''});delete rec.id;try{await S.db.doc('fup/'+id).set(rec);toast(rec.done?'ทำเสร็จแล้ว ✓':'เปิดงานกลับมาแล้ว')}catch(err){toast('ไม่สำเร็จ: '+(typeof errText==='function'?errText(err):err))}}
+ else if(a==='del'){const x=F.list.find(y=>y.id===id);if(!x)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='กดอีกครั้งเพื่อลบ';setTimeout(()=>{b.dataset.sure='';b.textContent='ลบ'},4000);return}
+  try{const bk=Object.assign({},x);delete bk.id;await S.db.doc('audit/_fupdel/'+id).set(Object.assign(bk,{deletedAt:new Date().toISOString(),deletedBy:S.uid}));await S.db.doc('fup/'+id).delete();toast('ลบแล้ว (สำรองไว้)')}catch(err){toast('ลบไม่สำเร็จ: '+(typeof errText==='function'?errText(err):err))}}
+});
+setInterval(()=>{if(typeof S==='undefined'||!S.db)return;listen();paint(false)},1000);
 })();
 </script>
 </body></html>
