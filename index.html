@@ -7869,7 +7869,7 @@ const ym0=()=>bkk().toISOString().slice(0,7);
 const H={ym:ym0(),types:null,doc:null,pick:'ช',dirty:false,busy:false,showTypes:false,loadedYm:'',mode:(()=>{try{return localStorage.getItem('em_shift_mode')||'cal'}catch(e){return 'cal'}})(),day:0};
 const can=()=>typeof S!=='undefined'&&!!S.isAdmin;
 const nm=id=>(typeof personName==='function'?personName(id):id);
-function people(){const M=(typeof S!=='undefined'&&S.members)||{};return Object.keys(M).sort((a,b)=>String(nm(a)).localeCompare(String(nm(b)),'th'))}
+function people(){const M=(typeof S!=='undefined'&&S.members)||{};if(H.team&&H.team.length)return H.team.filter(id=>M[id]);return Object.keys(M).sort((a,b)=>String(nm(a)).localeCompare(String(nm(b)),'th'))}
 function days(ym){const [y,m]=ym.split('-').map(Number);return new Date(Date.UTC(y,m,0)).getUTCDate()}
 function dow(ym,d){const [y,m]=ym.split('-').map(Number);return new Date(Date.UTC(y,m-1,d)).getUTCDay()}
 const T=k=>norm((H.types||DEF).find(x=>x.k===k));
@@ -7877,6 +7877,7 @@ async function load(force){
   if(H.busy||typeof S==='undefined'||!S.db)return;if(!force&&H.loadedYm===H.ym&&H.types)return;
   H.busy=true;try{
     if(!H.types){const t=await S.db.doc('shifts/_types').get();H.types=(t.exists&&Array.isArray((t.data()||{}).list)&&t.data().list.length)?t.data().list:DEF.slice()}
+    if(!H.team){try{const t=await S.db.doc('shifts/_team').get();H.team=t.exists?(t.data().ids||[]):[]}catch(e){H.team=[]}}
     if(!H.hol){try{const h=await S.db.doc('shifts/_holidays').get();H.hol=h.exists?(h.data().list||[]):[]}catch(e){H.hol=[]}}
     const d=await S.db.doc('shifts/'+H.ym).get();H.doc=d.exists?(d.data()||{}):{};H.doc.cells=H.doc.cells||{};H.doc.hide=H.doc.hide||[];H.loadedYm=H.ym;H.dirty=false;
   }catch(e){if(window.toast)toast('โหลดตารางไม่สำเร็จ: '+(typeof errText==='function'?errText(e):e))}
@@ -7917,6 +7918,12 @@ window.renderShift=function(){
   // ปฏิทิน (ค่าเริ่มต้น) — ตารางแบบเดิมยังใช้ได้จากปุ่มสลับ
   const bar=root.querySelector('.sh-bar');if(bar){const sw=document.createElement('span');sw.className='sh-mode';sw.innerHTML='<button type="button" data-mode="cal" class="'+(H.mode==='cal'?'on':'')+'">📅 ปฏิทิน</button><button type="button" data-mode="tab" class="'+(H.mode!=='cal'?'on':'')+'">▦ ตาราง</button>';bar.prepend(sw);
     sw.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{H.mode=b.dataset.mode;try{localStorage.setItem('em_shift_mode',H.mode)}catch(e){}window.renderShift()})}
+  if(can()&&bar){const tb=document.createElement('button');tb.type='button';tb.textContent='👥 คนในตาราง ('+people().length+')';tb.onclick=()=>{H.teamEdit=!H.teamEdit;window.renderShift()};bar.appendChild(tb);
+    if(H.teamEdit){const M=S.members||{},all=Object.keys(M).sort((a,b)=>String(nm(a)).localeCompare(String(nm(b)),'th')),cur=new Set(H.team||[]);const box=document.createElement('div');box.className='sh-dp';
+      box.innerHTML='<b>เลือกคนที่อยู่ในตารางการทำงาน</b> <span class="meta">(ใช้ทุกเดือน · ไม่เลือกเลย = ทุกคนในแอป)</span><div class="sh-dpl" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">'+all.map(id=>'<label style="justify-content:flex-start"><input type="checkbox" data-tm="'+E(id)+'"'+(cur.has(id)?' checked':'')+'> '+E(nm(id))+'</label>').join('')+'</div><div style="margin-top:8px"><button type="button" class="primary" id="sh-tmsave">บันทึกรายชื่อ</button> <button type="button" id="sh-tmx">ปิด</button></div>';
+      bar.after(box);box.querySelector('#sh-tmx').onclick=()=>{H.teamEdit=false;window.renderShift()};
+      box.querySelector('#sh-tmsave').onclick=async()=>{const sel=[...box.querySelectorAll('[data-tm]:checked')].map(x=>x.dataset.tm),keep=(H.team||[]).filter(id=>sel.includes(id));const ids=[...keep,...sel.filter(id=>!keep.includes(id))];
+        try{await S.db.doc('shifts/_team').set({ids,updatedAt:new Date().toISOString(),by:S.uid});H.team=ids;H.teamEdit=false;toast('บันทึกรายชื่อในตารางแล้ว');window.renderShift()}catch(e){toast('บันทึกไม่สำเร็จ: '+(typeof errText==='function'?errText(e):e))}}}}
   const wrap=root.querySelector('.sh-wrap');if(H.mode==='cal'&&wrap){wrap.outerHTML=calHtml();root.querySelectorAll('[data-cd]').forEach(c=>c.onclick=()=>{H.day=+c.dataset.cd;window.renderShift()});
     const dp=root.querySelector('#sh-dp');if(dp)bindDay(dp)}
 };
