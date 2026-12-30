@@ -7824,7 +7824,7 @@ setTimeout(check,4000);setInterval(check,15*60e3);
 #sh-root .sh-cd.hol{background:#fff1f2}#sh-root .sh-cd.hol .sh-dn b{color:#dc2626}#sh-root .sh-hl{font-size:11.5px;font-weight:700;color:#b91c1c;line-height:1.3}#sh-root .sh-hl i{font-weight:400;font-style:normal;color:#9f1239}
 #sh-root .sh-ch{font-size:11.5px;line-height:1.35;border-radius:6px;padding:2px 5px}#sh-root .sh-off{font-size:11px;color:#64748b}
 #sh-root .sh-dp{margin-top:12px;padding:14px;border:1px solid #e2e8f0;border-radius:14px;background:var(--surface,#fff)}
-#sh-root .sh-dpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:8px}#sh-root .sh-dpl label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}#sh-root .sh-dpl select{max-width:170px}
+#sh-root .sh-dpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:8px;margin-top:8px}#sh-root .sh-dpl label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}#sh-root .sh-dpl select{max-width:170px}
 @media(max-width:700px){#sh-root .sh-cd{min-height:70px;padding:4px}#sh-root .sh-ch{font-size:10px}}
 #sh-root .sh-bar>*{width:auto!important;flex:0 0 auto;margin:0}
 #sh-root .sh-bar input[type=month]{max-width:190px;padding:6px 8px}
@@ -7875,6 +7875,8 @@ function dow(ym,d){const [y,m]=ym.split('-').map(Number);return new Date(Date.UT
 const T=k=>norm((H.types||DEF).find(x=>x.k===k));
 // วันหยุดประจำรายคน (shifts/_team.off = {id:[0-6]}) — ช่องที่ยังว่างในวันนั้นจะถือเป็น "หยุด" อัตโนมัติ (แสดงจาง ๆ ในตาราง)
 const offKey=()=>{const L=(H.types||DEF).map(norm);const o=L.find(x=>/^หยุด/.test(x.n))||L.find(x=>!x.w);return o?o.k:''};
+const otOf=(id,d)=>Number(((H.doc.ot||{})[id]||{})[d])||0;
+const otSum=id=>Object.values((H.doc.ot||{})[id]||{}).reduce((a,v)=>a+(Number(v)||0),0);
 function cellK(id,d){const v=(H.doc.cells[id]||{})[d];if(v)return v;const off=(H.off||{})[id]||[];return off.includes(dow(H.ym,d))?offKey():''}
 const fullName=id=>{const f=(H.full||{})[id];const n=nm(id);return f?f+' ('+n+')':n};
 async function load(force){
@@ -7904,12 +7906,12 @@ window.renderShift=function(){
   if(!H.doc||H.loadedYm!==H.ym){root.innerHTML='<div class="empty">กำลังโหลด…</div>';load();return}
   root.classList.toggle('can',can());
   const N=days(H.ym),ids=people(),vis=ids.filter(id=>!H.doc.hide.includes(id)),TY=H.types||DEF,td=H.ym===ym0()?Number(bkk().toISOString().slice(8,10)):0;
-  const head='<tr><th class="nm">ชื่อ</th>'+Array.from({length:N},(_,i)=>{const w=dow(H.ym,i+1);return `<th class="${w===0||w===6?'we':''}${i+1===td?' td':''}">${i+1}<br><span class="meta">${DOW[w]}</span></th>`}).join('')+'<th>ทำงาน<br><span class="meta">วัน</span></th><th>ชม.สุทธิ</th><th>หยุด/ลา</th>'+(can()?'<th></th>':'')+'</tr>';
+  const head='<tr><th class="nm">ชื่อ</th>'+Array.from({length:N},(_,i)=>{const w=dow(H.ym,i+1);return `<th class="${w===0||w===6?'we':''}${i+1===td?' td':''}">${i+1}<br><span class="meta">${DOW[w]}</span></th>`}).join('')+'<th>ทำงาน<br><span class="meta">วัน</span></th><th>ชม.สุทธิ</th><th>OT<br><span class="meta">ชม.</span></th><th>หยุด/ลา</th>'+(can()?'<th></th>':'')+'</tr>';
   const rows=vis.map(id=>{const c=H.doc.cells[id]||{};let wk=0,off=0,hr=0;
     const tds=Array.from({length:N},(_,i)=>{const k=cellK(id,i+1)||'',auto=!c[i+1]&&!!k,t=k&&T(k),w=dow(H.ym,i+1);if(t){if(t.w){wk++;hr+=t.net}else off++}
-      return `<td class="c${!t&&(w===0||w===6)?' we':''}${i+1===td?' td':''}" data-u="${E(id)}" data-d="${i+1}" style="${t?'background:'+E(t.c)+(auto?';opacity:.55':''):''}" title="${E(nm(id))} ${i+1}/${H.ym.slice(5)}${t?' · '+E(t.n)+(t.t?' '+E(t.t):'')+(t.net?' · สุทธิ '+fx(t.net)+' ชม.':''):''}">${E(k)}</td>`}).join('');
-    return `<tr><td class="nm">${E(fullName(id))}${((H.off||{})[id]||[]).length?'<br><span class="meta">หยุดประจำ: '+((H.off||{})[id]).map(x=>DOW[x]).join(' ')+'</span>':''}</td>${tds}<td>${wk}</td><td>${fx(hr)}</td><td>${off}</td>${can()?`<td><button type="button" class="link" data-hide="${E(id)}" title="ซ่อนจากตารางเดือนนี้">ซ่อน</button></td>`:''}</tr>`}).join('');
-  const foot='<tr><td class="nm">คนทำงาน</td>'+Array.from({length:N},(_,i)=>{const n=vis.filter(id=>{const t=T(cellK(id,i+1));return t&&t.w}).length;return `<td${n===0?' style="color:#b91c1c"':''}>${n}</td>`}).join('')+'<td colspan="'+(can()?4:3)+'"></td></tr>';
+      return `<td class="c${!t&&(w===0||w===6)?' we':''}${i+1===td?' td':''}" data-u="${E(id)}" data-d="${i+1}" style="${t?'background:'+E(t.c)+(auto?';opacity:.55':''):''}" title="${E(nm(id))} ${i+1}/${H.ym.slice(5)}${t?' · '+E(t.n)+(t.t?' '+E(t.t):'')+(t.net?' · สุทธิ '+fx(t.net)+' ชม.':''):''}${otOf(id,i+1)?' · OT '+fx(otOf(id,i+1))+' ชม.':''}">${E(k)}${otOf(id,i+1)?'<sup style="color:#7c3aed;font-weight:800">+'+fx(otOf(id,i+1))+'</sup>':''}</td>`}).join('');
+    return `<tr><td class="nm">${E(fullName(id))}${((H.off||{})[id]||[]).length?'<br><span class="meta">หยุดประจำ: '+((H.off||{})[id]).map(x=>DOW[x]).join(' ')+'</span>':''}</td>${tds}<td>${wk}</td><td>${fx(hr)}</td><td>${otSum(id)?'<b style="color:#7c3aed">'+fx(otSum(id))+'</b>':'-'}</td><td>${off}</td>${can()?`<td><button type="button" class="link" data-hide="${E(id)}" title="ซ่อนจากตารางเดือนนี้">ซ่อน</button></td>`:''}</tr>`}).join('');
+  const foot='<tr><td class="nm">คนทำงาน</td>'+Array.from({length:N},(_,i)=>{const n=vis.filter(id=>{const t=T(cellK(id,i+1));return t&&t.w}).length;return `<td${n===0?' style="color:#b91c1c"':''}>${n}</td>`}).join('')+'<td colspan="'+(can()?5:4)+'"></td></tr>';
   const hidden=ids.filter(id=>H.doc.hide.includes(id));
   root.innerHTML=todayBox()+`<div class="sh-bar"><button type="button" data-m="-1">◀</button><input type="month" id="sh-ym" value="${E(H.ym)}"><button type="button" data-m="1">▶</button><button type="button" data-m="0">เดือนนี้</button>
     ${can()?`<button type="button" class="primary" id="sh-save"${H.dirty?'':' disabled'}>💾 บันทึก${H.dirty?' (ยังไม่บันทึก)':''}</button><button type="button" id="sh-copy">คัดลอกรูปแบบจากเดือนก่อน</button><button type="button" id="sh-ty">⚙️ ตารางกะงาน</button>`:''}
@@ -7934,21 +7936,22 @@ window.renderShift=function(){
 function calHtml(){
   const N=days(H.ym),vis=people().filter(id=>!H.doc.hide.includes(id)),TY=(H.types||DEF).map(norm),td=H.ym===ym0()?Number(bkk().toISOString().slice(8,10)):0;
   const first=(dow(H.ym,1)+6)%7,cells=[];const [yy,mm]=H.ym.split('-').map(Number),pN=new Date(Date.UTC(yy,mm-1,0)).getUTCDate();for(let i=0;i<first;i++)cells.push('<div class="sh-cd x"><div class="sh-dn"><b>'+(pN-first+1+i)+'</b></div></div>');
-  for(let d=1;d<=N;d++){const w=dow(H.ym,d),by={};vis.forEach(id=>{const k=cellK(id,d);if(k)(by[k]=by[k]||[]).push(nm(id))});
+  for(let d=1;d<=N;d++){const w=dow(H.ym,d),by={};const otOnly=[];vis.forEach(id=>{const k=cellK(id,d),o=otOf(id,d),lab=nm(id)+(o?' (OT '+fx(o)+')':'');if(k&&T(k)&&T(k).w)(by[k]=by[k]||[]).push(lab);else if(k){(by[k]=by[k]||[]).push(nm(id));if(o)otOnly.push(lab)}else if(o)otOnly.push(lab)});
     const work=TY.filter(t=>t.w&&by[t.k]),rest=TY.filter(t=>!t.w&&by[t.k]),n=work.reduce((a,t)=>a+by[t.k].length,0);
     const iso=H.ym+'-'+String(d).padStart(2,'0'),hl=(H.hol||[]).filter(h=>h.d===iso);
     cells.push(`<div class="sh-cd${w===0||w===6?' we':''}${hl.length?' hol':''}${d===td?' td':''}${d===H.day?' on':''}" data-cd="${d}" title="กดเพื่อดู${can()?'/จัด':''}กะวันที่ ${d}"><div class="sh-dn"><b>${d}</b>${vis.length?`<span class="${n?'':'z'}">${n} คน</span>`:''}</div>`+hl.map(h=>`<div class="sh-hl">🎌 ${E(h.n)}${h.t==='บริษัท'?' <i>(บริษัท)</i>':''}</div>`).join('')+
       work.map(t=>`<div class="sh-ch" style="background:${E(t.c)}"><b>${E(t.n)}</b> ${E(by[t.k].join(', '))}</div>`).join('')+
-      (rest.length?`<div class="sh-off">${rest.map(t=>E(t.n)+': '+E(by[t.k].join(', '))).join(' · ')}</div>`:'')+'</div>')}
+      (otOnly.length?`<div class="sh-ch" style="background:#ede9fe"><b>OT</b> ${E(otOnly.join(', '))}</div>`:'')+(rest.length?`<div class="sh-off">${rest.map(t=>E(t.n)+': '+E(by[t.k].join(', '))).join(' · ')}</div>`:'')+'</div>')}
   const tail=(7-cells.length%7)%7;for(let i=1;i<=tail;i++)cells.push('<div class="sh-cd x"><div class="sh-dn"><b>'+i+'</b></div></div>');
   const TM=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
   const head=['จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'].map(x=>`<div class="sh-wd">${x}</div>`).join('');
   return `<div class="sh-calw"><div class="sh-ct">ปฏิทินรายเดือน</div><div class="sh-cm">${TM[mm-1]} ${yy+543}</div><div class="sh-cal">${head}${cells.join('')}</div></div>${H.day&&H.day<=N?dayPanel(H.day):''}`}
 function dayPanel(d){const vis=people().filter(id=>!H.doc.hide.includes(id)),TY=(H.types||DEF).map(norm);const w=dow(H.ym,d);
   return `<div id="sh-dp" class="sh-dp"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>วันที่ ${d}/${H.ym.slice(5)}/${+H.ym.slice(0,4)+543} (${DOW[w]})</b><button type="button" class="link" data-dpx>ปิด ✕</button></div>
-  <div class="sh-dpl">${vis.map(id=>{const k=cellK(id,d)||'',t=k&&T(k);return `<label><span>${E(fullName(id))}</span>${can()?`<select data-du="${E(id)}"><option value="">— ไม่ระบุ —</option>${TY.map(x=>`<option value="${E(x.k)}"${x.k===k?' selected':''}>${E(x.k)} · ${E(x.n)}${x.t?' ('+E(x.t)+')':''}</option>`).join('')}</select>`:`<b style="background:${t?E(t.c):'transparent'};padding:2px 8px;border-radius:6px">${t?E(t.n)+(t.t?' '+E(t.t):''):'-'}</b>`}</label>`}).join('')}</div>
+  <div class="sh-dpl">${vis.map(id=>{const k=cellK(id,d)||'',t=k&&T(k);return `<label><span>${E(fullName(id))}</span>${can()?`<select data-du="${E(id)}"><option value="">— ไม่ระบุ —</option>${TY.map(x=>`<option value="${E(x.k)}"${x.k===k?' selected':''}>${E(x.k)} · ${E(x.n)}${x.t?' ('+E(x.t)+')':''}</option>`).join('')}</select><input type="number" min="0" max="12" step="0.5" data-ot="${E(id)}" value="${otOf(id,d)||''}" placeholder="OT ชม." title="OT (ชั่วโมง)" style="width:80px">`:`<b style="background:${t?E(t.c):'transparent'};padding:2px 8px;border-radius:6px">${t?E(t.n)+(t.t?' '+E(t.t):''):'-'}${otOf(id,d)?' · OT '+fx(otOf(id,d))+' ชม.':''}</b>`}</label>`}).join('')}</div>
   ${can()?'<div class="meta" style="margin-top:6px">เลือกกะแล้วกด 💾 บันทึก ด้านบน</div>':''}</div>`}
 function bindDay(dp){dp.querySelector('[data-dpx]').onclick=()=>{H.day=0;window.renderShift()};
+  dp.querySelectorAll('[data-ot]').forEach(inp=>inp.onchange=()=>{const id=inp.dataset.ot,d=H.day,v=Math.max(0,Math.min(12,Number(inp.value)||0));H.doc.ot=H.doc.ot||{};const o=H.doc.ot[id]=H.doc.ot[id]||{};if(v)o[d]=v;else delete o[d];H.dirty=true;window.renderShift()});
   dp.querySelectorAll('[data-du]').forEach(sel=>sel.onchange=()=>{const id=sel.dataset.du,d=H.day,c=H.doc.cells[id]=H.doc.cells[id]||{};if(sel.value)c[d]=sel.value;else delete c[d];H.dirty=true;window.renderShift()})}
 function typesForm(){const TY=(H.types||DEF).map(norm);return `<div class="sh-types"><b>ตารางกะงาน</b> <span class="meta">เปลี่ยนเวลาในช่องสีเหลืองได้ ป้ายกะและชั่วโมงจะคำนวณใหม่อัตโนมัติ · ติ๊ก "วันทำงาน" สำหรับกะที่มาทำงาน</span>
   <div class="sh-tyw"><table class="sh-tyt"><thead><tr><th>ตัวย่อ</th><th>กะ</th><th>เวลาเข้า</th><th>เวลาออก</th><th>ป้ายกะ</th><th>ชั่วโมงรวม</th><th>พักกลางวัน (ชม.)</th><th>ชั่วโมงทำงานสุทธิ</th><th>สี</th><th>วันทำงาน</th><th></th></tr></thead><tbody id="sh-tyl">${TY.map(t=>tyRow(t)).join('')}</tbody></table></div>
