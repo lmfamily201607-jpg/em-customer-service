@@ -7979,7 +7979,12 @@ function bind(root){
   root.querySelectorAll('[data-hide]').forEach(b=>b.onclick=()=>{H.doc.hide=[...new Set([...H.doc.hide,b.dataset.hide])];H.dirty=true;window.renderShift()});
   root.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{H.doc.hide=H.doc.hide.filter(x=>x!==b.dataset.show);H.dirty=true;window.renderShift()});
   const sv=root.querySelector('#sh-save');if(sv)sv.onclick=save;
-  const pr=root.querySelector('#sh-print');if(pr)pr.onclick=()=>window.print();
+  const pr=root.querySelector('#sh-print');if(pr)pr.onclick=()=>{ // พิมพ์จากหน้าต่างใหม่ที่มีแค่ตาราง (กันหน้าว่างจากเลย์เอาต์ของแอป)
+    const src=document.getElementById('sh-root');if(!src)return;const cl=src.cloneNode(true);cl.querySelectorAll('.sh-dp,.sh-today,.sh-bar,.sh-pal,.sh-types,.sh-mode').forEach(x=>x.remove());
+    const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');const de=document.documentElement;
+    const w=window.open('','_blank');if(!w){toast('เบราว์เซอร์บล็อกหน้าต่างพิมพ์ — กรุณาอนุญาตป๊อปอัปแล้วลองใหม่');return}
+    w.document.open();w.document.write('<!DOCTYPE html><html lang="th" class="'+de.className+'" data-theme="'+(de.dataset.theme||'light')+'"><head><meta charset="utf-8"><title>ตารางการทำงาน '+H.ym+'</title><style>'+css+'</style><style>@media print{body *{visibility:visible!important}}body{background:#fff;margin:0;padding:10px}#v-shift{position:static!important}</style></head><body><section id="v-shift"><h2 style="margin:0 0 6px">ตารางการทำงาน</h2>'+cl.outerHTML+'</section></body></html>');w.document.close();
+    setTimeout(()=>{try{w.focus();w.print()}catch(e){}},600)};
   const ty=root.querySelector('#sh-ty');if(ty)ty.onclick=()=>{H.showTypes=!H.showTypes;window.renderShift()};
   const cp=root.querySelector('#sh-copy');if(cp)cp.onclick=async()=>{
     const [y,mo]=H.ym.split('-').map(Number);const pv=new Date(Date.UTC(y,mo-2,1)).toISOString().slice(0,7);
