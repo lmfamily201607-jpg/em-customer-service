@@ -451,6 +451,7 @@ progress{width:100%;accent-color:var(--accent)}
       <a href="#assistant" data-v="assistant">ผู้ช่วยตอบคำถาม</a>
       <a href="#onsite" data-v="onsite">ชุดอะไหล่ช่างบริการนอกสถานที่</a>
       <a href="#srlabor" data-v="srlabor">ค่าแรง Showroom</a>
+      <a href="#shift" data-v="shift">ตารางการทำงาน</a>
       <a href="#partrev" data-v="partrev">Part Catalog Rev (เลขตัวถัง)</a>
       <a href="#repair" data-v="repair">วิเคราะห์อาการเสีย</a>
       <a href="#advice" data-v="advice">แนวทางแก้ไขอาการเสียเบื้องต้น</a>
@@ -502,7 +503,7 @@ progress{width:100%;accent-color:var(--accent)}
     // Grouped top menu. Links keep their data-v/href; only their place on screen changes.
     (function(){
       const nav=document.getElementById('tabs');if(!nav||nav.dataset.grouped)return;nav.dataset.grouped='1';
-      const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','dto','complaint']],
+      const GROUPS=[['dash','🏠','ภาพรวม',['dashboard','notices','shift']],['cust','👥','งานบริการลูกค้า',['intake','search','forms','dto','complaint']],
         ['svc','🛠️','งานซ่อมและรับประกัน',['repair','warranty','onsite','srlabor']],['prod','📦','สินค้าและอะไหล่',['product','parts','partrev','ledger']],
         ['dlr','🏪','ตัวแทนจำหน่าย',['dealer']],['know','📚','ฐานความรู้',['assistant','replyguide','advice','kb','videos','links','manual']],
         ['kpig','📊','KPI MANAGEMENT',['kpi5','kpi5p']],['rep','📈','รายงาน',['activity','export','followup']],['set','⚙️','ตั้งค่าระบบ',['import','users','__pw']]];
@@ -792,8 +793,8 @@ a{transition:color .12s}
     <div id="lr-root"><div class="empty">กำลังโหลดตารางค่าแรง…</div></div>
   </section>
   <section id="v-shift" hidden>
-    <h2>ตารางปฏิบัติงาน</h2>
-    <p class="sub">วางกะรายเดือนของทีม · ผู้ดูแลระบบเลือกกะแล้วคลิกช่องเพื่อใส่ · ทุกคนดูได้ว่าวันไหนใครเข้ากะอะไร</p>
+    <h2>ตารางการทำงาน</h2>
+    <p class="sub">ปฏิทินกะงานรายเดือนของทีม · ทุกคนดูได้ว่าวันไหนใครเข้ากะอะไร · ผู้ดูแลระบบกดวันในปฏิทินเพื่อจัดกะ หรือสลับเป็นแบบตารางเพื่อวางกะทีละหลายช่อง</p>
     <div id="sh-root"><div class="empty">กำลังโหลด…</div></div>
   </section>
   
@@ -1646,7 +1647,7 @@ const LABEL={remark:'Remark',ticketNo:'เลขรับเรื่อง',con
   vehicleType:'ประเภทรถ',model:'รุ่นรถ',vin:'VIN/Serial',category:'การติดต่อเรื่อง',refTicket:'TICKET (เลขเคสซ่อม/DMS)',detail:'รายละเอียดของปัญหา',
   answer:'สิ่งที่แจ้งกลับลูกค้า',receiverId:'ดูแลโดย',note:'หมายเหตุ',status:'สถานะ',callback:'ติดต่อกลับลูกค้าเพื่อปิดงาน',closedAt:'ปิดเคสเมื่อ'};
 const EDITABLE=['contactAt','name','phone','channel','urgency','vehicleType','model','vin','category','refTicket','detail','answer','note','status','callback'];
-const VIEWS=['dashboard','notices','product','intake','dto','complaint','forms','search','warranty','parts','partrev','ledger','srlabor','dealer','links','assistant','onsite','repair','advice','followup','export','kb','videos','replyguide','manual','import','kpi','kpirep','kpidash','kcx','kpi5','kpi5p','activity','users'];
+const VIEWS=['dashboard','notices','shift','product','intake','dto','complaint','forms','search','warranty','parts','partrev','ledger','srlabor','dealer','links','assistant','onsite','repair','advice','followup','export','kb','videos','replyguide','manual','import','kpi','kpirep','kpidash','kcx','kpi5','kpi5p','activity','users'];
 
 const S={db:null,user:null,sample:null,downloads:null,uid:null,isAdmin:false,canWrite:false,
   tickets:[],legacy:[],removals:{},dms:[],dmsMeta:null,dmsLoaded:false,ncr:[],ncrMeta:null,ncrLoaded:false,repSrc:null,dealers:[],dealerMeta:null,parts:[],partsMeta:null,partsLoaded:false,ppUse:null,bom:[],bomMeta:null,links:[],linksMeta:null,lkEditing:null,topics:[],topic:null,legacySets:[],tpFilters:{},asMode:'ask',openTabs:[],scrollY:{},legacyMeta:null,repairs:[],repairMeta:null,all:[],kb:[],names:{},view:'dashboard',editing:null,kbEditing:null,wb:null,me:null,members:{},seen:{},permReady:false,dAgent:null};
@@ -1712,7 +1713,8 @@ function memberPerm(id){
   if(saved&&saved.includes('kb')&&!saved.includes('videos'))saved.push('videos');
   if(saved&&saved.includes('repair')&&!saved.includes('srlabor'))saved.push('srlabor'); // new page: showroom labor rates for whoever sees repair work
   if(saved&&saved.includes('parts')&&!saved.includes('ledger'))saved.push('ledger');
-  if(saved&&saved.includes('parts')&&!saved.includes('partrev'))saved.push('partrev'); // Part Catalog Rev: whoever sees parts // new page: whoever sees parts prices sees item ledger entries
+  if(saved&&saved.includes('parts')&&!saved.includes('partrev'))saved.push('partrev');
+  if(saved&&!saved.includes('shift'))saved.push('shift'); // ตารางการทำงาน: ทุกคนดูได้ แก้ได้เฉพาะผู้ดูแล // Part Catalog Rev: whoever sees parts // new page: whoever sees parts prices sees item ledger entries
   return {role,menus:saved||p.menus,edit:RIGHTS[m.edit]?m.edit:p.edit,del:RIGHTS[m.del]?m.del:p.del,exp:'exp' in m?!!m.exp:p.exp};
 }
 function myPerm(){
@@ -7811,6 +7813,18 @@ setTimeout(check,4000);setInterval(check,15*60e3);
 </script>
 <style>
 #sh-root .sh-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+#sh-root .sh-mode{display:inline-flex;border:1.5px solid #14b8a6;border-radius:10px;overflow:hidden}#sh-root .sh-mode button{border:0;border-radius:0;background:transparent;padding:7px 12px;font-weight:600;cursor:pointer}#sh-root .sh-mode button.on{background:#14b8a6;color:#fff}
+#sh-root .sh-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}
+#sh-root .sh-calw{border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;background:var(--surface,#fff)}#sh-root .sh-ct{background:#13314f;color:#fff;text-align:center;font-weight:800;font-size:18px;padding:8px}#sh-root .sh-cm{background:#dbeafe;color:#13314f;text-align:center;font-weight:800;font-size:17px;padding:6px}
+#sh-root .sh-calw .sh-cal{gap:0;margin:0}#sh-root .sh-calw .sh-cd{border-radius:0;border:0;border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1}#sh-root .sh-calw .sh-cd:nth-child(7n){border-right:0}
+#sh-root .sh-wd{text-align:center;font-weight:700;color:#fff;background:#2f6fb6;font-size:14px;padding:6px 0}#sh-root .sh-cd.we .sh-dn b{color:#c2410c}#sh-root .sh-cd.x{background:#f1f5f9!important}#sh-root .sh-cd.x .sh-dn b{color:#a3a3a3}#sh-root .sh-dn b{font-size:18px}
+#sh-root .sh-cd{min-height:104px;background:var(--surface,#fff);border:1px solid #e2e8f0;border-radius:12px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+#sh-root .sh-cd.x{cursor:default}#sh-root .sh-cd.we{background:#f8fafc}#sh-root .sh-cd.td{border:2px solid #14b8a6}#sh-root .sh-cd.on{box-shadow:0 0 0 3px #c4b5fd}
+#sh-root .sh-dn{display:flex;justify-content:space-between;align-items:center;font-size:13px}#sh-root .sh-dn span{font-size:11px;color:#0f766e;background:#e6f6f4;border-radius:999px;padding:0 7px}#sh-root .sh-dn span.z{color:#b91c1c;background:#fef2f2}
+#sh-root .sh-ch{font-size:11.5px;line-height:1.35;border-radius:6px;padding:2px 5px}#sh-root .sh-off{font-size:11px;color:#64748b}
+#sh-root .sh-dp{margin-top:12px;padding:14px;border:1px solid #e2e8f0;border-radius:14px;background:var(--surface,#fff)}
+#sh-root .sh-dpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:8px}#sh-root .sh-dpl label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}#sh-root .sh-dpl select{max-width:170px}
+@media(max-width:700px){#sh-root .sh-cd{min-height:70px;padding:4px}#sh-root .sh-ch{font-size:10px}}
 #sh-root .sh-bar>*{width:auto!important;flex:0 0 auto;margin:0}
 #sh-root .sh-bar input[type=month]{max-width:190px;padding:6px 8px}
 #sh-root .sh-pal{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
@@ -7851,7 +7865,7 @@ function norm(t){if(!t)return t;let s=t.s,e=t.e;if((s==null||e==null)&&t.t){cons
 const DOW=['อา','จ','อ','พ','พฤ','ศ','ส'];
 const bkk=()=>new Date(Date.now()+7*3600e3);
 const ym0=()=>bkk().toISOString().slice(0,7);
-const H={ym:ym0(),types:null,doc:null,pick:'ช',dirty:false,busy:false,showTypes:false,loadedYm:''};
+const H={ym:ym0(),types:null,doc:null,pick:'ช',dirty:false,busy:false,showTypes:false,loadedYm:'',mode:(()=>{try{return localStorage.getItem('em_shift_mode')||'cal'}catch(e){return 'cal'}})(),day:0};
 const can=()=>typeof S!=='undefined'&&!!S.isAdmin;
 const nm=id=>(typeof personName==='function'?personName(id):id);
 function people(){const M=(typeof S!=='undefined'&&S.members)||{};return Object.keys(M).sort((a,b)=>String(nm(a)).localeCompare(String(nm(b)),'th'))}
@@ -7898,7 +7912,30 @@ window.renderShift=function(){
     <div class="sh-wrap"><table><thead>${head}</thead><tbody>${rows||`<tr><td class="nm" colspan="${N+3}">ยังไม่มีรายชื่อในทีม (ดูที่ จัดการผู้ใช้)</td></tr>`}</tbody><tfoot>${foot}</tfoot></table></div>
     ${can()&&hidden.length?`<p class="meta">ซ่อนในเดือนนี้: ${hidden.map(id=>`<button type="button" class="link" data-show="${E(id)}">${E(nm(id))} ↩</button>`).join(' ')}</p>`:''}`;
   bind(root);
+  // ปฏิทิน (ค่าเริ่มต้น) — ตารางแบบเดิมยังใช้ได้จากปุ่มสลับ
+  const bar=root.querySelector('.sh-bar');if(bar){const sw=document.createElement('span');sw.className='sh-mode';sw.innerHTML='<button type="button" data-mode="cal" class="'+(H.mode==='cal'?'on':'')+'">📅 ปฏิทิน</button><button type="button" data-mode="tab" class="'+(H.mode!=='cal'?'on':'')+'">▦ ตาราง</button>';bar.prepend(sw);
+    sw.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{H.mode=b.dataset.mode;try{localStorage.setItem('em_shift_mode',H.mode)}catch(e){}window.renderShift()})}
+  const wrap=root.querySelector('.sh-wrap');if(H.mode==='cal'&&wrap){wrap.outerHTML=calHtml();root.querySelectorAll('[data-cd]').forEach(c=>c.onclick=()=>{H.day=+c.dataset.cd;window.renderShift()});
+    const dp=root.querySelector('#sh-dp');if(dp)bindDay(dp)}
 };
+function calHtml(){
+  const N=days(H.ym),vis=people().filter(id=>!H.doc.hide.includes(id)),TY=(H.types||DEF).map(norm),td=H.ym===ym0()?Number(bkk().toISOString().slice(8,10)):0;
+  const first=(dow(H.ym,1)+6)%7,cells=[];const [yy,mm]=H.ym.split('-').map(Number),pN=new Date(Date.UTC(yy,mm-1,0)).getUTCDate();for(let i=0;i<first;i++)cells.push('<div class="sh-cd x"><div class="sh-dn"><b>'+(pN-first+1+i)+'</b></div></div>');
+  for(let d=1;d<=N;d++){const w=dow(H.ym,d),by={};vis.forEach(id=>{const k=(H.doc.cells[id]||{})[d];if(k)(by[k]=by[k]||[]).push(nm(id))});
+    const work=TY.filter(t=>t.w&&by[t.k]),rest=TY.filter(t=>!t.w&&by[t.k]),n=work.reduce((a,t)=>a+by[t.k].length,0);
+    cells.push(`<div class="sh-cd${w===0||w===6?' we':''}${d===td?' td':''}${d===H.day?' on':''}" data-cd="${d}" title="กดเพื่อดู${can()?'/จัด':''}กะวันที่ ${d}"><div class="sh-dn"><b>${d}</b>${vis.length?`<span class="${n?'':'z'}">${n} คน</span>`:''}</div>`+
+      work.map(t=>`<div class="sh-ch" style="background:${E(t.c)}"><b>${E(t.n)}</b> ${E(by[t.k].join(', '))}</div>`).join('')+
+      (rest.length?`<div class="sh-off">${rest.map(t=>E(t.n)+': '+E(by[t.k].join(', '))).join(' · ')}</div>`:'')+'</div>')}
+  const tail=(7-cells.length%7)%7;for(let i=1;i<=tail;i++)cells.push('<div class="sh-cd x"><div class="sh-dn"><b>'+i+'</b></div></div>');
+  const TM=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const head=['จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'].map(x=>`<div class="sh-wd">${x}</div>`).join('');
+  return `<div class="sh-calw"><div class="sh-ct">ปฏิทินรายเดือน</div><div class="sh-cm">${TM[mm-1]} ${yy+543}</div><div class="sh-cal">${head}${cells.join('')}</div></div>${H.day&&H.day<=N?dayPanel(H.day):''}`}
+function dayPanel(d){const vis=people().filter(id=>!H.doc.hide.includes(id)),TY=(H.types||DEF).map(norm);const w=dow(H.ym,d);
+  return `<div id="sh-dp" class="sh-dp"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>วันที่ ${d}/${H.ym.slice(5)}/${+H.ym.slice(0,4)+543} (${DOW[w]})</b><button type="button" class="link" data-dpx>ปิด ✕</button></div>
+  <div class="sh-dpl">${vis.map(id=>{const k=(H.doc.cells[id]||{})[d]||'',t=k&&T(k);return `<label><span>${E(nm(id))}</span>${can()?`<select data-du="${E(id)}"><option value="">— ไม่ระบุ —</option>${TY.map(x=>`<option value="${E(x.k)}"${x.k===k?' selected':''}>${E(x.k)} · ${E(x.n)}${x.t?' ('+E(x.t)+')':''}</option>`).join('')}</select>`:`<b style="background:${t?E(t.c):'transparent'};padding:2px 8px;border-radius:6px">${t?E(t.n)+(t.t?' '+E(t.t):''):'-'}</b>`}</label>`}).join('')}</div>
+  ${can()?'<div class="meta" style="margin-top:6px">เลือกกะแล้วกด 💾 บันทึก ด้านบน</div>':''}</div>`}
+function bindDay(dp){dp.querySelector('[data-dpx]').onclick=()=>{H.day=0;window.renderShift()};
+  dp.querySelectorAll('[data-du]').forEach(sel=>sel.onchange=()=>{const id=sel.dataset.du,d=H.day,c=H.doc.cells[id]=H.doc.cells[id]||{};if(sel.value)c[d]=sel.value;else delete c[d];H.dirty=true;window.renderShift()})}
 function typesForm(){const TY=(H.types||DEF).map(norm);return `<div class="sh-types"><b>ตารางกะงาน</b> <span class="meta">เปลี่ยนเวลาในช่องสีเหลืองได้ ป้ายกะและชั่วโมงจะคำนวณใหม่อัตโนมัติ · ติ๊ก "วันทำงาน" สำหรับกะที่มาทำงาน</span>
   <div class="sh-tyw"><table class="sh-tyt"><thead><tr><th>ตัวย่อ</th><th>กะ</th><th>เวลาเข้า</th><th>เวลาออก</th><th>ป้ายกะ</th><th>ชั่วโมงรวม</th><th>พักกลางวัน (ชม.)</th><th>ชั่วโมงทำงานสุทธิ</th><th>สี</th><th>วันทำงาน</th><th></th></tr></thead><tbody id="sh-tyl">${TY.map(t=>tyRow(t)).join('')}</tbody></table></div>
   <div style="margin-top:6px"><button type="button" id="sh-tyadd">+ เพิ่มกะ</button> <button type="button" class="primary" id="sh-tysave">บันทึกตารางกะงาน</button> <button type="button" id="sh-tyx">ปิด</button></div></div>`}
