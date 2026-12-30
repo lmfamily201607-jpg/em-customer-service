@@ -7918,7 +7918,7 @@ window.renderShift=function(){
   const hidden=ids.filter(id=>H.doc.hide.includes(id));
   root.innerHTML=todayBox()+`<div class="sh-bar"><button type="button" data-m="-1">◀</button><input type="month" id="sh-ym" value="${E(H.ym)}"><button type="button" data-m="1">▶</button><button type="button" data-m="0">เดือนนี้</button>
     ${can()?`<button type="button" class="primary" id="sh-save"${H.dirty?'':' disabled'}>💾 บันทึก${H.dirty?' (ยังไม่บันทึก)':''}</button><button type="button" id="sh-copy">คัดลอกรูปแบบจากเดือนก่อน</button><button type="button" id="sh-ty">⚙️ ตารางกะงาน</button>`:''}
-    <button type="button" id="sh-print">🖨️ พิมพ์</button><span class="meta">${H.doc.updatedAt?'แก้ล่าสุด '+E(new Date(new Date(H.doc.updatedAt).getTime()+7*3600e3).toISOString().slice(0,16).replace('T',' '))+(H.doc.byName?' โดย '+E(H.doc.byName):''):'ยังไม่มีตารางของเดือนนี้'}</span></div>
+    <button type="button" id="sh-print">🖨️ พิมพ์</button><button type="button" id="sh-pdf">📄 บันทึก PDF</button><span class="meta">${H.doc.updatedAt?'แก้ล่าสุด '+E(new Date(new Date(H.doc.updatedAt).getTime()+7*3600e3).toISOString().slice(0,16).replace('T',' '))+(H.doc.byName?' โดย '+E(H.doc.byName):''):'ยังไม่มีตารางของเดือนนี้'}</span></div>
     <div class="sh-pal">${TY.map(norm).map(t=>`<button type="button" data-k="${E(t.k)}" class="${can()&&H.pick===t.k?'on':''}" style="background:${E(t.c)}"${can()?'':' disabled'}><b>${E(t.k)}</b> ${E(t.n)}${t.t?' <span class="meta">'+E(t.t)+(t.net?' · '+fx(t.net)+' ชม.':'')+'</span>':''}</button>`).join('')}${can()?`<button type="button" data-k="" class="${H.pick===''?'on':''}" style="background:#fff">✕ ล้างช่อง</button><span class="meta">เลือกกะ แล้วคลิก (หรือกดลากผ่าน) ช่องในตาราง</span>`:''}</div>
     ${H.showTypes&&can()?typesForm():''}
     <div class="sh-wrap"><table><thead>${head}</thead><tbody>${rows||`<tr><td class="nm" colspan="${N+3}">ยังไม่มีรายชื่อในทีม (ดูที่ จัดการผู้ใช้)</td></tr>`}</tbody><tfoot>${foot}</tfoot></table></div>
@@ -7979,6 +7979,15 @@ function bind(root){
   root.querySelectorAll('[data-hide]').forEach(b=>b.onclick=()=>{H.doc.hide=[...new Set([...H.doc.hide,b.dataset.hide])];H.dirty=true;window.renderShift()});
   root.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{H.doc.hide=H.doc.hide.filter(x=>x!==b.dataset.show);H.dirty=true;window.renderShift()});
   const sv=root.querySelector('#sh-save');if(sv)sv.onclick=save;
+  const pf=root.querySelector('#sh-pdf');if(pf)pf.onclick=async()=>{ // บันทึก PDF A4 แนวนอน 1 หน้า (ดาวน์โหลดไฟล์)
+    const src=document.getElementById('sh-root');if(!src)return;pf.disabled=true;const t0=pf.textContent;pf.textContent='⏳ กำลังสร้าง PDF…';
+    try{if(!window.html2canvas)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+      const skip='.sh-dp,.sh-today,.sh-bar,.sh-pal,.sh-types,.sh-mode';
+      const cv=await html2canvas(src,{scale:2,backgroundColor:'#ffffff',useCORS:true,windowWidth:1300,ignoreElements:el=>el.matches&&el.matches(skip),onclone:d=>{const r=d.getElementById('sh-root');if(r){r.style.width='1075px';r.style.maxWidth='none';r.querySelectorAll('.sh-wrap').forEach(x=>{x.style.maxHeight='none';x.style.overflow='visible'})}}});
+      const pdf=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});const W=297,Hh=210,mg=7,aw=W-2*mg,ah=Hh-2*mg;
+      let w=aw,h=cv.height*aw/cv.width;if(h>ah){h=ah;w=cv.width*ah/cv.height}
+      pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(W-w)/2,mg,w,h);pdf.save('ตารางการทำงาน_'+H.ym+'.pdf');
+    }catch(e){console.error(e);toast('สร้าง PDF ไม่สำเร็จ: '+(e&&e.message||e))}finally{pf.disabled=false;pf.textContent=t0}};
   const pr=root.querySelector('#sh-print');if(pr)pr.onclick=()=>{ // พิมพ์จากหน้าต่างใหม่ที่มีแค่ตาราง (กันหน้าว่างจากเลย์เอาต์ของแอป)
     const src=document.getElementById('sh-root');if(!src)return;const cl=src.cloneNode(true);cl.querySelectorAll('.sh-dp,.sh-today,.sh-bar,.sh-pal,.sh-types,.sh-mode').forEach(x=>x.remove());
     const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');const de=document.documentElement;
