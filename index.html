@@ -7872,7 +7872,7 @@ const ym0=()=>bkk().toISOString().slice(0,7);
 const H={ym:ym0(),types:null,doc:null,pick:'ช',dirty:false,busy:false,showTypes:false,loadedYm:'',mode:(()=>{try{return localStorage.getItem('em_shift_mode')||'cal'}catch(e){return 'cal'}})(),day:0};
 const can=()=>typeof S!=='undefined'&&!!S.isAdmin;
 const nm=id=>String(id).startsWith('x:')?String(id).slice(2):(typeof personName==='function'?personName(id):id); // x:ชื่อ = คนที่ยังไม่มีบัญชีในแอป
-function people(){const M=(typeof S!=='undefined'&&S.members)||{};if(H.team&&H.team.length)return H.team.filter(id=>M[id]||String(id).startsWith('x:'));return Object.keys(M).sort((a,b)=>String(nm(a)).localeCompare(String(nm(b)),'th'))}
+function people(){const M=(typeof S!=='undefined'&&S.members)||{};if(H.team&&H.team.length){const ok=id=>M[id]||String(id).startsWith('x:');const ex=Object.keys((H.doc&&H.doc.cells)||{}).filter(id=>!H.team.includes(id)&&ok(id)&&Object.keys(H.doc.cells[id]||{}).length);return H.team.filter(ok).concat(ex)} /* + คนที่มีข้อมูลในเดือนนั้นแต่ไม่อยู่ในทีมปัจจุบัน (เช่น ตารางย้อนหลัง) */return Object.keys(M).sort((a,b)=>String(nm(a)).localeCompare(String(nm(b)),'th'))}
 function days(ym){const [y,m]=ym.split('-').map(Number);return new Date(Date.UTC(y,m,0)).getUTCDate()}
 function dow(ym,d){const [y,m]=ym.split('-').map(Number);return new Date(Date.UTC(y,m-1,d)).getUTCDay()}
 const T=k=>norm((H.types||DEF).find(x=>x.k===k));
